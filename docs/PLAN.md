@@ -1,6 +1,6 @@
 # iJIRA build plan: Phases 1 and 2
 
-Date: 2026-11-01. Owner: project manager. Status: **baseline**, with the PO's answers to P-01 to P-48 applied (P-37 to P-48 on 2026-11-02). No PO decisions are pending.
+Date: 2026-11-01. Owner: project manager. Status: **baseline**, with the PO's answers to P-01 to P-52 applied (P-37 to P-52 on 2026-11-02). No PO decisions are pending.
 
 Roles: **BE** backend, **FE** frontend, **DS** UI/UX designer, **QA** tester, **PM** project manager, **PO** product owner.
 
@@ -250,10 +250,10 @@ Spec IDs are as printed. **U- IDs are issued by the PM** for section-level requi
 | SC-02 | Sprint header | 2 | FE, BE | BE-11, FE-10 | | Name, dates, count, avatars, three totals by category, action button |
 | SC-03 | Sprint menu | 2 | BE, FE | BE-11, FE-10 | | Each listed action works; deleting a sprint returns its items to the backlog |
 | SC-04 | Backlog rows | 2 | FE | FE-10 | A-07 | All row elements present; lozenge transitions; key struck through only in a final status (P-18); overdue red, off in a final status (P-17) |
-| SC-05 | Drag, multi-select, Move to | 2 | BE, FE | BE-11, FE-10 | Rank | Order persists on reload; Shift and Ctrl/Cmd select; right-click options; keyboard path exists |
+| SC-05 | Drag, multi-select, Move to | 2 | BE, FE | BE-11, FE-10 | Rank | Order persists on reload; Shift and Ctrl/Cmd select; right-click options; keyboard path exists. Moving items between sprints and the backlog needs Manage sprints; reordering within a list needs only edit rights (P-50) |
 | SC-06 | Create sprint | 2 | BE, FE | BE-11, FE-10 | | Next name comes from the pattern, e.g. "PTB Sprint 4" |
-| SC-07 | Linked sprints | 2 | BE, FE | BE-11, FE-10 | | Shared sprint shows "from <board>" with a link |
-| SC-08 | Start sprint | 2 | BE, FE | BE-11, FE-10 | US-07 | Duration presets compute the end date; non-holder of Manage sprints refused |
+| SC-07 | Linked sprints | 2 | BE, FE | BE-11, FE-10 | | Shared sprint shows "from <board>" with a link. Manage sprints holders on any sharing board can Start or Complete it; only the owning board edits, reorders or deletes it (P-51) |
+| SC-08 | Start sprint | 2 | BE, FE | BE-11, FE-10 | US-07 | Duration presets end on the last working day of the n-th week per the SC-21 working-days setting (P-49; BE-11 reads the setting BE-12 exposes, so BE-11 uses the default Monday to Friday until then); end date stays editable; non-holder of Manage sprints refused |
 | SC-09 | Parallel sprints | 2 | BE, FE | BE-11, FE-11 | | Off: a second start refused. On: allowed and a selector appears |
 | SC-10 | Board toolbar and menu | 2 | FE | DS-8, FE-11 | | Controls work, including each Group option; no insights or feedback (P-02) |
 | SC-11 | Columns | 2 | FE | FE-11 | WF-07 | Headers show name and correct count |
@@ -265,7 +265,7 @@ Spec IDs are as printed. **U- IDs are issued by the PM** for section-level requi
 | SC-17 | Completed sprints kept | 2 | BE | BE-11 | | Closed sprint and its membership remain queryable; list display in Phase 3 |
 | SC-18 | General settings | 2 | BE, FE | BE-12, FE-11 | SE-03 | Edit name, admins, filter; invalid IQL refused |
 | SC-19 | Columns, swimlanes, quick filters, colours, card layout | 2 | BE, FE | BE-12, FE-11 | | Each setting changes the board; maximum 3 extra card fields |
-| SC-20 | Estimation | 2 | BE, FE | BE-12, FE-11 | WI-03 | Each statistic changes totals and cards; time tracking on and off |
+| SC-20 | Estimation | 2 | BE, FE | BE-12, FE-11 | WI-03 | Each statistic changes totals and cards; time tracking on and off. A new board defaults to original time estimate; story points are selectable (P-52) |
 | SC-21 | Working days | 2 | BE, FE | BE-12, FE-11 | | Saved and returned by API; burndown use in Phase 3 |
 
 ### 4.8 Time tracking

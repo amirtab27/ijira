@@ -49,7 +49,7 @@ See `workflow-admin.md` section 5.
 
 ## 6. Fields
 
-Select at top: "Work type". Table rows draggable with `GripVertical` and Move up, Move down buttons: Field name, Type, Shown (Checkbox), Required (Checkbox), per that work type. Summary, Work type and Status are always shown and required: checkboxes checked and disabled. Status and resolution can't be required, as they're system-driven. Custom fields join in Phase 2 (DS-10). Save and Cancel at the bottom. Sprint, Story points and time fields appear as they land in Phase 2.
+Select at top: "Work type". Table rows draggable with `GripVertical` and Move up, Move down buttons: Field name, Type, Shown (Checkbox), Required (Checkbox), per that work type. Summary, Work type and Status are always shown and required: checkboxes checked and disabled. Status and resolution can't be required, as they're system-driven. Custom fields join in Phase 2: `custom-fields.md` section 3. Save and Cancel at the bottom. Sprint, Story points and time fields appear as they land in Phase 2.
 
 ## 7. Priorities
 

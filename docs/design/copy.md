@@ -214,4 +214,4 @@ Strings FE wrote without a source. Unlisted ones are accepted as written, and be
 | `message.permissionDenied` | Accepted for space pages. Add `message.permissionDeniedSite`: "You don't have permission to view this. Ask a site admin for access." for `/settings/*` |
 | `menu.empty`, `table.empty` | Accepted as fallbacks. Specs hide empty menus and give tables their own empty states, so these shouldn't normally show |
 | `app.placeholderTitle`, `placeholderBody` | Development only. No route may show them at a gate (P-02): unbuilt routes are absent |
-| `progress.time*` | Accepted for now; DS-9 confirms them |
+| `progress.time*` | Confirmed by DS-9 (`screens/time-tracking.md` section 6) |

@@ -56,7 +56,7 @@ Padding 24 px; columns 24 px apart. The two columns scroll together on the page 
 - Bottom row: "+ Create", inline create per `create-dialog.md`, type defaulting to Sub-task, or Story under an epic.
 - Empty: heading stays when opened via Add child; otherwise absent.
 
-**Linked work items.** Absent until one exists or Link is pressed. Grouped by wording: "blocks", "is blocked by", "relates to", "duplicates", "is duplicated by", "clones", "is cloned by". Row as child table, with a hover `X`, "Remove link". Add form: Select of the 7 wordings, then async search picking an item, then Link and Cancel. Own item excluded. Both items show the link.
+**Linked work items.** Absent until one exists or Link is pressed. Grouped by wording: "blocks", "is blocked by", "relates to", "duplicates", "is duplicated by", "clones", "is cloned by". Row as child table, with a hover `X`, "Remove link". Add form: Select of the 7 wordings, then async search picking an item, then Link and Cancel. Own item excluded. Both items show the link. **Linked pages** (IN-03, Phase 2) sit beneath it: `search.md` section 8.
 
 **Activity.** See section 7.
 
@@ -79,9 +79,9 @@ Padding 24 px; columns 24 px apart. The two columns scroll together on the page 
 | Resolution | **Read-only**, never "Add…": en dash when none | System-set on a final status (P-07). A status at a Done-category non-final status correctly shows none | 1 |
 | Sprint | Select | Absent until Phase 2, and on Kanban-only spaces | 2 |
 | Story points | Number | Only per board setting | 2 |
-| Original estimate | Duration | Phase 1 holds this alone; bar in DS-9 | 1 |
+| Original estimate | Duration | Phase 1 holds this alone; Phase 2 replaces it with the Time tracking block (`time-tracking.md` section 2) | 1 |
 
-**More fields.** Collapsed. Affects versions, Start date, Flagged (Toggle, also Add flag), Custom fields (Phase 2).
+**More fields.** Collapsed. Affects versions, Start date, Flagged (Toggle, also Add flag), Custom fields (Phase 2: see `custom-fields.md` section 4; required ones sit in Details).
 
 **Footer.** `small`, `text.subtle`: "Created {time}", "Updated {time}", and "Resolved {time}" when set. Right: "Configure" link to `/spaces/KEY/settings/fields`, for Administer space holders only.
 
@@ -108,7 +108,7 @@ On the default workflow, any status moves to any other, with no rules (P-22, P-2
 
 ## 7. Activity
 
-Heading, then content tabs: All, Comments, History; **Work log joins in Phase 2** (DS-9). Right: Subtle toggle "Newest first" or "Oldest first", persisted per user. Newest first by default †. Paged: "Load more".
+Heading, then content tabs: All, Comments, History; **Work log joins in Phase 2** (`time-tracking.md` section 4). Right: Subtle toggle "Newest first" or "Oldest first", persisted per user. Newest first by default †. Paged: "Load more".
 
 **Comment editor.** First in Comments and All, for Add comment holders: 32 px avatar and collapsed "Add a comment…". `M` focuses it. Rich-text, compact, `@` mentions, Save (Ctrl/Cmd+Enter) and Cancel. Mention lists active space members, and creates an in-app notification (P-05). Permalink anchor per comment for notification rows.
 

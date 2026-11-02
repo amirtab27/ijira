@@ -1,8 +1,8 @@
 # Scrum backlog and sprint dialogs (DS-7)
 
-Status: **Ready**, with two PO-pending items marked **PO-pending** (the end date a duration produces, and who may move items between sprints). Phase 2. Requirements: SC-01 to SC-09, SC-15, SC-16, SC-17 (data only), WI-06, P-02, P-07, P-09, P-17, P-18, P-19, A-06, A-07, A-11, A-12. Mockup: `docs/design/mockups/ds7.html`. BE-11 contract isn't published yet.
+Status: **Ready**. Phase 2. Requirements: SC-01 to SC-09, SC-15, SC-16, SC-17 (data only), WI-06, P-02, P-07, P-09, P-17, P-18, P-19, A-06, A-07, A-11, A-12. Mockup: `docs/design/mockups/ds7.html`. BE-11 contract isn't published yet.
 
-**Best effort (P-01).** The requirements give the elements, not the layout. Measurements and † items are designer assumptions from general knowledge of Jira Cloud. The spec text listing SC-03's menu actions wasn't available in the plan, so the sprint menu below is Jira's usual set †; check it against the spec at review.
+**Best effort (P-01).** The requirements give the elements, not the layout. Measurements and † items are designer assumptions from general knowledge of Jira Cloud. The spec text listing SC-03's menu actions wasn't available in the plan, so the sprint menu below is Jira's usual set and the four toolbar dropdowns are a best-effort choice; both are open to correction at the side-by-side review.
 
 **Extends `kanban-board.md` section 8** (the Kanban backlog tab): rows, toolbar and drag are the same family. This page gives what Scrum adds. Scrum's tab bar and routes are `tab-bar.md`'s.
 
@@ -52,7 +52,7 @@ Row of 48 px, background `surface.sunken`, radius `radius.container` on top, ful
 | Count | "({n} work items)" in `small`, `text.subtle` |
 | Goal | Second line when set, `small`, `text.subtle`, one line truncated with tooltip, prefixed `Target` icon 16 px. Header grows to 64 px |
 | Avatars | Avatar group 24 px of assignees in this section, up to 5 then "+N" |
-| Totals | Three small count Tags by status category, right of the avatars: To Do (grey), In Progress (blue), Done (green) lozenge colours (P-07: by category). Each shows the estimate sum by the board's estimation statistic (SC-20): story points as "12", original estimate as "3d 2h", issue count as the item count. `aria-label` "To Do: 12", and so on. A zero total shows "0" |
+| Totals | Three small count Tags by status category, right of the avatars: To Do (grey), In Progress (blue), Done (green) lozenge colours (P-07: by category). Each shows the estimate sum by the board's estimation statistic (SC-20): original estimate (the default for new Scrum boards) as "3d 2h" in TT-02 format, story points as "12", issue count as the item count. `aria-label` "To Do: 12", and so on. A zero total shows "0" ("0m" for time) |
 | Action button | Future sprint: Default button "Start sprint". Active sprint: Default button "Complete sprint". Both for Manage sprints holders only, absent for others. Whether the board page promotes "Complete sprint" to Primary is DS-8's decision |
 | "…" menu | Icon button "More actions", section 4 |
 
@@ -74,7 +74,7 @@ The row is the one in `kanban-board.md` section 8, 40 px, plus the elements belo
 | Status lozenge | Interactive, by category (P-07); menu of transitions allowed to the user. Sub-task lozenge the same |
 | Due date | `small`. Red with `TriangleAlert` and `aria-label` "Overdue, due {date}" when due today or earlier and not in a final status (A-08, P-17) |
 | Priority | 16 px icon, tooltip |
-| Estimate | Badge, radius full, 24 px high, min width 24 px, `surface.sunken`. Shows the board's statistic: story points "5", original estimate "2h" or "1d 4h" in TT-02 format (P-28 bare numbers aren't shown). Empty shows "–". Click to edit in place (Inline edit with number or duration input). Absent when the statistic is issue count (SC-20). Estimated-in-sprint total is in the header |
+| Estimate | Badge, radius full, 24 px high, min width 24 px, `surface.sunken`. Shows the board's statistic: original estimate (the default) "2h" or "1d 4h" in TT-02 format (P-28 bare numbers aren't shown), or story points "5". Empty shows "–". Click to edit in place (Inline edit with number or duration input). Absent when the statistic is issue count (SC-20). Estimated-in-sprint total is in the header |
 | Assignee | 24 px avatar or the unassigned avatar; click opens the picker with "Assign to me" |
 | "…" | Icon button, 24 px, shows on hover or focus, section 6 |
 
@@ -114,7 +114,7 @@ The "…" menu of a sprint header, for Manage sprints holders (absent for others
 
 `Move to top` and `Move to bottom` are the keyboard alternative to dragging a sprint header, and are disabled with a tooltip at that end. A sprint header can also be dragged by its `GripVertical` handle, which shows on hover of the header, within the future sprints.
 
-For a **shared sprint** (SC-07) owned by another board, Edit sprint, Move to top, Move to bottom and Delete sprint are absent: only the owning board changes them. Start sprint and Complete sprint stay for Manage sprints holders †; the report asks the PO to confirm.
+For a **shared sprint** (SC-07) owned by another board, Edit sprint, Move to top, Move to bottom and Delete sprint are absent: only the owning board changes them. Start sprint and Complete sprint stay for Manage sprints holders on any board that shares the sprint; only the owning board edits, reorders or deletes it.
 
 ### 4.1 Edit sprint dialog
 
@@ -180,7 +180,7 @@ The context menu on a selection acts on every selected row; on an unselected row
 
 Space on a focused row lifts it for keyboard drag per `components.md`: Up and Down move it by one row and across section borders, Space drops it, Esc cancels. The live region says "Moved {key} to position {n} in {sprint}".
 
-**Permissions.** Reordering within a list is for those who can edit the work item. Moving between sections is **PO-pending**: see the report; the default built is Manage sprints holders only †. Without the right, rows are focusable but not draggable, and the move items are absent.
+**Permissions.** Reordering within a list is for those who can edit the work item. Moving items between sprints and the backlog is for Manage sprints holders only. Without the right, rows are focusable but not draggable, and the move items are absent.
 
 ## 7. Start sprint dialog (SC-08)
 
@@ -197,7 +197,7 @@ Opens from a future sprint's "Start sprint" button. Modal, 600 px. Title "Start 
 | Sprint goal | Optional multi-line field, 500 characters, counter shown past 400 |
 | Footer | Cancel; Primary "Start" |
 
-**PO-pending: what a preset computes.** "1 week" from Monday 26 Oct could end on Sunday 1 Nov (7 days, inclusive) or on Friday 30 Oct (the last working day, which is what the spec's sample "26 Oct – 30 Oct" shows). Everything else on this page works with either. Built as a function of the answer; the end date stays editable.
+**What a preset computes.** The end date is the last working day of the n-th week, using the board's working days (SC-21). "1 week" from Monday 26 Oct ends on Friday 30 Oct; "2 weeks" on Friday 6 Nov. If the start is mid-week, the n-th week runs seven days from the start and the end is the last working day on or before it. The end date stays editable.
 
 | State | Treatment |
 |-------|-----------|

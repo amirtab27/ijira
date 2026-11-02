@@ -6,30 +6,31 @@ The first agent team (on Opus) stopped at a usage limit mid-work and is retired 
 
 | Package | What exists |
 |---------|-------------|
-| Plan | PLAN.md (traceability, work packages, working agreement), DECISIONS.md (D-01 to D-07, P-01 to P-48), BACKLOG.md |
+| Plan | PLAN.md (traceability, work packages, working agreement), DECISIONS.md (D-01 to D-07, P-01 to P-52), BACKLOG.md |
 | BE-0 | NestJS server, forward-only SQL migrations, error format, audit log, auth guard, OpenAPI pipeline (`npm run openapi`, `openapi:check`), product name setting, rank helper |
 | BE-1 | Sign-in, sessions (8 h idle), users, profile, site roles. Superseded in part by BE-1R below. |
 | DS-0 to DS-6 | Tokens, components, copy, and Ready screen specs in docs/design/screens/: shell, sign-in, For you, directory, tab bar, notifications, user admin, profile, create space, space settings, work item view, create dialog, status admin, workflow admin, migration mapping, configure columns, Kanban board, release, board admin, Summary tab, global search |
 | FE-0 | Client scaffold, generated tokens and API types (`npm run gen`, `gen:check`), strings, formatters, 28 components with tests, `/dev/components` preview |
 
-## In progress, uncommitted work saved in a WIP commit
+## In progress
 
-The agents stopped mid-edit. Server and client both typecheck clean; **test suites were not run** after the stop. P-44 to P-48 are now reflected in PLAN.md. Whoever picks up a package must run its tests first and treat failures as unfinished work, not defects.
+Committed since the first handoff: BE-1R, BE-2 and BE-3 (f3b9955); FE-1, DS-7 and QA-0 (0aa1722). Uncommitted in the working tree: the work-items module (`server/src/work-items/`, `storage/`, migration `0005_collaboration.sql`, `work-items.test.ts`). Run tests first and treat failures as unfinished work.
 
 | Package | Owner | State |
 |---------|-------|-------|
-| BE-1R | backend | Migration `0003_users_rework.sql`, users and auth changes: anonymised delete (P-29, P-38), forced password change for resets and new accounts (P-30), admin-only email, employee ID and capacity (P-31). Completeness unknown. |
-| BE-2, BE-3 | backend | Migration `0004_spaces_workflows.sql`, `server/src/spaces/`, `server/src/workflows/`, tests `spaces.test.ts`, `workflows.test.ts`. Was writing spaces DTOs when it stopped. Must apply P-21, P-24, P-37, P-39 to P-42. |
-| FE-1 | frontend | `client/src/shell/`, `client/src/pages/` (sign-in, new password, For you), `client/src/app/`. Was also folding in the designer's FE-0 review changes (copy.md section 10, new token names). |
-| QA-0, QA-1 | tester | `e2e/` workspace (Playwright and API harness), root package.json scripts. Was writing BE-0 foundation tests. docs/qa/ is empty and docs/DEFECTS.md has no defects logged yet. |
-| DS-7 | designer | Not started. |
+| BE-4 onward | backend | Work-items module started, uncommitted. Duration parser belongs in BE-4. |
+| FE-2 onward | frontend | Shell edits (`client/src/shell/`, `App.tsx`, i18n) are uncommitted; FE-2 not started. Regenerate API types first. |
+| DS-8 onward | designer | Not started. |
+| QA-1 | tester | Against BE-1R to BE-3 and FE-1, now that they have landed. |
+
+P-44 to P-52 are reflected in PLAN.md. P-49 to P-51 affect Scrum (BE-11, FE-10).
 
 ## Next, in order
 
-1. **Backend:** finish BE-1R, then BE-2 and BE-3; run tests and `openapi:check`. Then BE-4 onward per PLAN.md, with the duration parser in BE-4.
-2. **Frontend:** regenerate API types, finish FE-1, then FE-2 onward.
-3. **Designer:** DS-7 onward.
-4. **Tester:** finish QA-0, then QA-1 against BE-1R, BE-2, BE-3 and FE-1 once they land.
+1. **Backend:** finish BE-4, then BE-5 onward per PLAN.md; run tests and `openapi:check`.
+2. **Frontend:** regenerate API types, then FE-2 onward.
+3. **Designer:** DS-8 onward.
+4. **Tester:** QA-1 against the landed packages.
 
 ## Ways of working
 

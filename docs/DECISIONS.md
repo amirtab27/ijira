@@ -63,6 +63,10 @@ The Product Owner (PO) makes all product decisions. The project manager records 
 | P-46 | 2026-11-02 | **Only holders of Administer space can Release** on a Kanban board. (Designer DS-6 Q3.) | Refines KB-06. Releasing creates versions, which only they manage. |
 | P-47 | 2026-11-02 | **Deleted boards have no restore screen.** Their items stay in the space. | Refines P-37. |
 | P-48 | 2026-11-02 | **The Summary tab's due-soon count excludes final-status items.** | Refines the Space Summary tab; consistent with P-17 and P-20. |
+| P-49 | 2026-11-02 | **Sprint duration presets end on the last working day of the n-th week, using the SC-21 working-days setting. The end date stays editable.** | Refines SC-08. |
+| P-50 | 2026-11-02 | **Only holders of Manage sprints move items between sprints and the backlog. Reordering within a list needs only edit rights.** | Refines SC-05. |
+| P-51 | 2026-11-02 | **On a shared sprint (SC-07), holders of Manage sprints on any sharing board can Start or Complete it. Only the owning board edits, reorders or deletes it.** | Refines SC-07, SC-08. |
+| P-52 | 2026-11-02 | **A new Scrum board's default estimation statistic is original time estimate. Story points remain a setting.** | Refines SC-20. |
 | P-G | 2026-11-01 | **Local git approved, no remote.** The orchestrator commits per work package. Agents run sequentially where they touch the same files. | |
 
 ### Reference only: status categories from P-06
@@ -77,7 +81,7 @@ The Product Owner (PO) makes all product decisions. The project manager records 
 
 ## Pending PO decisions
 
-None. P-01 to P-48 are closed and all are reflected in PLAN.md.
+None. P-01 to P-52 are closed and all are reflected in PLAN.md.
 
 ## Outstanding inputs and actions (not decisions)
 - **A named reviewer for the side-by-side review.** With no reference (P-01), the review rests on that person's knowledge of Jira. Needed by QA-2.

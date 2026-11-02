@@ -45,7 +45,7 @@ P-02 hides anything with nothing behind it. **The element is absent from the DOM
 | Search field, `/` shortcut | FE-8 | |
 | Recent, Starred flyouts; star controls | FE-6 | Needs BE-5's recents and stars; see section 9 |
 | Filters | FE-13, Phase 2 | Absent for all of Phase 1 |
-| My timesheet in profile menu | FE-12, Phase 2 | Route and final placement: DS-9 |
+| My timesheet in profile menu | FE-12, Phase 2 | Route `/timesheet`, `time-tracking.md` section 5 |
 
 **Never built in this build (P-02):** app switcher, help, Dashboards, Plans, Improve or feedback. They must not exist as hidden code paths or empty routes.
 
@@ -77,15 +77,15 @@ Each item appears only once its screen exists (section 2).
 | Spaces | `/settings/spaces` | DS-3 | 1 |
 | Statuses | `/settings/statuses` | DS-5 | 1 |
 | Workflows | `/settings/workflows` | DS-5 | 1 |
-| Custom fields | `/settings/custom-fields` | DS-10 | 2 |
-| User groups | `/settings/groups` | DS-10 | 2 |
+| Custom fields | `/settings/custom-fields` | DS-10 (`custom-fields.md`) | 2 |
+| User groups | `/settings/groups` | DS-10 (`user-groups.md`) | 2 |
 | Time tracking | `/settings/time-tracking` | DS-9 | 2 |
 
 **No product name item.** The name is changed through the API only, with no screen (P-27).
 
 ### Profile menu (Dropdown menu)
 
-Header row, not interactive: 32 px avatar, display name in `bodyStrong`, email in `small`, `text.subtle`. Then: Profile (`/profile`, DS-3), My timesheet (Phase 2), divider, Sign out.
+Header row, not interactive: 32 px avatar, display name in `bodyStrong`, email in `small`, `text.subtle`. Then: Profile (`/profile`, DS-3), My timesheet (`/timesheet`, Phase 2), divider, Sign out.
 
 Sign out ends the session and goes to `/signin` with no `next` parameter and no message. If the sign-out call fails, show the failed-action toast and stay.
 
@@ -154,7 +154,7 @@ A click, or Enter, opens a Popover to the right of the row: `layout.flyoutWidth`
 |--------|---------|-------------|------------|
 | Recent | Up to 8 † recently viewed work items, newest first: type tile, key in `small`, summary. Click opens `/browse/KEY` | View all → `/for-you/recent` | Nothing viewed yet. |
 | Starred | Group headings "Spaces" and "Boards", plus "Filters" in Phase 2 (SE-04). Click opens the target | View all → `/for-you/starred` | Nothing starred yet. Star a space or board to find it here. |
-| Filters (Phase 2) | Starred filters. Click opens the filter's results | View all filters → DS-10's route | No starred filters. |
+| Filters (Phase 2) | Starred filters. Click opens the filter's results | View all filters → `/filters` (`search.md` section 4.4) | No starred filters. |
 
 Loading: 3 skeleton rows. Error: "Couldn't load this list." with Try again.
 
@@ -192,6 +192,8 @@ The three spec forms are exact. The others are designer proposals † built to s
 | `/spaces/KEY/boards/ID/summary`, `/releases`, `/components`, `/list` | Other tabs, keeping the selected board in the URL | `tab-bar.md` |
 | `/spaces/KEY/summary`, `/components`, `/list` | The same tabs for a space with no boards | `tab-bar.md` |
 | **`/browse/KEY`** | Work item | DS-4 |
+| `/search`, `/filters` | Search page, saved filters (Phase 2) | `search.md` |
+| `/timesheet` | My timesheet (Phase 2) | `time-tracking.md` |
 | `/spaces/KEY/settings/*`, `/settings/*`, `/profile` | Admin and profile | DS-3, DS-5, DS-9, DS-10 |
 
 **Signed-out access.** Any route redirects to `/signin?next=<path and query>`; see `sign-in.md`.

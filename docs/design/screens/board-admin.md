@@ -17,7 +17,7 @@ Status: **Ready**. Requirements: SP-04, KB-04, KB-06, KB-07, P-03, P-37; PLAN 5.
 | Work items* | Radio group: "All work items in {space}" (default); "Only work items matching a filter" | |
 | Filter | Shown for the second choice. Multi-line, `font.familyCode`, 3 rows. Helper below | Phase 1 subset (PLAN 5.2) |
 
-**Phase 1 filter helper:** "Use space, type, status, assignee and labels, joined with AND. For example: type = Bug AND labels = cost-savings". Errors from BE show under the field, with the position: "Line 1, column 18: expected a value." In Phase 2 the full query editor and a saved filter picker replace it (DS-10).
+**Phase 1 filter helper:** "Use space, type, status, assignee and labels, joined with AND. For example: type = Bug AND labels = cost-savings". Errors from BE show under the field, with the position: "Line 1, column 18: expected a value." In Phase 2 the full query editor (`search.md` section 2) and a saved filter picker (`search.md` section 4.5) replace it.
 
 The first option stores `space = {KEY} ORDER BY Rank ASC` †. Every filter is limited to its own space by BE.
 
@@ -27,7 +27,7 @@ Footer: Cancel; Primary "Create board". Success: go to the new board; toast "{na
 
 ## 2. Board settings (Kanban, Phase 1)
 
-**Opens from** the board "…" menu, "Board settings". Modal, 600 px †, title "Board settings". In Phase 2 DS-8 replaces it with a settings page for both types.
+**Opens from** the board "…" menu, "Board settings". Modal, 600 px †, title "Board settings". In Phase 2 it is replaced by the settings page in `active-sprints.md` section 7, for both types.
 
 | Section | Controls |
 |---------|----------|
