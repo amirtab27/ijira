@@ -1,0 +1,29 @@
+.lozenge {
+  display: inline-block;
+  max-width: 200px;
+  padding: 0 var(--space-050);
+  border: 0;
+  border-radius: var(--radius-control);
+  font-size: var(--font-style-lozenge-size);
+  line-height: var(--font-style-lozenge-line-height);
+  font-weight: var(--font-style-lozenge-weight);
+  text-transform: var(--font-style-lozenge-transform);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+}
+.todo { background: var(--color-status-todo-bg); color: var(--color-status-todo-text); }
+.inProgress { background: var(--color-status-in-progress-bg); color: var(--color-status-in-progress-text); }
+.done { background: var(--color-status-done-bg); color: var(--color-status-done-text); }
+.interactive {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-050);
+  min-height: var(--size-control-compact);
+  padding: 0 var(--space-100);
+  cursor: pointer;
+}
+.interactive:hover { filter: brightness(0.95); }
+.interactive:disabled { cursor: progress; }
+.text { overflow: hidden; text-overflow: ellipsis; }

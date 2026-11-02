@@ -1,0 +1,20 @@
+.root { display: flex; flex-direction: column; gap: var(--space-050); min-width: 0; }
+.track {
+  position: relative;
+  display: flex;
+  height: var(--space-075);
+  overflow: hidden;
+  border-radius: var(--radius-control);
+  background: var(--color-surface-pressed);
+}
+.done { background: var(--color-status-done-text); }
+.inProgress { background: var(--color-status-in-progress-text); }
+.over { background: var(--color-danger-default); }
+.marker { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--color-text-primary); }
+.text {
+  font-size: var(--font-style-small-size);
+  line-height: var(--font-style-small-line-height);
+  color: var(--color-text-subtle);
+}
+.textRow { display: flex; justify-content: space-between; gap: var(--space-100); }
+.overText { color: var(--color-danger-default); }

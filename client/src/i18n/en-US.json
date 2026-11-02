@@ -1,0 +1,190 @@
+{
+  "product": {
+    "tabTitle": "{page} – {productName}"
+  },
+  "topBar": {
+    "search": "Search",
+    "create": "+ Create",
+    "notifications": "Notifications, {count} unread",
+    "notificationsNone": "Notifications",
+    "settings": "Settings"
+  },
+  "sidebar": {
+    "forYou": "For you",
+    "recent": "Recent",
+    "starred": "Starred",
+    "filters": "Filters",
+    "spaces": "Spaces",
+    "moreSpaces": "More spaces",
+    "customize": "Customize sidebar",
+    "collapse": "Collapse sidebar",
+    "expand": "Expand sidebar"
+  },
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "create": "Create",
+    "delete": "Delete",
+    "close": "Close",
+    "edit": "Edit",
+    "done": "Done",
+    "retry": "Retry",
+    "moreActions": "More actions",
+    "more": "More",
+    "loading": "Loading",
+    "unassigned": "Unassigned",
+    "assignToMe": "Assign to me",
+    "add": "Add…",
+    "clearFilters": "Clear filters",
+    "inlineCreate": "+ Create",
+    "createAnother": "Create another"
+  },
+  "field": {
+    "requiredNotice": "Required fields are marked with an asterisk",
+    "clear": "Clear",
+    "clearSearch": "Clear search",
+    "noMatches": "No matches",
+    "removeValue": "Remove {label}",
+    "durationInvalid": "Enter a duration such as 2w 4d 6h 45m.",
+    "dateInvalid": "Enter a date such as 30 Oct 2026.",
+    "time": "Time"
+  },
+  "datePicker": {
+    "open": "Choose date",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month"
+  },
+  "lozenge": {
+    "changeStatus": "Change status, currently {status}",
+    "failed": "Couldn't change the status. Try again.",
+    "noTransitions": "No transitions available"
+  },
+  "avatar": {
+    "unassigned": "Unassigned",
+    "deactivated": "{name} (Deactivated)",
+    "moreCount": "+{count}",
+    "moreLabel": { "one": "{count} more person", "other": "{count} more people" }
+  },
+  "tag": {
+    "remove": "Remove {label}"
+  },
+  "menu": {
+    "empty": "No actions available"
+  },
+  "dialog": {
+    "unsavedTitle": "Discard changes?",
+    "unsavedBody": "Your changes haven't been saved.",
+    "discard": "Discard",
+    "keepEditing": "Keep editing"
+  },
+  "inlineEdit": {
+    "failed": "Couldn't save your change. Try again.",
+    "confirm": "Confirm",
+    "cancel": "Cancel",
+    "edit": "Edit {label}"
+  },
+  "editor": {
+    "toolbar": "Formatting",
+    "heading": "Heading {level}",
+    "bold": "Bold",
+    "italic": "Italic",
+    "bulletList": "Bulleted list",
+    "orderedList": "Numbered list",
+    "code": "Code block",
+    "link": "Link",
+    "linkUrl": "Link address",
+    "linkApply": "Apply",
+    "linkInvalid": "Enter an address starting with http://, https:// or /.",
+    "linkRemove": "Remove link",
+    "image": "Image",
+    "table": "Insert table",
+    "tableAddRow": "Add row",
+    "tableAddColumn": "Add column",
+    "tableDelete": "Delete table",
+    "uploading": "Uploading image.",
+    "uploadFailed": "Couldn't upload the image. Try again.",
+    "addComment": "Add a comment…",
+    "content": "Content",
+    "mentionList": "People"
+  },
+  "tabs": {
+    "more": "More"
+  },
+  "breadcrumb": {
+    "label": "Breadcrumb",
+    "collapsed": "Show more breadcrumbs"
+  },
+  "table": {
+    "selectAll": "Select all rows",
+    "selectRow": "Select row {label}",
+    "failed": "Couldn't load this list.",
+    "empty": "Nothing to show."
+  },
+  "empty": {
+    "columnTitle": "No work items",
+    "column": "No work items. Create a work item to get started.",
+    "noResultsTitle": "No results",
+    "noResults": "Try changing or clearing your filters."
+  },
+  "toast": {
+    "region": "Notifications",
+    "dismiss": "Dismiss"
+  },
+  "progress": {
+    "childDone": "{done} of {total} done",
+    "timeLogged": "{duration} logged",
+    "timeRemaining": "{duration} remaining",
+    "timeOriginal": "Original estimate {duration}",
+    "timeOver": "{duration} over the original estimate",
+    "segmented": "{todo} to do, {inProgress} in progress, {done} done"
+  },
+  "banner": {
+    "dismiss": "Dismiss"
+  },
+  "panel": {
+    "resize": "Resize panel",
+    "failed": "Couldn't load this panel."
+  },
+  "tree": {
+    "starred": "Starred"
+  },
+  "drag": {
+    "instructions": "Press Space to lift. Use the arrow keys to move. Press Space to drop, or Escape to cancel.",
+    "lifted": "Picked up {item}.",
+    "over": "{item} is over {target}.",
+    "away": "{item} is not over a drop target.",
+    "dropped": "{item} moved to {target}.",
+    "droppedNowhere": "{item} returned to its place.",
+    "cancelled": "Move cancelled. {item} returned to its place."
+  },
+  "format": {
+    "dateShort": "{day} {month}",
+    "dateYear": "{day} {month} {year}",
+    "dateTime": "{date}, {time}",
+    "dateRange": "{start} – {end}"
+  },
+  "workItem": {
+    "count": { "one": "{count} work item", "other": "{count} work items" },
+    "created": "{key} has been created",
+    "moveFailed": "Couldn't move {key}. Try again.",
+    "movedLive": "{key} moved to {status}",
+    "deleteTitle": "Delete {key}?",
+    "logEntry": "{name} logged {duration} · {timeAgo}",
+    "originalEstimateNote": "The original estimate for this work item was {duration}",
+    "edited": "edited",
+    "fromBoard": "from {board}",
+    "hiddenStatuses": "Hidden statuses",
+    "sprintHeader": "{sprint} · {range} ({count})"
+  },
+  "message": {
+    "fileTooLarge": "This file is over 10 MB. Choose a smaller file.",
+    "summaryRequired": "Enter a summary",
+    "signInFailed": "Incorrect username, email or password.",
+    "permissionDenied": "You don't have permission to view this. Ask a space admin for access.",
+    "notFound": "This work item doesn't exist, or you don't have access to it."
+  },
+  "app": {
+    "placeholderTitle": "Nothing here yet",
+    "placeholderBody": "Screens arrive with the next work package."
+  }
+}

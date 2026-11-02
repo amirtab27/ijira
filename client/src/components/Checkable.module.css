@@ -1,0 +1,68 @@
+.row { display: inline-flex; align-items: center; gap: var(--space-100); }
+.label { cursor: pointer; }
+.group { display: flex; flex-direction: column; gap: var(--space-100); }
+.box, .radio {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: var(--size-icon-small);
+  height: var(--size-icon-small);
+  padding: 0;
+  border: 1px solid var(--color-border-input);
+  background: var(--color-surface-default);
+  color: var(--color-text-inverse);
+  cursor: pointer;
+}
+.box { border-radius: var(--radius-control); }
+.radio { border-radius: var(--radius-round); }
+.box:hover, .radio:hover { background: var(--color-surface-hovered); }
+.box[data-state='checked'], .box[data-state='indeterminate'], .radio[data-state='checked'] {
+  background: var(--color-brand-primary);
+  border-color: var(--color-brand-primary);
+}
+.box:disabled, .radio:disabled {
+  background: var(--color-surface-hovered);
+  border-color: var(--color-border-default);
+  color: var(--color-text-disabled);
+  cursor: not-allowed;
+}
+.invalid { border-color: var(--color-danger-default); }
+.indicator { display: inline-flex; }
+.dot { width: var(--space-075); height: var(--space-075); border-radius: var(--radius-round); background: var(--color-text-inverse); }
+.switch {
+  position: relative;
+  flex: none;
+  width: var(--space-400);
+  height: var(--size-icon-small);
+  padding: 0;
+  border: 0;
+  border-radius: var(--size-icon-small);
+  background: var(--color-text-subtle);
+  cursor: pointer;
+  transition: background var(--motion-fast);
+}
+.switch[data-state='checked'] { background: var(--color-brand-primary); }
+.switch:disabled { background: var(--color-text-disabled); cursor: not-allowed; }
+.thumb {
+  display: block;
+  width: var(--space-150);
+  height: var(--space-150);
+  margin-left: 2px;
+  border-radius: var(--radius-round);
+  background: var(--color-surface-default);
+  transition: transform var(--motion-fast);
+}
+.thumb[data-state='checked'] { transform: translateX(var(--space-200)); }
+.badge {
+  display: inline-block;
+  min-width: var(--size-icon-small);
+  padding: 0 var(--space-050);
+  border-radius: var(--size-icon-small);
+  background: var(--color-brand-primary);
+  color: var(--color-text-inverse);
+  font-size: var(--font-style-small-size);
+  line-height: var(--font-style-small-line-height);
+  font-weight: var(--font-weight-semibold);
+  text-align: center;
+}

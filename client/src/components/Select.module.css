@@ -1,0 +1,68 @@
+.control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-050);
+  min-height: var(--size-control-default);
+  padding: var(--space-050) var(--space-100);
+  border: 1px solid var(--color-border-input);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-default);
+  cursor: text;
+}
+.control:hover { background: var(--color-surface-sunken); }
+.control:focus-within { outline: 2px solid var(--color-border-focus); outline-offset: 2px; }
+.invalid { border-color: var(--color-danger-default); }
+.disabled, .disabled:hover { background: var(--color-surface-hovered); cursor: not-allowed; }
+.input {
+  flex: 1;
+  min-width: 60px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+}
+.input::placeholder { color: var(--color-text-placeholder); }
+.withValue::placeholder { color: var(--color-text-primary); }
+.caret { flex: none; margin-left: auto; color: var(--color-text-subtle); }
+.iconButton {
+  display: inline-flex;
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-subtle);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+.leading { display: inline-flex; flex: none; }
+.popup {
+  z-index: var(--z-index-menu);
+  width: var(--radix-popover-trigger-width);
+  min-width: 180px;
+  max-height: min(320px, var(--radix-popover-content-available-height));
+  overflow: auto;
+  background: var(--color-surface-default);
+  border-radius: var(--radius-container);
+  box-shadow: var(--shadow-overlay);
+}
+.list { margin: 0; padding: var(--space-050) 0; list-style: none; }
+.list:empty { display: none; }
+.option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-100);
+  min-height: var(--size-control-default);
+  padding: var(--space-050) var(--space-150);
+  cursor: pointer;
+}
+.active { background: var(--color-surface-hovered); }
+.selected { background: var(--color-brand-selected-bg); color: var(--color-brand-selected-text); }
+.optionDisabled { color: var(--color-text-disabled); cursor: not-allowed; }
+.optionText { display: flex; flex-direction: column; min-width: 0; }
+.description {
+  font-size: var(--font-style-small-size);
+  line-height: var(--font-style-small-line-height);
+  color: var(--color-text-subtle);
+}
+.status { padding: var(--space-100) var(--space-150); color: var(--color-text-subtle); }

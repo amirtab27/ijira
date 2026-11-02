@@ -1,0 +1,14 @@
+.field { display: flex; flex-direction: column; gap: var(--space-050); min-width: 0; }
+.label {
+  font-size: var(--font-style-label-size);
+  line-height: var(--font-style-label-line-height);
+  font-weight: var(--font-style-label-weight);
+  color: var(--color-text-subtle);
+}
+.required { color: var(--color-danger-default); }
+.message {
+  font-size: var(--font-style-small-size);
+  line-height: var(--font-style-small-line-height);
+  color: var(--color-text-subtle);
+}
+.error { color: var(--color-danger-default); }

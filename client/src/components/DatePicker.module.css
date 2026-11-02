@@ -1,0 +1,63 @@
+.box {
+  display: flex;
+  align-items: center;
+  height: var(--size-control-default);
+  padding: 0 var(--space-050) 0 var(--space-100);
+  gap: var(--space-050);
+  border: 1px solid var(--color-border-input);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-default);
+}
+.box:focus-within { outline: 2px solid var(--color-border-focus); outline-offset: 2px; }
+.invalid { border-color: var(--color-danger-default); }
+.disabled { background: var(--color-surface-hovered); }
+.input { flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; background: transparent; }
+.nav {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: var(--size-control-compact);
+  height: var(--size-control-compact);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-subtle);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+.nav:hover { background: var(--color-surface-hovered); }
+.popup {
+  z-index: var(--z-index-menu);
+  padding: var(--space-150);
+  background: var(--color-surface-default);
+  border-radius: var(--radius-container);
+  box-shadow: var(--shadow-overlay);
+}
+.calendarHeader { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-100); }
+.month { font-weight: var(--font-weight-semibold); }
+.grid { border-collapse: collapse; }
+.grid td { padding: 0; }
+.weekday {
+  width: var(--size-control-default);
+  height: var(--size-control-compact);
+  font-size: var(--font-style-small-size);
+  font-weight: var(--font-style-label-weight);
+  color: var(--color-text-subtle);
+}
+.day {
+  width: var(--size-control-default);
+  height: var(--size-control-default);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+.day:hover { background: var(--color-surface-hovered); }
+.outside { color: var(--color-text-placeholder); }
+.today { font-weight: var(--font-weight-semibold); text-decoration: underline; color: var(--color-text-link); }
+.selected, .selected:hover { background: var(--color-brand-primary); color: var(--color-text-inverse); }
+.dateTime { display: flex; align-items: flex-start; gap: var(--space-100); }
+.dateTimeDate { flex: 1; }
+.timeInput { width: 120px; padding-right: var(--space-100); }

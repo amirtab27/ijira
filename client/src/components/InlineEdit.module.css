@@ -1,0 +1,29 @@
+.root { position: relative; min-width: 0; }
+.plain { padding: var(--space-050); }
+.read {
+  display: flex;
+  align-items: center;
+  gap: var(--space-100);
+  width: 100%;
+  min-height: var(--size-control-default);
+  padding: var(--space-050);
+  border: 0;
+  background: transparent;
+  border-radius: var(--radius-control);
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--motion-fast);
+}
+.read:hover { background: var(--color-surface-hovered); }
+.readValue { flex: 1; min-width: 0; }
+.placeholder { color: var(--color-text-placeholder); }
+.actions {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  z-index: var(--z-index-sticky);
+  display: flex;
+  gap: var(--space-050);
+  margin-top: var(--space-050);
+}
+.action { box-shadow: var(--shadow-card); }

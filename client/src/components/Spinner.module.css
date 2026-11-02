@@ -1,0 +1,25 @@
+.spinner {
+  display: inline-block;
+  width: var(--size-icon-small);
+  height: var(--size-icon-small);
+  border: 2px solid var(--color-border-default);
+  border-top-color: var(--color-text-subtle);
+  border-radius: var(--radius-round);
+  animation: spin 800ms linear infinite;
+  vertical-align: middle;
+}
+.large { width: var(--size-avatar-small); height: var(--size-avatar-small); }
+.delayed { opacity: 0; animation: spin 800ms linear infinite, appear 1ms linear 200ms forwards; }
+.skeleton {
+  display: block;
+  background: var(--color-surface-hovered);
+  border-radius: var(--radius-control);
+  animation: pulse 1200ms ease-in-out infinite;
+}
+.round { border-radius: var(--radius-round); }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes appear { to { opacity: 1; } }
+@keyframes pulse { 50% { background: var(--color-surface-pressed); } }
+@media (prefers-reduced-motion: reduce) {
+  .skeleton { animation: none; }
+}

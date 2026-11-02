@@ -1,0 +1,10 @@
+.tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: var(--size-icon-small);
+  height: var(--size-icon-small);
+  border-radius: var(--radius-control);
+  color: var(--color-text-inverse);
+}

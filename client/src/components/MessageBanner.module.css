@@ -1,0 +1,15 @@
+.banner {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-100);
+  padding: var(--space-100) var(--space-150);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-sunken);
+}
+.icon { flex: none; margin-top: 2px; }
+.text { flex: 1; min-width: 0; }
+.action { flex: none; }
+.information .icon { color: var(--color-information-icon); }
+.warning .icon { color: var(--color-warning-icon); }
+.success .icon { color: var(--color-success-icon); }
+.error { background: var(--color-danger-subtle-bg); color: var(--color-danger-subtle-text); }

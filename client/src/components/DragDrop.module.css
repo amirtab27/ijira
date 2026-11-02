@@ -1,0 +1,7 @@
+.item { touch-action: manipulation; cursor: grab; }
+.placeholder { opacity: 0.4; }
+.overlay { border-radius: var(--radius-container); box-shadow: var(--shadow-overlay); cursor: grabbing; }
+.zone { border-radius: var(--radius-container); transition: background var(--motion-fast); }
+.valid { outline: 2px dashed var(--color-border-input); outline-offset: -2px; }
+.over { background: var(--color-brand-selected-bg); outline-color: var(--color-border-focus); }
+.invalid { background: var(--color-surface-pressed); color: var(--color-text-subtle); cursor: not-allowed; }
