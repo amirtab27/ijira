@@ -36,6 +36,6 @@ Footer: Primary "Save", disabled until something changes. Toast "Your profile ha
 
 ## States
 
-Loading: skeleton at final layout. Load error: shell's server error page. Save failure: error banner at the form's top, values kept. Leaving with unsaved changes: "Discard your changes?" with Keep editing, Discard. Permission denied and empty don't apply.
+Loading: skeleton at final layout. Load error: shell's server error page. Save failure: error banner at the form's top, values kept. Leaving with unsaved changes: "Discard changes?" with Keep editing, Discard. Permission denied and empty don't apply.
 
 **BE note:** `UpdateProfileDto` in the 0.2.0 contract still accepts email, employee ID and capacity from the user; P-31 makes those admin-only.

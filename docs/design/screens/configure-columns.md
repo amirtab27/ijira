@@ -43,7 +43,7 @@ Delete sends its statuses to Hidden; never removes them. With items there: "{n} 
 | Applies | At once, for each change. Footer: Close | **Only on Publish.** Footer: Cancel, Primary "Publish". Banner "Changes apply to everyone once published." |
 | Direct editing on the board | Yes (DS-6) | No: the board's column headers are plain |
 
-**Switching.** Simplified to Advanced: free, nothing changes. Advanced to Simplified with a multi-status column: refused, with "{column} holds {n} statuses. Leave one per column first." Unpublished changes: "Discard your changes?"
+**Switching.** Simplified to Advanced: free, nothing changes. Advanced to Simplified with a multi-status column: refused, with "{column} holds {n} statuses. Leave one per column first." Unpublished changes: "Discard changes?"
 
 **Adding a column** never creates a status, in either mode: statuses are site-wide and only site admins create them (US-05). The new column starts empty and takes one from Hidden. No status available: its body reads "No hidden statuses. Add statuses to the workflow first." With a link to `/spaces/KEY/settings/workflows`. An empty column is allowed; it's the KB-03 empty state on the board †.
 

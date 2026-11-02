@@ -4,7 +4,7 @@ Status: **Ready**. Requirements: U-SET, SP-03, US-06, US-07, P-02, A-05. BE-2 co
 
 **Best effort (P-01).** Layouts are designer assumptions.
 
-**PO-pending:** who archives or deletes a space, and what "archived" means for members (section 13). Provisional rule below; moving it means changing who sees two buttons.
+**PO decision P-39:** only site admins archive or delete spaces, and archived spaces are hidden from members.
 
 ## 1. Frame
 
@@ -29,7 +29,7 @@ Shell's sidebar stays. Main is split:
 
 A form, 600 px, with Save. Name*; Key (read-only once the space has items, with helper "The key can't change once work items exist."; otherwise editable, rules as `create-space.md`); Lead*; Category; Description; Icon; Default assignee (Radio group: "Unassigned", "Space lead").
 
-**Danger area, site admins only (provisional, section 13).** 32 px below, 1 px top border. `sectionTitle` "Archive or delete". Default button "Archive space"; Danger button "Delete space". See `/settings/spaces` for the rules.
+**Danger area, site admins only (P-39).** 32 px below, 1 px top border. `sectionTitle` "Archive or delete". Default button "Archive space"; Danger button "Delete space". See `/settings/spaces` for the rules.
 
 ## 3. Summary
 
@@ -97,6 +97,6 @@ Purged on is deleted date plus 60 days (SP-03). Confirmations: "Archive {name}?"
 
 Under 1024 px the settings nav becomes a Select at the top of the page. The Permissions matrix scrolls sideways with its first column sticky.
 
-## 13. Provisional, with the PO
+## 13. Archived spaces (P-39)
 
-Archive and delete: site admins only, mirroring A-03. An archived space is hidden from members, including direct URLs (not-found), until restored.
+An archived space is hidden from members: it leaves the sidebar, directory, search and For you, and its URLs show the not-found page, until a site admin restores it from `/settings/spaces`.

@@ -4,7 +4,7 @@ Status: **Ready**. Requirements: U-WIV, U-FLD, U-MNU, WI-01, WI-02, WI-07 to WI-
 
 **Best effort (P-01).** The structure is the spec's. Measurements and † items are designer assumptions, and Jira's layout hasn't been checked against a live screen.
 
-**PO-pending:** Share behaviour, and who can archive and restore an item (section 9). Provisional rules are below.
+**PO decision P-43:** archiving needs Delete permission and is restored from a banner on the item; Share copies the link.
 
 ## 1. Three forms
 
@@ -48,7 +48,7 @@ Padding 24 px; columns 24 px apart. The two columns scroll together on the page 
 
 **Description.** Heading "Description". Rich-text, full variant. Read rendering; click to edit, with Save and Cancel below. Empty: "Add a description…". Work type's template fills in on create only. Viewers see no empty prompt.
 
-**Attachments.** Absent until one exists. Heading with count. Grid, 160 px tiles: image thumbnail or file icon, name, size, date, author; hover shows Download and Delete. Click an image: Modal preview with previous, next; arrow keys. Drop anywhere on the view: overlay with dashed `brand.primary` border, "Drop files to attach". Limit 10 MB per file: "{file} is over 10 MB. Choose a smaller file." Upload row with progress, failure with Retry. Delete confirms.
+**Attachments.** Absent until one exists. Heading with count. Grid, 160 px tiles: image thumbnail or file icon, name, size, date, author; hover shows Download and Delete. Click an image: Modal preview with previous, next; arrow keys. Drop anywhere on the view: overlay with dashed `brand.primary` border, "Drop files to attach". Limit 10 MB per file: "{file} is over 10 MB. Choose a smaller file." Upload row with progress, failure with Try again. Delete confirms.
 
 **Subtasks or Child work items.** Heading "Subtasks" on level-0 items, "Child work items" on epics. **Absent on sub-tasks** (WI-01).
 - Progress bar, with "{n} of {m} done", counted by status category (P-07), not by the final flag.
@@ -132,7 +132,7 @@ Items appear per permission and phase; `.` opens it (N-KEYS).
 | Move | `MoveRight` | Create in target, Delete in source † | Dialog 600 px: Space, Work type, and, if the status isn't in the target workflow, Status. Warns: "This gets a new key. The old link keeps working." Sub-tasks move along. Goes to the new key |
 | Convert to sub-task | `ListTree` | Level-0, Edit, no sub-tasks of its own | Dialog: Parent*, level-0 in the same space; type Sub-task. Refused text if it has children |
 | Convert to parent | `Bookmark` | Sub-task, Edit | Dialog: Work type*, level-0 |
-| Archive | `Archive` | Provisional, section 9 | Confirm "Archive {key}?" |
+| Archive | `Archive` | Delete permission (P-43) | Confirm "Archive {key}?" |
 | Delete | `Trash2` | Delete | Danger. Confirm "Delete {key}?", naming sub-tasks if any: "Its {n} sub-tasks are deleted too." Key is never reused (WI-02). Then to the space's board, toast |
 | Print | `Printer` | All | `window.print`, with a print stylesheet: no shell or actions, one column, Activity's Comments |
 | Copy link | `Link` | All | Copies `/browse/KEY` absolute. Toast "Link copied" |
@@ -141,9 +141,9 @@ Items appear per permission and phase; `.` opens it (N-KEYS).
 
 Epics don't offer Convert. Moving an epic's children is out: they keep their parent only if in the same space; the dialog warns: "{n} child items lose their parent." †
 
-## 9. Provisional, with the PO
+## 9. Share and archive (P-43)
 
-**Share** copies the link and shows the toast, the same as Copy link, as sending to someone needs email (Phase 4). P-02 would otherwise hide it, but the spec names it and the reviewer will look for it.
+**Share** copies the link and shows the toast "Link copied", the same as Copy link, since sending to someone needs email (Phase 4).
 
 **Archive** needs Delete work items. Archived items leave boards, lists and search. Their URL still opens, with a warning banner "This work item is archived." and "Restore" for Delete holders. Nothing else is editable.
 

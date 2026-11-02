@@ -22,7 +22,7 @@ Fields in WI-04's order, one column, 560 px †:
 | Labels | Multi-select with create | |
 | Parent | Async search | Epics for level 0; level-0 items for Sub-task, required then with asterisk; absent for Epic |
 | Due date | Date only | |
-| Original estimate | Duration | Format 2w 4d 6h 45m; a bare number means hours (P-28). "Enter a time such as 2h 30m." |
+| Original estimate | Duration | Format 2w 4d 6h 45m; a bare number means hours (P-28). "Enter a duration such as 2w 4d 6h 45m." |
 | Custom fields | Phase 2, required ones, by type | DS-10 |
 
 Changing Space reloads type, assignee, priority and parent options, and keeps Summary and Description. Values no longer valid are cleared, with field-level errors on submit only.

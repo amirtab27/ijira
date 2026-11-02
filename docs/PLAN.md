@@ -1,6 +1,6 @@
 # iJIRA build plan: Phases 1 and 2
 
-Date: 2026-11-01. Owner: project manager. Status: **baseline**, with the PO's answers to P-01 to P-38 applied (P-37 and P-38 on 2026-11-02). No PO decisions are pending.
+Date: 2026-11-01. Owner: project manager. Status: **baseline**, with the PO's answers to P-01 to P-43 applied (P-37 to P-43 on 2026-11-02). No PO decisions are pending.
 
 Roles: **BE** backend, **FE** frontend, **DS** UI/UX designer, **QA** tester, **PM** project manager, **PO** product owner.
 
@@ -101,7 +101,7 @@ Order within a role is the build order. A package is ready when its dependencies
 | BE-1R | **Rework for P-29 to P-31:** anonymise on delete, also clearing username, employee ID and avatar (P-38), with the unique username and email rules adjusted so that several "Former user" rows can exist; forced password change; admin-only profile fields refused on `/me`. **User preferences API** over the existing `user_preferences` table: sidebar, tab order and hide, last selected board. Breaking changes noted for FE-1 and FE-2 | BE-1 |
 | BE-2 | Spaces, Kanban template (Scrum in BE-11), roles, permission checks with members-only visibility, settings data, versions, components, trash | BE-1 |
 | BE-3 | **Critical (5.6).** Statuses with site-wide final flag (P-21), default workflow, workflow editing, per-type scheme, transitions, conditions, validators, post-functions (set resolution on final statuses only), recalculation when a final flag changes (P-24), migration on change | BE-2 |
-| BE-4 | Work items: hierarchy, keys, fields, transitions, resolution on final status, history, move, clone, convert, archive | BE-3 |
+| BE-4 | Work items: hierarchy, keys, fields, duration parser (moved from BE-13, for the estimate field), transitions, resolution on final status, history, move, clone, convert, archive (P-43) | BE-3 |
 | BE-5 | File storage, attachments, avatar upload (P-32), comments, mentions, links, watchers with auto-watch (P-36), stars, recents, in-app notifications | BE-4 |
 | BE-6 | Boards (type per board), creating and soft-deleting a board (P-37), columns, WIP, Kanban rules, Kanban backlog with rank (reused by BE-11), release, sub-filter, live updates, minimal board filter | BE-4 |
 | BE-7 | Global search, For you, Summary counts. Publishes the For you contract ahead of implementation, for FE-1's mocks | BE-5 |
@@ -110,7 +110,7 @@ Order within a role is the build order. A package is ready when its dependencies
 | BE-10 | Custom fields: definitions, contexts, values, IQL fields, seeded team fields | BE-9 |
 | BE-11 | Scrum template and boards, sprints, rank, backlog, parallel and linked sprints, Start and Complete rules | BE-9 |
 | BE-12 | Scrum board settings: swimlanes, quick filters, card colours and layout, estimation, working days | BE-11 |
-| BE-13 | Time settings, duration parsing, estimates, work logs, roll-up, timesheet | BE-4, BE-12 |
+| BE-13 | Time settings, estimates (parser from BE-4), work logs, roll-up, timesheet | BE-4, BE-12 |
 | BE-14 | Search page data, inline edit, bulk edit, CSV, linked pages | BE-9, BE-10, BE-11 |
 | BE-15 | Phase 2 seed, performance fixes, hardening | All above |
 
@@ -190,7 +190,7 @@ Spec IDs are as printed. **U- IDs are issued by the PM** for section-level requi
 |----|-------------|----|-------|----------|------------|------------------|
 | SP-01 | Create from template | 1; Scrum 2 | BE, FE | BE-2, FE-3, BE-11 | | Key validated (2–10 uppercase, unique). Scrum template available from Phase 2 |
 | SP-02 | Creation defaults | 1 | BE | BE-2, BE-3, BE-6 | WF-03 | New space has a board, default workflow, work types, permission scheme |
-| SP-03 | Archive, restore, trash | 1 | BE, FE | BE-2, FE-3 | | Archive and restore work; deleted space restorable for 60 days, purged after |
+| SP-03 | Archive, restore, trash | 1 | BE, FE | BE-2, FE-3 | | Only site admins archive or delete spaces; others refused. Archived spaces are hidden from members. Archive and restore work; deleted space restorable for 60 days, purged after (P-39) |
 | SP-04 | Multiple boards with filters | 1; full 2 | BE, FE | BE-6, BE-9, BE-11 | P-03 | Two boards in one space show different items by filter. From Phase 2, one space holds a Scrum and a Kanban board |
 | U-BRD | Creating and deleting boards (SP-04, P-37) | 1; Scrum 2 | BE, FE, DS | DS-6, BE-6, FE-7, BE-11 | US-07 | Holder of Administer space adds a board with name, type and filter, or deletes one; others refused. Delete is soft: items remain in the space; refused during an active sprint and for the space's last board (P-37) |
 | SP-05 | Tab bar | 1, 2 | FE | BE-1R, FE-3, FE-13 | | Tabs follow the selected board (P-03) and the list in section 2.4; Releases shows on both board types (P-35); a user's hide and reorder persists and affects only that user |
@@ -206,7 +206,7 @@ Spec IDs are as printed. **U- IDs are issued by the PM** for section-level requi
 | U-FLD | Standard fields | 1 | BE, FE | BE-4, FE-5 | | Each field stores and edits in place; resolution is set on entering a final status and on no other (P-07), including a fixture status in the Done category not marked final; leaving clears it; final to final keeps the first resolved time (P-21); Summary limited to 255 |
 | WI-03 | Custom fields and team set | 2 | BE, FE | BE-10, FE-9 | IQL | All 11 types work; per space and type; required enforced; the team's listed fields exist after setup |
 | U-WIV | Item view: page, panel, modal, layout | 1 | FE | DS-4, FE-5 | WI-07 to 10 | Layout matches the spec section; child table with progress bar such as "21 of 27 done"; empty fields show "Add…" |
-| U-MNU | Item "…" menu | 1 | BE, FE | BE-4, FE-5 | | Log work (Phase 2), flag, clone, move, convert, archive, delete, print, copy link work; no Word or XML export (P-04) |
+| U-MNU | Item "…" menu | 1 | BE, FE | BE-4, FE-5 | | Log work (Phase 2), flag, clone, move, convert, archive, delete, print, copy link work. Archive needs Delete permission; an archived item is restored from its banner; Share copies the link (P-43); no Word or XML export (P-04) |
 | WI-04 | Create dialog | 1; 2 for custom | FE, BE | FE-5, FE-9 | | Listed fields present; required marked with red asterisk; required custom fields enforced |
 | WI-05 | Create another, toast | 1 | FE | FE-5 | | Dialog stays open when ticked; toast shows linked key |
 | WI-06 | Inline create | 1; 2 for sprint, backlog | FE | FE-5, FE-7, FE-10 | | Summary alone creates an item in each listed location |
@@ -220,12 +220,12 @@ Spec IDs are as printed. **U- IDs are issued by the PM** for section-level requi
 ### 4.5 Workflows and columns
 | ID | Requirement | Ph | Owner | Sequence | Depends on | Acceptance check |
 |----|-------------|----|-------|----------|------------|------------------|
-| WF-01 | Categories, final status | 1 | BE, FE | BE-3, FE-4 | | Each status has a category that drives progress and colors. Renaming a status changes neither its category nor its flag. Site admins can create statuses and set the flag, default off; others refused. Changing the flag on a status holding items recalculates at once: items gain or lose resolution, dated at the change, with history logged (P-24) |
+| WF-01 | Categories, final status | 1 | BE, FE | BE-3, FE-4 | | Each status has a category that drives progress and colors. Renaming a status changes neither its category nor its flag. Only a Done-category status can be marked final (P-40). Site admins can create statuses and set the flag, default off; others refused. Changing the flag on a status holding items recalculates at once: items gain or lose resolution, dated at the change, with history logged (P-24) |
 | WF-02 | Site statuses (changed by P-23) | 1 | BE | BE-3, BE-8 | | **Reworded:** exactly To Do, In Progress and Done are seeded, one per category, with only Done final. No team statuses. Team set: backlog; its loading is proven by scenario 8 |
-| WF-03 | Visual editor and list | 1 | FE, BE | BE-3, FE-4 | | Add statuses and draw transitions in the editor; list view shows the same data; an admin can build a full workflow without developer help |
+| WF-03 | Visual editor and list | 1 | FE, BE | BE-3, FE-4 | | Add statuses and draw transitions in the editor; list view shows the same data; a site admin can build a full workflow without developer help; space admins can't edit workflows (P-41); the seeded default is read-only and can be copied to change (P-42) |
 | WF-04 | Transition rules (none seeded, P-26) | 1 | BE, FE | BE-3, FE-4 | | Each condition, validator and post-function tested on fixtures at API level; set-resolution refused on a non-final status (P-21); UI hides disallowed transitions |
 | WF-05 | Allow all | 1 | BE, FE | BE-3, FE-4 | | Any status can move to the flagged status; the default workflow uses it for all work types, including bugs (P-22) |
-| WF-06 | Scheme, migration | 1 | BE, FE | BE-3, FE-4 | | Each work type can use its own workflow. Publishing a removal requires a mapping; items end in the mapped status with history recorded |
+| WF-06 | Scheme, migration | 1 | BE, FE | BE-3, FE-4 | | Each work type can use its own workflow, chosen by space admins from existing workflows (P-41). Publishing a removal requires a mapping; items end in the mapped status with history recorded |
 | WF-07 | Columns, hidden statuses | 1 | BE, FE | BE-6, FE-7 | | Item in an unmapped status is absent from the board; status shows in Hidden statuses |
 | WF-08 | Configure columns, two modes | 1 | BE, FE | BE-6, FE-7 | | All column operations in both modes; advanced mode changes apply once published; multi-status columns tested on fixtures. Default board has the three P-22 columns |
 | WF-09 | Drop zones | 1 | FE | FE-7 | WF-04 | On a multi-status fixture board: zones per allowed status; disallowed columns greyed while dragging |
@@ -272,7 +272,7 @@ Spec IDs are as printed. **U- IDs are issued by the PM** for section-level requi
 | ID | Requirement | Ph | Owner | Sequence | Depends on | Acceptance check |
 |----|-------------|----|-------|----------|------------|------------------|
 | TT-01 | Site settings | 2 | BE, FE | BE-13, FE-12 | | Defaults 8 and 5; changing hours per day changes how "1d" is read |
-| TT-02 | Duration format | 2 | BE | BE-13 | TT-01 | "2w 4d 6h 45m" stores 7,125 minutes under defaults; "3" stores 180 (P-28); invalid text refused |
+| TT-02 | Duration format | 1 parser, 2 settings | BE | BE-4, BE-13 | TT-01 | "2w 4d 6h 45m" stores 7,125 minutes under defaults; "3" stores 180 (P-28); invalid text refused |
 | TT-03 | Three estimates, bar | 2 | BE, FE | BE-13, FE-12 | | Bar shows logged and remaining with the original marked |
 | TT-04 | Log work dialog | 2 | BE, FE | BE-13, FE-12 | | Spec test: "1h 30m" adds 90 to spent, cuts remaining by 90, floor zero |
 | TT-05 | Work log record, tab | 2 | BE, FE | BE-13, FE-12 | | Entry reads "<name> logged <duration> · <time ago>" with description, Edit, Delete |

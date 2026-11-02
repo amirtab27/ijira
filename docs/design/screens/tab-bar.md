@@ -15,7 +15,7 @@ Sits at the top of main on every space page, above the view. Padding 24 px left 
 | Breadcrumb | Breadcrumbs component, `small`: "Spaces" links to `/spaces`; then the space name as the current item, unlinked (mockup) |
 | Title row | 4 px below. `h1`, `pageTitle`: `{spaceName} {boardName}`, as the mockup's "Space name Scrum board". If the board name already starts with the space name, show the board name alone †. Long titles: one line, ellipsis, tooltip |
 | Star | Right of the title, gap 8 px. 24 px Icon button, `Star`. Stars the **board**. "Star board" or "Remove star", `aria-pressed` |
-| "…" | Right end of the title row. 32 px Icon button "More actions". Items: "Space settings" for site admins and that space's Administrators (DS-3); DS-6 and DS-8 add board items. Absent if it would be empty |
+| "…" | Right end of the title row. 32 px Icon button "More actions". Items: "Space settings" for site admins and that space's Administrators (DS-3); board items per `kanban-board.md` section 2 (DS-8 adds Scrum ones). Absent if it would be empty |
 | Tab bar | 12 px below, full width of main, with a 1 px bottom border `border.default` |
 
 The same header shows on every tab, so switching tabs doesn't move anything. **Tab title:** main view `{boardName} · {spaceName} – {productName}`; other tabs `{tabName} · {spaceName} – {productName}`.

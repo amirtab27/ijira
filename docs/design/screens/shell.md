@@ -131,7 +131,7 @@ Heading row: 32 px, `FolderKanban` 20 px, "Spaces" in `bodyStrong`, not a link. 
 | Click row | Go to `/spaces/KEY` (section 6) and expand |
 | Hover or focus on a row, or any time on touch screens | Reveals a 24 px "More actions" Icon button replacing the star at the right |
 
-**Space "…" menu:** "Star space" or "Remove star"; "Space settings" for site admins and that space's Administrators only (`/spaces/KEY/settings/details`, DS-3).
+**Space "…" menu:** "Star space" or "Remove star"; for site admins and that space's Administrators only, "Create board" (`board-admin.md`) and "Space settings" (`/spaces/KEY/settings/details`, DS-3).
 
 **Board row.** Indent 32 px, `SquareKanban` 16 px, board name. Click goes to `/spaces/KEY/boards/ID`. The same icon serves both board types (`foundations.md`); board type isn't shown here, per the mockup.
 
@@ -140,7 +140,7 @@ The space holding the current route is always expanded. A user's other expanded 
 | Section state | Treatment |
 |---------------|-----------|
 | Loading | 3 skeleton rows at 32 px |
-| Error | `small` text "Couldn't load spaces." with a Retry link; More spaces stays |
+| Error | `small` text "Couldn't load spaces." with a Try again link; More spaces stays |
 | No spaces | `small`, `text.subtle`: "No spaces yet." More spaces stays |
 | Space with no boards | Row at board indent, `small`, `text.subtle`: "No boards" |
 
@@ -156,7 +156,7 @@ A click, or Enter, opens a Popover to the right of the row: `layout.flyoutWidth`
 | Starred | Group headings "Spaces" and "Boards", plus "Filters" in Phase 2 (SE-04). Click opens the target | View all → `/for-you/starred` | Nothing starred yet. Star a space or board to find it here. |
 | Filters (Phase 2) | Starred filters. Click opens the filter's results | View all filters → DS-10's route | No starred filters. |
 
-Loading: 3 skeleton rows. Error: "Couldn't load this list." with Retry.
+Loading: 3 skeleton rows. Error: "Couldn't load this list." with Try again.
 
 ### 4.4 Footer, Customize, collapse, resize
 

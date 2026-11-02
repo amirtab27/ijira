@@ -4,7 +4,7 @@ Status: **Ready**. Requirements: WF-01, WF-02 as reworded, US-05, P-07, P-21, P-
 
 **Best effort (P-01).**
 
-**PO-pending:** whether a status outside the Done category may be final (section 4). Provisional: no.
+**PO decision P-40:** only Done-category statuses can be final.
 
 **Route:** `/settings/statuses`. **Tab title:** `Statuses – {productName}`. **Site admins only.** Others: shell's permission-denied page; API refuses too.
 
@@ -61,7 +61,7 @@ Toggling, in the table or dialog, always confirms. Nothing moves; items change w
 
 **During.** Toggle's saving state. The count is fetched as the dialog opens; a spinner stands in until then, with the confirm button disabled. Long recalculations don't block the screen: toast "Updating {n} work items…", then "{name} updated." On failure: toggle reverts; error toast "Couldn't update {name}. Try again."
 
-**Provisional rule, with the PO.** Only a Done-category status can be final, so colour, progress and completion can't disagree. So moving a final status out of Done is refused in the dialog: "Remove final before changing the category."
+**Rule (P-40).** Only a Done-category status can be final, so colour, progress and completion can't disagree. So moving a final status out of Done is refused in the dialog: "Remove final before changing the category."
 
 ## 5. Delete
 

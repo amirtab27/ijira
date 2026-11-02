@@ -52,6 +52,11 @@ The Product Owner (PO) makes all product decisions. The project manager records 
 | P-36 | 2026-11-01 | **The creator and commenters auto-watch; the assignee doesn't automatically.** | Refines the Watchers field. |
 | P-37 | 2026-11-02 | **Boards can be deleted** by holders of Administer space, as a soft delete. Items stay, deletion is blocked during an active sprint, and the space's last board can't be deleted. | Refines SP-04. |
 | P-38 | 2026-11-02 | **Anonymising (P-29) also clears username, employee ID and avatar.** Text others wrote is left as is; history shows "Former user" through the user link. | Refines P-29. |
+| P-39 | 2026-11-02 | **Only site admins archive or delete spaces. Archived spaces are hidden from members.** (Designer Q5, option A.) | Refines SP-03. |
+| P-40 | 2026-11-02 | **Only Done-category statuses can be final.** (Designer Q6, option A.) | Refines P-21. |
+| P-41 | 2026-11-02 | **Only site admins edit workflows; space admins choose a workflow per work type.** (Designer Q7, option A.) | Resolves the US-05 / US-07 conflict: "Administer space" covers choosing, not editing. |
+| P-42 | 2026-11-02 | **The seeded default workflow is read-only; copy it to change it.** (Designer Q8, option A.) | Refines P-22. |
+| P-43 | 2026-11-02 | **Archiving an item needs Delete permission. It is restored from a banner on the item, and Share copies the link.** (Designer Q9, option A.) | Refines the item menu. |
 | P-G | 2026-11-01 | **Local git approved, no remote.** The orchestrator commits per work package. Agents run sequentially where they touch the same files. | |
 
 ### Reference only: status categories from P-06
@@ -66,7 +71,7 @@ The Product Owner (PO) makes all product decisions. The project manager records 
 
 ## Pending PO decisions
 
-None. P-01 to P-38 are closed.
+None. P-01 to P-43 are closed.
 
 ## Outstanding inputs and actions (not decisions)
 - **A named reviewer for the side-by-side review.** With no reference (P-01), the review rests on that person's knowledge of Jira. Needed by QA-2.

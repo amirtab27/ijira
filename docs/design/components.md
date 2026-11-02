@@ -86,7 +86,7 @@ Status: **Ready**. Requirements: U-CMP, N-A11Y, N-KEYS. Uses `tokens.json`, `fou
 ### Tooltip
 | Aspect | Spec |
 |--------|------|
-| Behaviour | Dark, 12 px, shows after 300 ms hover, immediately on focus; Esc dismisses (WCAG 1.4.13); hoverable |
+| Behaviour | `color.tooltip.bg` with `text.inverse`, 12 px, shows after 300 ms hover, immediately on focus; Esc dismisses (WCAG 1.4.13); hoverable |
 | Notes | Never the only place for needed information. Not on disabled elements unless focusable |
 
 ### Dropdown menu
@@ -155,14 +155,15 @@ Status: **Ready**. Requirements: U-CMP, N-A11Y, N-KEYS. Uses `tokens.json`, `fou
 | Aspect | Spec |
 |--------|------|
 | Variants | Success, information, warning, error, each with icon. Actions as links (WI-05's key) |
-| Behaviour | Bottom left †, stacks to 3, success auto-dismisses at 8 s †; error stays until closed; pauses on hover or focus |
+| Behaviour | Bottom left †, stacks to 3. Success and information dismiss after `motion.toastDismiss` (8 s); warning and error stay until closed. Pauses on hover or focus. Icons: `success.icon`, `information.icon`, `warning.icon`, `danger.default` |
 | Keyboard | Close button reachable; `role="status"`, or `role="alert"` for errors; focus isn't moved |
 
 ### Progress bar
 | Aspect | Spec |
 |--------|------|
 | Variants | Child items ("21 of 27 done"), counted by status category (P-07); time tracking (logged and remaining, original marked, TT-03; over-estimate state); segmented by category |
-| Notes | `role="progressbar"` with values and a text alternative. Text always accompanies colour |
+| Colours | `color.progress.*`: track, done, inProgress, over, marker. Height 6 px (`space.075`), `radius.control` |
+| Notes | `role="progressbar"` with values and a text alternative. Text always accompanies colour. In a segmented bar, segments are separated by a 2 px `surface.default` gap, as done and in-progress fills are close in lightness (1.07:1) |
 
 ### Spinner and skeleton loaders
 | Aspect | Spec |
@@ -181,7 +182,7 @@ Not named in the spec's list, but needed by requirements that use them.
 | Toggle switch | Settings on and off (SC-09, SC-20) | On, off, saving | Space toggles |
 | Count badge | Bell unread count (NT-01), tab counts | Number, "99+" † | `aria-label` on the parent |
 | Message banner | Dialog or page warnings, such as SC-16's blocked message | Information, warning, error, success, with optional action | Action reachable; `role="alert"` for errors |
-| Side panel | Item view from boards (SC-13), notification panel | Open, resizing, loading, error | Focus moves in; Esc closes and returns focus to the card |
+| Side panel | Item view from boards (SC-13), notification panel | Open, resizing (item view only: `layout.itemPanelMinWidth` to `itemPanelMaxWidth`, default `itemPanelWidth`; notification panel fixed), loading, error | Focus moves in; Esc closes and returns focus to the card |
 | Popover | Filter dropdowns, profile menu content | Open; can hold form controls | Esc closes and returns focus |
 | Tree nav item | Sidebar spaces and boards (NV-02) | Expanded, collapsed, selected, starred | Tree pattern: Up, Down, Left, Right |
 | Draggable item and drop zone | Boards, backlog (WF-09, SC-05) | Below | Below |

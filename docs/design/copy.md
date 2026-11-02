@@ -107,7 +107,7 @@ All designer wording unless a requirement is named. The screen specs in `screens
 | Settings menu | Settings; Users; Statuses; Workflows; Custom fields; User groups; Time tracking |
 | Profile menu | Profile; My timesheet; Sign out |
 | Sidebar controls | Create space; Star space; Remove star; Space settings; More actions |
-| Sidebar states | Couldn't load spaces.; No spaces yet.; No boards; Retry |
+| Sidebar states | Couldn't load spaces.; No spaces yet.; No boards; Try again |
 | Recent flyout | View all; Nothing viewed yet. |
 | Starred flyout | Spaces; Boards; Filters; View all; Nothing starred yet. Star a space or board to find it here. |
 | Filters flyout (Phase 2) | View all filters; No starred filters. |
@@ -194,6 +194,24 @@ From DS-3 on, each screen spec in `screens/` quotes its labels, messages and con
 |-------|------|
 | Deleted user (P-29) | Former user |
 | Forced password change (P-30) | Set a new password; Use 8 to 128 characters.; Save password |
-| Unsaved changes | Discard your changes? / Keep editing / Discard |
+| Unsaved changes | Discard changes? / Keep editing / Discard |
 | Required marker line | Required fields are marked with an asterisk |
 | Copied link | Link copied |
+
+## 10. Review of FE-0's strings (`client/src/i18n/en-US.json`)
+
+Strings FE wrote without a source. Unlisted ones are accepted as written, and become the wording of record.
+
+| Key | Decision |
+|-----|----------|
+| `topBar.create` | Change to "Create". The plus is the `Plus` icon; "+ Create" in specs describes the rendered pair. Same for `common.inlineCreate` |
+| `common.retry` | Change to "Try again", used for every retry control. Specs saying "Retry" mean this |
+| `field.durationInvalid` | Accepted: "Enter a duration such as 2w 4d 6h 45m." It replaces "Enter a time such as 2h 30m." in `create-dialog.md` |
+| `lozenge.failed` | Accepted as the fallback when no key is known. With a key, use `workItem.moveFailed` |
+| `dialog.unsavedTitle`, `unsavedBody` | Accepted: "Discard changes?" and "Your changes haven't been saved." They replace "Discard your changes?" in the specs. The create dialog's own "Discard this work item?" stays |
+| `empty.columnTitle` | Remove. An empty board column shows only the KB-03 sentence, so it isn't said twice |
+| `toast.region` | Change to "Messages", so that it doesn't share the bell's name "Notifications" |
+| `message.permissionDenied` | Accepted for space pages. Add `message.permissionDeniedSite`: "You don't have permission to view this. Ask a site admin for access." for `/settings/*` |
+| `menu.empty`, `table.empty` | Accepted as fallbacks. Specs hide empty menus and give tables their own empty states, so these shouldn't normally show |
+| `app.placeholderTitle`, `placeholderBody` | Development only. No route may show them at a gate (P-02): unbuilt routes are absent |
+| `progress.time*` | Accepted for now; DS-9 confirms them |

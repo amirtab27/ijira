@@ -4,13 +4,13 @@ Status: **Ready**. Requirements: WF-03, WF-04, WF-05, WF-06, P-08, P-21, P-22, P
 
 **Best effort (P-01).** Jira's editor wasn't available for reference.
 
-**PO-pending:** who edits workflows (US-05 and US-07 disagree), and whether the default workflow is locked (section 6). Provisional rules are below.
+**PO decisions:** only site admins edit workflows; space admins choose a workflow per work type (P-41). The seeded default workflow is read-only; copy it to change it (P-42).
 
 **Nothing here comes from `workflow-proposal.md` (P-22).** The UI offers no team workflow, template or seeded rule (P-26).
 
 ## 1. Workflows list
 
-**Route:** `/settings/workflows`. **Site admins only** (provisional). `h1` "Workflows"; Primary "Create workflow". Table: Name; Statuses count; Used by (spaces and types count, with tooltip); State Tag ("Published", "Draft changes"); "…" Edit, Copy, Delete. Delete is allowed only when unused.
+**Route:** `/settings/workflows`. **Site admins only** (P-41). `h1` "Workflows"; Primary "Create workflow". Table: Name; Statuses count; Used by (spaces and types count, with tooltip); State Tag ("Published", "Draft changes"); "…" Edit, Copy, Delete. Delete is allowed only when unused.
 
 **Create workflow** (400 px): Name*, unique; Description. It starts with To Do only †, and opens in the editor as a draft. Copy: name "Copy of {name}".
 
@@ -87,13 +87,13 @@ First layout is automatic, in a left-to-right flow by category. Built with SVG, 
 
 **Publish.** If nothing requires migration: dialog "Publish {name}?" "Used by {n} spaces. Changes apply at once." With removed statuses that hold items: `migration-mapping.md` first. On success, toast, and the draft clears.
 
-**Discard draft:** "Discard your changes?" with Keep editing, Discard.
+**Discard draft:** "Discard changes?" with Keep editing, Discard.
 
-## 6. Provisional, with the PO
+## 6. Who edits, and the default workflow
 
-**Who edits.** US-05 gives workflows to site admins, while US-07's Administer space says "settings, workflows, boards". Provisional: site admins edit; space admins choose which workflow each type uses (section 7) and can open the editor read-only.
+**Who edits (P-41).** Site admins edit. Space admins choose which workflow each type uses (section 7), and can open the editor read-only.
 
-**The default workflow is locked:** read-only, with a banner "This is the default for new spaces (P-08). Copy it to make changes." and a "Copy" button. So editing can't change what a new space gets.
+**The default workflow is locked (P-42):** read-only, with a banner "This is the default for new spaces. Copy it to make changes." and a "Copy" button, so editing can't change what a new space gets.
 
 ## 7. Space settings: Workflows page (WF-06)
 

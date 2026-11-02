@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>iJIRA DS-6 static mockup</title>
+<style>
+/* Static reference only, best effort (P-01). Values from tokens.json; the screen specs win. Fictional data; default statuses only (P-22). */
+*{box-sizing:border-box}body{margin:0;font:14px/20px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#172B4D}
+.v{display:none;padding:24px}.v.on{display:block}
+#nav{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);background:#172B4D;color:#fff;border-radius:8px;padding:4px 8px;font-size:12px;display:flex;gap:8px;z-index:9}#nav a{color:#fff}
+h1{font:600 24px/28px system-ui,sans-serif;margin:0}h3{font:600 16px/20px system-ui,sans-serif;margin:0 0 4px}
+.small{font-size:12px;line-height:16px;color:#44546F}
+.btn{height:32px;padding:0 12px;border-radius:3px;border:0;background:#F1F2F4;font:inherit;display:inline-flex;align-items:center}.btn.p{background:#0C66E4;color:#fff}.btn.s{background:none}.btn.d{background:#C9372C;color:#fff}
+.field{height:32px;border:1px solid #8590A2;border-radius:3px;padding:0 8px;display:flex;align-items:center;color:#626F86}
+.loz{font:700 11px/16px system-ui,sans-serif;text-transform:uppercase;padding:0 4px;border-radius:3px}.todo{background:#DCDFE4;color:#44546F}.prog{background:#CCE0FF;color:#0055CC}.done{background:#DCFFF1;color:#216E4E}
+.tb{display:flex;gap:8px;align-items:center}.av{width:24px;height:24px;border-radius:50%;color:#fff;font-size:10px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;border:2px solid #fff}
+.cols{display:flex;gap:8px;margin-top:16px}.col{width:270px;background:#F7F8F9;border-radius:8px;padding:8px;min-height:380px}
+.hd{font:600 12px/16px system-ui,sans-serif;text-transform:uppercase;color:#44546F;display:flex;justify-content:space-between;padding:4px;border-radius:3px;margin-bottom:8px}.hd.breach{background:#FFECEB;color:#AE2E24}
+.card{background:#fff;border-radius:8px;padding:12px;box-shadow:0 1px 1px rgba(9,30,66,.25),0 0 1px rgba(9,30,66,.31);margin-bottom:8px}.card.flag{background:#FFF7D6}
+.meta{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12px;color:#44546F}.sp{flex:1}.tile{width:16px;height:16px;border-radius:3px;display:inline-block}
+.over{color:#C9372C}.tick{color:#216E4E;font-weight:700}.etag{font-size:12px;border-radius:3px;padding:0 4px;background:#EEE7FF;color:#5E4DB2;display:inline-block;margin-top:6px}
+.empty{text-align:center;color:#44546F;padding:32px 8px}.empty i{display:block;width:40px;height:40px;border-radius:50%;background:#F1F2F4;margin:0 auto 8px}
+.dz{border:2px dashed #0C66E4;border-radius:8px;height:80px;display:flex;align-items:center;justify-content:center;margin-bottom:8px}.dz.on{background:#E9F2FF}
+.grey{opacity:.5}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:1200px}.cardb{border:1px solid #DCDFE4;border-radius:8px;padding:16px}.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;grid-column:1/3}
+.big{font:600 24px/28px system-ui,sans-serif}
+.br{display:grid;grid-template-columns:160px 1fr 72px;align-items:center;height:28px;gap:8px}.br b{display:block;height:12px;border-radius:0 4px 4px 0}
+.dlg{width:600px;border-radius:8px;box-shadow:0 8px 12px rgba(9,30,66,.15),0 0 1px rgba(9,30,66,.31);padding:24px}.dlg h1{font:600 20px/24px system-ui,sans-serif}.f{margin-top:16px}.lab{font:600 12px/16px system-ui,sans-serif;color:#44546F;display:block;margin-bottom:4px}.req{color:#C9372C}
+.foot{display:flex;justify-content:flex-end;gap:8px;margin-top:24px}
+.pop{width:560px;border-radius:8px;box-shadow:0 8px 12px rgba(9,30,66,.15),0 0 1px rgba(9,30,66,.31);padding:8px 0;margin-top:4px}.gh{font:600 12px/16px system-ui,sans-serif;color:#44546F;padding:8px 12px 4px}.r{display:flex;gap:8px;align-items:center;padding:6px 12px}.r.hl{background:#E9F2FF}
+table{border-collapse:collapse;width:100%;max-width:1000px}th{font:600 12px/16px system-ui,sans-serif;color:#44546F;text-align:left;height:32px;border-bottom:1px solid #DCDFE4;padding:0 8px}td{height:40px;border-bottom:1px solid #DCDFE4;padding:0 8px}
+.pb{display:flex;gap:2px;height:6px;width:160px}.pb i{border-radius:3px}
+</style></head><body>
+<div id="nav">DS-6 static mockup, best effort (P-01): <a href="#board">Board</a><a href="#drag">Drag</a><a href="#summary">Summary</a><a href="#releases">Releases</a><a href="#create-board">Create board</a><a href="#search">Search</a></div>
+
+<section class="v" id="board"><div class="tb"><div class="field" style="width:200px">Search board</div><span><span class="av" style="background:#5E4DB2">PN</span><span class="av" style="background:#216E4E;margin-left:-6px">TO</span><span class="av" style="background:#206A83;margin-left:-6px">LB</span></span><button class="btn">Filter</button><button class="btn">Group: None</button><span class="sp"></span><button class="btn s">…</button></div>
+<div class="cols">
+<div class="col"><div class="hd"><span>To Do 2</span></div>
+<div class="card">Update the onboarding checklist<div class="meta"><span class="tile" style="background:#0C66E4"></span>PTB-64<span class="sp"></span>6 Nov<span>=</span><span class="av" style="background:#5E4DB2">PN</span></div></div>
+<div class="card flag">Export fails when the date range is empty<div class="etag">Reporting</div><div class="meta"><span style="color:#C9372C">⚑</span><span class="tile" style="background:#C9372C"></span>PTB-58<span class="sp"></span><span class="over">▲ 30 Oct</span><span>^</span><span class="av" style="background:#216E4E">TO</span></div></div></div>
+<div class="col"><div class="hd breach"><span>In Progress 4</span><span>▲ Max 3</span></div>
+<div class="card">Show the weekly total on the summary page<div class="meta"><span class="tile" style="background:#216E4E"></span>PTB-61<span class="sp"></span>4 Nov<span>^</span><span class="av" style="background:#5E4DB2">PN</span></div></div>
+<div class="card">Tidy the request categories<div class="meta"><span class="tile" style="background:#0C66E4"></span>PTB-66<span class="sp"></span><span>=</span><span class="av" style="background:#206A83">LB</span></div></div></div>
+<div class="col"><div class="hd"><span>Done 0</span></div><div class="empty"><i></i>No work items. Create a work item to get started.<div style="margin-top:8px;color:#172B4D">+ Create</div></div></div></div></section>
+
+<section class="v" id="drag"><p class="small">Fixture board (not the seed): Done column holds two statuses while a card is dragged.</p><div class="cols">
+<div class="col grey"><div class="hd"><span>To Do 1</span></div><div class="small" style="padding:4px">No allowed transition</div></div>
+<div class="col"><div class="hd"><span>In Progress 1</span></div><div class="card" style="opacity:.4">Placeholder</div></div>
+<div class="col"><div class="hd"><span>Done 2</span><span>✓ complete</span></div><div class="dz on"><span class="loz done">Done</span></div><div class="dz"><span class="loz done">Closed</span></div></div></div></section>
+
+<section class="v" id="summary"><div class="grid"><div class="tiles">
+<div class="cardb"><div class="big">12</div>completed in the last 7 days</div><div class="cardb"><div class="big">31</div>updated in the last 7 days</div><div class="cardb"><div class="big">9</div>created in the last 7 days</div><div class="cardb"><div class="big">5</div>due in the next 7 days</div></div>
+<div class="cardb"><h3>Status overview</h3><div class="small">Work items by status</div><p class="small">■ To Do ■ In Progress ■ Done</p>
+<div class="br"><span><span class="loz todo">To Do</span></span><b style="width:70%;background:#44546F"></b><span>42 (34%)</span></div>
+<div class="br"><span><span class="loz prog">In Progress</span></span><b style="width:28%;background:#0055CC"></b><span>17 (14%)</span></div>
+<div class="br"><span><span class="loz done">Done</span></span><b style="width:100%;background:#216E4E"></b><span>63 (52%)</span></div></div>
+<div class="cardb"><h3>Priority breakdown</h3><div class="small">Work items by priority</div>
+<div class="br"><span>High</span><b style="width:40%;background:#0C66E4"></b><span>30 (25%)</span></div><div class="br"><span>Medium</span><b style="width:100%;background:#0C66E4"></b><span>75 (61%)</span></div><div class="br"><span>Low</span><b style="width:22%;background:#0C66E4"></b><span>17 (14%)</span></div></div></div></section>
+
+<section class="v" id="releases"><table><tr><th>Version</th><th>Status</th><th>Progress</th><th>Start date</th><th>Release date</th></tr>
+<tr><td>Kanban board 2 Nov</td><td>Released</td><td><div class="pb"><i style="flex:12;background:#216E4E"></i></div><span class="small">12 of 12 done</span></td><td>–</td><td>2 Nov</td></tr>
+<tr><td>Q4 reporting</td><td>Unreleased</td><td><div class="pb"><i style="flex:4;background:#216E4E"></i><i style="flex:3;background:#0055CC"></i><i style="flex:5;background:#DCDFE4"></i></div><span class="small">4 of 12 done</span></td><td>1 Oct</td><td>30 Nov</td></tr></table></section>
+
+<section class="v" id="create-board"><div class="dlg"><h1>Create board</h1><div class="f"><span class="lab">Board type</span>Kanban</div>
+<div class="f"><span class="lab">Name <span class="req">*</span></span><div class="field">Kanban board</div></div>
+<div class="f"><span class="lab">Work items <span class="req">*</span></span>( ) All work items in Pilot Team Board<br>(•) Only work items matching a filter</div>
+<div class="f"><div class="field" style="height:72px;align-items:flex-start;padding-top:6px;font-family:ui-monospace,monospace">type = Bug AND labels = cost-savings</div><div class="small" style="margin-top:4px">Use space, type, status, assignee and labels, joined with AND.</div></div>
+<div class="foot"><button class="btn s">Cancel</button><button class="btn p">Create board</button></div></div></section>
+
+<section class="v" id="search"><div class="field" style="width:480px;color:#172B4D">ptb-6</div><div class="pop">
+<div class="r hl"><span class="tile" style="background:#216E4E"></span><b>Go to PTB-6</b><span class="small">Write the import guide</span></div>
+<div class="gh">Work items</div><div class="r"><span class="tile" style="background:#216E4E"></span><span class="small">PTB-61</span>Show the weekly total on the summary page<span class="sp"></span><span class="loz prog">In Progress</span></div>
+<div class="r"><span class="tile" style="background:#0C66E4"></span><span class="small">PTB-64</span>Update the onboarding checklist<span class="sp"></span><span class="loz todo">To Do</span></div>
+<div class="gh">Spaces</div><div class="r">Pilot Team Board <span class="small">PTB</span></div></div></section>
+<script>function s(){var h=(location.hash||'#board').slice(1);document.querySelectorAll('.v').forEach(function(e){e.classList.toggle('on',e.id===h)})}addEventListener('hashchange',s);s()</script>
+</body></html>
