@@ -5,7 +5,11 @@
   "scripts": {
     "db:up": "docker compose up -d --wait",
     "db:migrate": "npm run migrate -w server",
+    "db:reset": "npm run migrate:reset -w server",
     "db:seed": "npm run seed -w server",
+    "db:types": "npm run db:types -w server",
+    "openapi": "npm run openapi -w server",
+    "openapi:check": "npm run openapi:check -w server",
     "dev": "concurrently -n api,web \"npm run dev -w server\" \"npm run dev -w client\"",
     "test": "npm test -w server",
     "build": "npm run build -w server && npm run build -w client"

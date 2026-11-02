@@ -1,4 +1,4 @@
-import { HttpError } from './db.js';
+import { ApiError } from './api-error';
 
 const UNIT_MIN = { m: 1, h: 60 };
 
@@ -10,7 +10,7 @@ export function parseDuration(input: string, t: TimeSettings = DEFAULT_TIME): nu
   const text = input.trim().toLowerCase();
   if (/^\d+(\.\d+)?$/.test(text)) return Math.round(parseFloat(text) * 60);
   if (!/^(\d+(\.\d+)?\s*[wdhm]\s*)+$/.test(text)) {
-    throw new HttpError(400, `"${input}" is not a valid duration. Use a format like 2w 4d 6h 45m.`);
+    throw ApiError.badRequest('INVALID_DURATION', `"${input}" is not a valid duration. Use a format like 2w 4d 6h 45m.`);
   }
   let total = 0;
   for (const [, n, unit] of text.matchAll(/(\d+(?:\.\d+)?)\s*([wdhm])/g)) {
@@ -20,20 +20,4 @@ export function parseDuration(input: string, t: TimeSettings = DEFAULT_TIME): nu
     else total += value * UNIT_MIN[unit as 'm' | 'h'];
   }
   return Math.round(total);
-}
-
-const ALPHABET = '0123456789abcdefghijklmnopqrstuvwxyz';
-
-/** Returns a string sorting strictly between a and b; an empty bound means open-ended. */
-export function rankBetween(a = '', b = ''): string {
-  if (b && a >= b) throw new Error(`rankBetween: "${a}" is not before "${b}"`);
-  let prefix = '';
-  let bounded = !!b;
-  for (let i = 0; ; i++) {
-    const lo = i < a.length ? ALPHABET.indexOf(a[i]) : 0;
-    const hi = bounded && i < b.length ? ALPHABET.indexOf(b[i]) : ALPHABET.length;
-    if (hi - lo > 1) return prefix + ALPHABET[Math.floor((lo + hi) / 2)];
-    prefix += ALPHABET[lo];
-    if (lo < hi) bounded = false;
-  }
 }
