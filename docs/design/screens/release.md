@@ -6,7 +6,7 @@ Status: **Ready**. Requirements: KB-06, P-20, P-35, U-SET versions. Mockup: `doc
 
 ## 1. Release dialog (KB-06)
 
-**Opens from** the Kanban board's "…" menu, "Release". For holders of Administer space †, as releasing creates and changes versions, which only they manage in settings. Shown only on Kanban boards; Scrum boards release through their versions (DS-8).
+**Opens from** the Kanban board's "…" menu, "Release". For holders of Administer space only (P-46), as releasing creates and changes versions, which only they manage in settings. Shown only on Kanban boards; Scrum boards release through their versions (DS-8).
 
 Modal, 600 px. Title "Release".
 

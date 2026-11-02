@@ -52,6 +52,6 @@ Errors: invalid filter as above; sub-filter outside range: "Enter a number from 
 | Space's last board | Title "Can't delete {board}". "A space needs at least one board." | Close |
 | Active sprint (Phase 2) | Title "Can't delete {board}". "Complete the active sprint first." | Close |
 
-The menu item stays visible in the blocked cases, so the reason is discoverable. It's a soft delete: there's no restore screen in this build †.
+The menu item stays visible in the blocked cases, so the reason is discoverable. It's a soft delete: there's no restore screen (P-47); the items stay in the space.
 
 **After deleting:** go to `/spaces/KEY`, which opens another board; toast "{board} has been deleted". The board leaves the sidebar, stars, recents and saved "last selected board". Others on the board get the not-found page on their next update.

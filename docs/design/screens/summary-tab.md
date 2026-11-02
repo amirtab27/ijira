@@ -26,7 +26,7 @@ Each: `CircleCheck`, `Pencil`, `Plus`, `Calendar` 20 px in `text.subtle`; number
 | Completed | Items whose status is final, resolved in the last 7 days (P-20) | "completed in the last 7 days" |
 | Updated | Items updated in the last 7 days | "updated in the last 7 days" |
 | Created | Items created in the last 7 days | "created in the last 7 days" |
-| Due soon | Items due in the next 7 days, not in a final status † | "due in the next 7 days" |
+| Due soon | Items due in the next 7 days, not in a final status (P-48) | "due in the next 7 days" |
 
 "Last 7 days" is the 7 × 24 hours before now; "next 7 days" is today and the next 6 dates in the user's time zone †.
 

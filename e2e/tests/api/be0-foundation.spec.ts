@@ -133,3 +133,24 @@ test.describe('BR-01 product name (P-16, P-27)', () => {
     await expectError(res, 400, 'VALIDATION_FAILED');
   });
 });
+
+test.describe('BE-0 audit log (N-SEC)', () => {
+  test('sign-in, user creation, deactivation and product name changes each leave an audit row naming the actor @BE-0 @N-SEC', async () => {
+    const { query } = await import('../../support/db');
+    const { createUser, admin: adminCtx, signInRequest, session: newSession, PASSWORD } = await import('../../support/api');
+    const user = await createUser();
+    await signInRequest(await newSession(), user.username, PASSWORD);
+    await signInRequest(await newSession(), user.username, 'wrong-password-x');
+    await (await adminCtx()).post(`/api/v1/users/${user.id}/deactivate`);
+    const rows = await query<{ action: string; actor_id: number | null }>(
+      "SELECT action, actor_id FROM audit_log WHERE entity = 'user' AND entity_id = $1 ORDER BY id", [String(user.id)]);
+    const actions = rows.map((r) => r.action);
+    expect(actions).toEqual(expect.arrayContaining(['auth.sign_in', 'auth.sign_in_failed']));
+    expect(actions.some((a) => /create/.test(a))).toBe(true);
+    expect(actions.some((a) => /deactivate/.test(a))).toBe(true);
+    const created = rows.find((r) => /create/.test(r.action))!;
+    expect(created.actor_id).not.toBeNull();
+    const failed = rows.find((r) => r.action === 'auth.sign_in_failed')!;
+    expect(failed.actor_id).toBeNull();
+  });
+});

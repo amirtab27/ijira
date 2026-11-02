@@ -20,17 +20,11 @@ export function useMe() {
   });
 }
 
-export type PasswordChangeReason = 'new_account' | 'reset';
+export type PasswordChangeReason = NonNullable<Me['passwordChangeRequired']>;
 
-/**
- * Whether the user must set a new password, and why (P-30).
- * Bridge: BE-1R adds `passwordChangeRequired` to UserDto; until the regenerated contract has it,
- * the field is read defensively. Replace with `user.passwordChangeRequired` once it lands.
- */
-export function passwordChangeReason(user: Me | undefined): PasswordChangeReason | 'unknown' | null {
-  const value = (user as { passwordChangeRequired?: unknown } | undefined)?.passwordChangeRequired;
-  if (value === 'new_account' || value === 'reset') return value;
-  return value ? 'unknown' : null;
+/** Whether the user must set a new password, and why (P-30). */
+export function passwordChangeReason(user: Me | undefined): PasswordChangeReason | null {
+  return user?.passwordChangeRequired ?? null;
 }
 
 /** The product name setting (BR-01), with the resource default while it loads or if it fails. */

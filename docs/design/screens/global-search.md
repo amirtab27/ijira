@@ -34,7 +34,7 @@ Empty groups are left out. Everything is limited to what the user may see (P-14)
 | Enter on a highlighted row | Goes to it: `/browse/KEY`, `/spaces/KEY`, board, filter |
 | Enter with nothing highlighted, text an existing key | Jumps to it (SE-01) |
 | Enter otherwise | Highlights the first row; Phase 2 opens the search page instead |
-| Person row | Opens a Popover profile card †: avatar 32 px, name, email, time zone, and "Assigned work items" in Phase 2. There is no profile page for other users in this build |
+| Person row | Opens a Popover profile card (P-45): avatar 32 px, name, email, time zone, and "Assigned work items" in Phase 2. There is no profile page for other users (P-45) |
 | Up, Down | Move through rows across groups |
 | Esc | Closes; a second Esc clears the text |
 | Click away | Closes, keeping the text |

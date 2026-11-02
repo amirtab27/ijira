@@ -24,7 +24,7 @@ Left to right:
 | Search board | Search field, 200 px, "Search board". Filters cards by key, summary and labels, in the browser, as the user types |
 | Assignees | Avatar group filter, 24 px, up to 6 then "+N". People with cards on this board, then "Unassigned". Toggles combine with OR |
 | Filter | Default button "Filter" with `ListFilter`; count Tag when active, such as "Filter 2". Popover with multi-selects: Type, Label, Epic, Priority, Fix version †. Combine with AND across fields |
-| Custom filters | **Absent in Phase 1** (P-02): quick filters are defined in board settings in Phase 2 (SC-19, DS-8). See the report to the PM |
+| Custom filters | **Hidden in Phase 1** (P-44). They return in Phase 2 with board quick filters (SC-19, DS-8) and the query language |
 | Group | Dropdown "Group: {choice}": None, Assignee, Epic, Sub-task; custom fields in Phase 2. Persisted per user per board |
 | Clear filters | Subtle button, only when anything above is active |
 | Right end | "…" More actions: Release (`release.md`); Configure columns (`configure-columns.md`); Board settings, Create board, Delete board (`board-admin.md`). Each item only for those allowed; the button is absent if empty |

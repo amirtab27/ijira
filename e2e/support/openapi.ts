@@ -1,8 +1,8 @@
 // Reads docs/api/openapi.yaml, the contract (PLAN.md 6.1), and checks response bodies against its schemas.
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import yaml from 'js-yaml';
+import { load } from 'js-yaml';
 
 type Schema = {
   $ref?: string;
@@ -18,8 +18,11 @@ type Schema = {
 type Operation = { operationId: string; security?: unknown[]; tags?: string[]; summary?: string };
 type Doc = { paths: Record<string, Record<string, Operation>>; components: { schemas: Record<string, Schema> } };
 
-export const CONTRACT_PATH = join(dirname(fileURLToPath(import.meta.url)), '../../docs/api/openapi.yaml');
-export const contract = yaml.load(readFileSync(CONTRACT_PATH, 'utf8')) as Doc;
+// The contract that belongs to the build under test: the archived revision for head, the working tree for worktree.
+const here = dirname(fileURLToPath(import.meta.url));
+const archived = join(here, '../.build', process.env.QA_SERVER ?? 'head', 'docs/api/openapi.yaml');
+export const CONTRACT_PATH = existsSync(archived) ? archived : join(here, '../../docs/api/openapi.yaml');
+export const contract = load(readFileSync(CONTRACT_PATH, 'utf8')) as Doc;
 
 export type Op = { method: string; path: string; operationId: string; isPublic: boolean; adminOnly: boolean };
 

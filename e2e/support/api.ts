@@ -33,6 +33,7 @@ export async function session(): Promise<APIRequestContext> {
 }
 
 export async function disposeAll(): Promise<void> {
+  adminCtx = undefined; // its context is disposed below; the next spec file signs in again
   await Promise.all(contexts.splice(0).map((c) => c.dispose()));
 }
 

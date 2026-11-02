@@ -2,7 +2,7 @@
 
 Status: **Ready**. Requirements: US-01, US-02, US-04, US-05, A-01, A-02, P-11, P-27, P-29, P-30, P-31, P-33.
 
-**PO-pending, P-38:** what else deleting anonymises. The delete dialog below is written so its wording doesn't depend on the answer. Contract: `/api/v1/users*` (0.2.0).
+Deleting also clears username, employee ID and avatar (P-38). Contract: `/api/v1/users*` (0.2.0).
 
 **Best effort (P-01).** Layout and † wording are designer assumptions.
 

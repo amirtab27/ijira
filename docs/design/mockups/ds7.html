@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>iJIRA DS-7 static mockup</title>
+<style>
+/* DS-7. Static reference only, best effort (P-01). Values from tokens.json; the screen specs win. Fictional data; default statuses only (P-22). */
+*{box-sizing:border-box}body{margin:0;font:14px/20px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#172B4D}
+.v{display:none;padding:24px}.v.on{display:block}
+#nav{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);background:#172B4D;color:#fff;border-radius:8px;padding:4px 8px;font-size:12px;display:flex;gap:8px;z-index:9}#nav a{color:#fff}
+h1{font:600 24px/28px system-ui,sans-serif;margin:0}h3{font:600 16px/20px system-ui,sans-serif;margin:0 0 4px}
+.small{font-size:12px;line-height:16px;color:#44546F}
+.btn{height:32px;padding:0 12px;border-radius:3px;border:0;background:#F1F2F4;font:inherit;display:inline-flex;align-items:center}.btn.p{background:#0C66E4;color:#fff}.btn.s{background:none}.btn.d{background:#C9372C;color:#fff}
+.field{height:32px;border:1px solid #8590A2;border-radius:3px;padding:0 8px;display:flex;align-items:center;color:#626F86}
+.loz{font:700 11px/16px system-ui,sans-serif;text-transform:uppercase;padding:0 4px;border-radius:3px}.todo{background:#DCDFE4;color:#44546F}.prog{background:#CCE0FF;color:#0055CC}.done{background:#DCFFF1;color:#216E4E}
+.tb{display:flex;gap:8px;align-items:center}.av{width:24px;height:24px;border-radius:50%;color:#fff;font-size:10px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;border:2px solid #fff}
+.cols{display:flex;gap:8px;margin-top:16px}.col{width:270px;background:#F7F8F9;border-radius:8px;padding:8px;min-height:380px}
+.hd{font:600 12px/16px system-ui,sans-serif;text-transform:uppercase;color:#44546F;display:flex;justify-content:space-between;padding:4px;border-radius:3px;margin-bottom:8px}.hd.breach{background:#FFECEB;color:#AE2E24}
+.card{background:#fff;border-radius:8px;padding:12px;box-shadow:0 1px 1px rgba(9,30,66,.25),0 0 1px rgba(9,30,66,.31);margin-bottom:8px}.card.flag{background:#FFF7D6}
+.meta{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12px;color:#44546F}.sp{flex:1}.tile{width:16px;height:16px;border-radius:3px;display:inline-block}
+.over{color:#C9372C}.tick{color:#216E4E;font-weight:700}.etag{font-size:12px;border-radius:3px;padding:0 4px;background:#EEE7FF;color:#5E4DB2;display:inline-block;margin-top:6px}
+.empty{text-align:center;color:#44546F;padding:32px 8px}.empty i{display:block;width:40px;height:40px;border-radius:50%;background:#F1F2F4;margin:0 auto 8px}
+.dz{border:2px dashed #0C66E4;border-radius:8px;height:80px;display:flex;align-items:center;justify-content:center;margin-bottom:8px}.dz.on{background:#E9F2FF}
+.grey{opacity:.5}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:1200px}.cardb{border:1px solid #DCDFE4;border-radius:8px;padding:16px}.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;grid-column:1/3}
+.big{font:600 24px/28px system-ui,sans-serif}
+.br{display:grid;grid-template-columns:160px 1fr 72px;align-items:center;height:28px;gap:8px}.br b{display:block;height:12px;border-radius:0 4px 4px 0}
+.dlg{width:600px;border-radius:8px;box-shadow:0 8px 12px rgba(9,30,66,.15),0 0 1px rgba(9,30,66,.31);padding:24px}.dlg h1{font:600 20px/24px system-ui,sans-serif}.f{margin-top:16px}.lab{font:600 12px/16px system-ui,sans-serif;color:#44546F;display:block;margin-bottom:4px}.req{color:#C9372C}
+.foot{display:flex;justify-content:flex-end;gap:8px;margin-top:24px}
+.pop{width:560px;border-radius:8px;box-shadow:0 8px 12px rgba(9,30,66,.15),0 0 1px rgba(9,30,66,.31);padding:8px 0;margin-top:4px}.gh{font:600 12px/16px system-ui,sans-serif;color:#44546F;padding:8px 12px 4px}.r{display:flex;gap:8px;align-items:center;padding:6px 12px}.r.hl{background:#E9F2FF}
+table{border-collapse:collapse;width:100%;max-width:1000px}th{font:600 12px/16px system-ui,sans-serif;color:#44546F;text-align:left;height:32px;border-bottom:1px solid #DCDFE4;padding:0 8px}td{height:40px;border-bottom:1px solid #DCDFE4;padding:0 8px}
+.pb{display:flex;gap:2px;height:6px;width:160px}.pb i{border-radius:3px}
+
+.sh{display:flex;align-items:center;gap:8px;min-height:48px;background:#F7F8F9;border-radius:8px 8px 0 0;padding:0 12px}.sh b{font:600 16px/20px system-ui,sans-serif}
+.cnt{display:inline-block;min-width:20px;text-align:center;border-radius:10px;padding:0 6px;font-size:12px}.c1{background:#DCDFE4}.c2{background:#CCE0FF;color:#0055CC}.c3{background:#DCFFF1;color:#216E4E}
+.row{display:flex;align-items:center;gap:8px;height:40px;padding:0 12px;border-bottom:1px solid #DCDFE4}.row.sel{background:#E9F2FF}.row .s{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.row.flag{background:#FFF7D6}
+.est{display:inline-flex;min-width:24px;height:24px;border-radius:12px;background:#F1F2F4;align-items:center;justify-content:center;font-size:12px;padding:0 6px}
+.sec{max-width:1100px;margin-bottom:16px;border:1px solid #DCDFE4;border-radius:8px}.drop{border:2px dashed #DCDFE4;border-radius:8px;height:80px;margin:8px;display:flex;align-items:center;justify-content:center;color:#44546F}
+.bar{width:420px;height:48px;border-radius:8px;box-shadow:0 8px 12px rgba(9,30,66,.15),0 0 1px rgba(9,30,66,.31);display:flex;align-items:center;gap:12px;padding:0 12px;margin:16px 0}
+.msg{border-radius:3px;padding:12px;background:#FFECEB;color:#172B4D;margin-top:12px;border-left:4px solid #C9372C}.line{height:2px;background:#0C66E4;margin:0 12px}
+</style></head><body>
+<div id="nav">DS-7 static mockup, best effort (P-01): <a href="#backlog">Backlog</a><a href="#start">Start sprint</a><a href="#complete">Complete</a><a href="#blocked">Blocked</a></div>
+
+<section class="v" id="backlog"><div class="tb"><div class="field" style="width:200px">Search backlog</div><span><span class="av" style="background:#5E4DB2">PN</span><span class="av" style="background:#216E4E;margin-left:-6px">LB</span></span><span class="btn">Epic</span><span class="btn">Type</span><span class="btn">Label</span><span class="btn">Fix version</span></div><br>
+<div class="sec"><div class="sh">&#9662;<b>PTB Sprint 3</b><span class="loz prog">Active</span><span class="small">Sprint 3 · 26 Oct – 30 Oct (6 work items)</span><span class="sp"></span><span class="cnt c1" title="To Do">8</span><span class="cnt c2">13</span><span class="cnt c3">21</span><button class="btn">Complete sprint</button><button class="btn s">…</button></div>
+<div class="row "><span class="tile" style="background:#216E4E"></span><span class="small">PTB-61</span><span class="s">Show the weekly total on the summary page</span><span class="loz prog">In Progress</span><span class="est">5</span><span class="av" style="background:#5E4DB2">PN</span></div>
+<div class="row flag"><span class="tile" style="background:#C9372C"></span><span class="small">PTB-58</span><span class="s">Export fails when the date range is empty</span><span class="etag" style="margin:0">Reporting</span><span class="loz todo">To Do</span><span class="est">3</span><span class="av" style="background:#5E4DB2">PN</span></div>
+<div class="row "><span class="tile" style="background:#0C66E4"></span><span class="small"><s>PTB-52</s></span><span class="s">Rename the status filter</span><span class="loz done">Done</span><span class="est">2</span><span class="av" style="background:#5E4DB2">PN</span></div>
+<div class="row" style="padding-left:44px"><span class="small">&#9656; 2 sub-tasks</span></div></div>
+<div class="sec"><div class="sh">&#9662;<b>PTB Sprint 4</b><span class="small">No dates</span><span class="sp"></span><span class="cnt c1">0</span><span class="cnt c2">0</span><span class="cnt c3">0</span><button class="btn">Start sprint</button><button class="btn s">…</button></div><div class="drop">Plan your sprint: drag work items here from the Backlog, or create new ones.</div><div class="row small">+ Create</div></div>
+<div class="sec"><div class="sh">&#9662;<b>Backlog</b><span class="small">(3 work items)</span><span class="sp"></span><button class="btn">Create sprint</button></div>
+<div class="row sel"><span class="tile" style="background:#0C66E4"></span><span class="small">PTB-64</span><span class="s">Update the onboarding checklist</span><span class="loz todo">To Do</span><span class="est">–</span><span class="av" style="background:#5E4DB2">PN</span></div>
+<div class="row sel"><span class="tile" style="background:#0C66E4"></span><span class="small">PTB-66</span><span class="s">Tidy the request categories</span><span class="loz todo">To Do</span><span class="est">1</span><span class="av" style="background:#5E4DB2">PN</span></div>
+<div class="line"></div>
+<div class="row "><span class="tile" style="background:#216E4E"></span><span class="small">PTB-67</span><span class="s">Document the import format</span><span class="loz todo">To Do</span><span class="est">8</span><span class="av" style="background:#5E4DB2">PN</span></div>
+<div class="row small">+ Create</div></div>
+<div class="bar"><span>2 selected</span><span class="sp"></span><button class="btn">Move to…</button><button class="btn s">Clear</button></div></section>
+
+<section class="v" id="start"><div class="dlg"><h1>Start sprint</h1><p>6 work items will be included in this sprint.</p><p class="small">Required fields are marked with an asterisk</p>
+<div class="f"><span class="lab">Sprint name <span class="req">*</span></span><div class="field">PTB Sprint 4</div></div>
+<div class="f"><span class="lab">Duration <span class="req">*</span></span><div class="field">1 week</div></div>
+<div class="f"><span class="lab">Start date <span class="req">*</span></span><div class="field">2 Nov 2026</div></div>
+<div class="f"><span class="lab">End date <span class="req">*</span></span><div class="field">6 Nov 2026 (working days) or 8 Nov (calendar): PO-pending</div></div>
+<div class="f"><span class="lab">Sprint goal</span><div class="field" style="height:72px"></div></div>
+<div class="foot"><button class="btn s">Cancel</button><button class="btn p">Start</button></div></div></section>
+
+<section class="v" id="complete"><div class="dlg"><h1>Complete PTB Sprint 3</h1><p>5 work items were completed.<br>3 work items are open.</p><p class="small">Open sub-tasks move with their parent.</p>
+<div class="f"><span class="lab">Move open work items to <span class="req">*</span></span><div class="field">New sprint</div></div><p class="small">&#9656; Show open work items</p>
+<div class="foot"><button class="btn s">Cancel</button><button class="btn p">Complete sprint</button></div></div></section>
+
+<section class="v" id="blocked"><div class="dlg"><h1>Complete PTB Sprint 3</h1><div class="msg">Can't complete PTB Sprint 3. 1 open sub-tasks have a parent that is already in Done.</div><p class="small">Move each sub-task to Done, or move its parent back, then try again.</p>
+<table style="max-width:none"><tr><td>PTB-70</td><td>Check the totals</td><td><span class="loz prog">In Progress</span></td><td>Parent PTB-61</td></tr></table>
+<div class="foot"><button class="btn s">Close</button><button class="btn" disabled style="opacity:.5">Complete sprint</button></div></div></section>
+
+<script>function s(){var h=(location.hash||"#backlog").slice(1);document.querySelectorAll(".v").forEach(function(e){e.classList.toggle("on",e.id===h)})}addEventListener("hashchange",s);s()</script>
+</body></html>

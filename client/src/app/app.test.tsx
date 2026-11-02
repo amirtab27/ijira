@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { api } from '../api/client';
 import { error, fakeApi, userFixture } from '../test/fakeApi';
 import { renderApp } from '../test/renderApp';
 import { newPasswordPath, safeNext, signInPath } from './next';
@@ -385,7 +386,7 @@ describe('shell (NV-01, NV-02)', () => {
       starred: async () => {
         expired = true;
         // Any API call that answers 401 triggers the watcher; use /me as the stand-in.
-        await fetch(new Request('http://x/api/v1/me'));
+        await api.GET('/api/v1/me');
         return { boards: [], spaces: [] };
       },
       setStar: async () => {},
@@ -413,7 +414,7 @@ describe('shell (NV-01, NV-02)', () => {
     });
     renderApp('/for-you/recent');
     await screen.findByRole('heading', { name: 'For you' });
-    await act(async () => { await fetch(new Request('http://x/api/v1/users')); });
+    await act(async () => { await api.GET('/api/v1/users'); });
     await waitFor(() => expect(location()).toBe('/signin/new-password?next=%2Ffor-you%2Frecent'));
   });
 

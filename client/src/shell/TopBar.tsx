@@ -7,7 +7,7 @@ import styles from './Shell.module.css';
 const avatarUser = (me: Me) => ({ id: String(me.id), name: me.displayName, avatarUrl: me.avatarUrl, initials: me.initials });
 
 /**
- * Logo and name, then the profile menu (NV-01). Search, + Create, the bell and the settings
+ * Logo and name, then the profile menu (NV-01). Search, Create, the bell and the settings
  * gear join with FE-8, FE-5, FE-6 and FE-2 (shell.md section 2); until then they are absent.
  */
 export function TopBar({ me }: { me: Me | undefined }) {

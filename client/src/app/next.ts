@@ -16,7 +16,7 @@ export function safeNext(raw: string | null | undefined): string {
 /** `/signin` with `next` and an optional reason, for a redirect. */
 export function signInPath(next?: string | null, reason?: 'expired'): string {
   const params = new URLSearchParams();
-  if (next && safeNext(next) === next && next !== DEFAULT_DESTINATION) params.set('next', next);
+  if (next && safeNext(next) === next && (reason || next !== DEFAULT_DESTINATION)) params.set('next', next);
   if (reason) params.set('reason', reason);
   const query = params.toString();
   return query ? `/signin?${query}` : '/signin';
