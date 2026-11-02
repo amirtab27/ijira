@@ -1,6 +1,6 @@
 # iJIRA build plan: Phases 1 and 2
 
-Date: 2026-11-01. Owner: project manager. Status: draft, awaiting the PO's answers in DECISIONS.md.
+Date: 2026-11-01. Owner: project manager. Status: **baseline**, with the PO's answers to P-01 to P-16 applied. P-17 to P-21 are open (DECISIONS.md) and hold the packages named there.
 
 Roles: **BE** backend, **FE** frontend, **DS** UI/UX designer, **QA** tester, **PM** project manager, **PO** product owner.
 
@@ -10,7 +10,9 @@ Build spec Phases 1 and 2 on React, NestJS and PostgreSQL, using Jira in Practic
 
 Each phase ends with a gate: QA runs the phase's acceptance checks against seeded data, the PO reviews a demo, and the PO approves the move to the next phase.
 
-No durations are given. They would be guesses before the pending decisions are settled.
+No durations are given; none has been estimated.
+
+This plan cites decisions by their DECISIONS.md ID. Two deviate from the spec on purpose: P-07 (Resolution) and P-09 (SC-16).
 
 ## 2. Scope against the spec's phase list
 
@@ -25,49 +27,51 @@ Spec section 1 defines "must" as version 1 and "should" as movable to a later ph
 - **Phase 4:** NT-02, NT-03, NT-04; AU-01 to AU-03; IN-01, IN-02, IN-04, IN-05; dark theme.
 - The dashboard (D-05). See BACKLOG.md.
 
-### 2.3 "Should" items
+### 2.3 "Should" items (P-04, P-11)
 
 | ID | Item | Position |
 |----|------|----------|
-| US-01 (SSO part) | Entra ID SSO | Pending P-04 and P-11; recommended out for now |
-| US-08 | Item security levels | Pending P-04; recommended out |
-| TT-08 | My timesheet | Pending P-04; recommended in, last in Phase 2 |
-| SE-05 | Filter subscriptions | Pending P-04; recommended out, needs email |
+| TT-08 | My timesheet | **In**, last in Phase 2 |
+| US-01 (SSO part) | Entra ID SSO | Out for now; decided before the pilot (P-11) |
+| US-08 | Item security levels | Out, backlog |
+| SE-05 | Filter subscriptions | Out, backlog |
 | NT-04 | Teams notifications | Out, Phase 4 |
 | Dark theme | | Out, Phase 4 |
 
-### 2.4 Requirements whose phase the spec leaves unclear
+### 2.4 Requirements whose phase the spec left unclear, as now settled
 
-| Requirement | The problem | Position in this plan |
-|-------------|-------------|----------------------|
-| BR-01 to 03, NV-01 to 04, tokens, components | Not named in any phase | Phase 1 (inferred: everything sits in the shell) |
-| NV-01 | App switcher, help and bell have no defined target or sit in Phase 4 | Pending P-02, P-05 |
-| NV-02 | Plans is never specified; Dashboards is RP-04; Filters is Phase 2 | Pending P-02; Filters in Phase 2 |
-| SP-05 | Timeline, Calendar, List, Forms are named but never described; Reports is Phase 3; Development is Phase 4 | Pending P-02 |
-| U-SUM Summary tab | Described, no ID, overlaps RP-01 counters | Pending P-02; recommended Phase 1 |
-| U-SET settings pages | "Spaces and settings" is Phase 1, yet Notifications, Automation and Development tools configure Phase 4 features | Those three hidden, pending P-02 |
-| WI-04 | Phase 1 dialog includes original estimate (Phase 2) and required custom fields (Phase 2) | Estimate field in Phase 1; custom fields added in Phase 2 |
-| WI-07 | Phase 1 @mentions "notify", but notifications are Phase 4 | Pending P-05 |
-| WI-11, SE-02 | Search page and bulk edit are not named. Global search is Phase 1; query language is Phase 2 | Phase 2 (inferred); bulk edit needs sprints |
-| SE-02 | Export includes Excel, listed in Phase 3 | CSV in Phase 2; Excel in Phase 3 |
-| U-MNU item menu | Export to Word and XML, Print have no phase | Pending P-04 |
-| SP-04, SC-18 | Boards use a query-language filter in Phase 1, but the query language is Phase 2 | Handled by sequence; see section 5.2 |
-| WF-08/11 acceptance | The test reads the sprint report, a Phase 3 feature | Phase 2 check uses the Complete sprint summary; the sprint report check moves to Phase 3 |
+| Requirement | The problem | Position |
+|-------------|-------------|----------|
+| BR-01 to 03, NV-01 to 04, tokens, components | Not named in any phase | Phase 1 (inferred) |
+| NV-01 | App switcher and help have no target; bell had no phase | Switcher and help hidden (P-02); bell in, for in-app only (P-05) |
+| NV-02 | Plans never specified; Dashboards is RP-04; Filters is Phase 2 | Plans and Dashboards hidden (P-02); Filters in Phase 2 |
+| SP-05 | Tabs named but not described, or in later phases | Build: Summary, Kanban board, Releases, Components (Phase 1); Backlog, Active sprints, List (Phase 2). Backlog: Timeline, Calendar, Forms. Hidden: Reports, Development (P-02) |
+| U-SUM Summary tab | Described, no ID, overlaps RP-01 counters | Phase 1 (P-02). "Completed" count waits on P-20 |
+| U-SET settings pages | Notifications, Automation and Development tools configure Phase 4 features | Those three hidden (P-02) |
+| WI-04 | Phase 1 dialog includes estimate and required custom fields | Estimate field in Phase 1; custom fields added in Phase 2 |
+| WI-07 | Phase 1 @mentions "notify" | In-app notification (P-05) |
+| WI-11, SE-02 | Search page and bulk edit not named | Phase 2 (inferred); bulk edit needs sprints |
+| SE-02 | Export includes Excel | CSV in Phase 2; Excel in Phase 3 (P-04) |
+| U-MNU item menu | Exports and Print have no phase | Print in; Word and XML backlog; Excel Phase 3 (P-04) |
+| SP-04, SC-18 | Boards use a query-language filter in Phase 1 | Handled by sequence; see section 5.2 |
+| WF-08/11 acceptance | The test reads the sprint report, a Phase 3 feature | Phase 2 check uses the Complete sprint summary; sprint report check moves to Phase 3 |
 | SC-17, SC-21 | Depend on Phase 3 reports | Store data now; display in Phase 3 |
-| SC-01, SC-10 | Insights toggles have no defined content | Pending P-02 |
-| NT-01 | Phase 4 names only "email and Teams" | Pending P-05 |
-| RP-04 | No phase | Pending P-04; recommended Phase 3 |
+| SC-01, SC-10 | Insights toggles and feedback have no defined content | Insights hidden; feedback omitted (P-02) |
+| NT-01 | Phase 4 names only "email and Teams" | **In**, end of Phase 1 (P-05) |
+| RP-04 | No phase | Phase 3 (P-04) |
 | RP-05 | No phase; applies to reports | Phase 3 (inferred) |
-| IN-03 | No phase | Pending P-04; recommended Phase 2 |
-| All section 15 NFRs | No phase | Pending P-12 |
-| Side-by-side review | 10 screens, one of which is reports (Phase 3) | 9 screens in this build; pending P-01 for a reference |
+| IN-03 | No phase | **In**, Phase 2 (P-04) |
+| All section 15 NFRs | No phase | Applied as P-12 |
+| Side-by-side review | 10 screens, one of which is reports | 9 screens, best effort against public docs (P-01) |
 
-### 2.5 Spec conflicts passed to the PO
-- WF-01 against WF-11 and SC-16 on the meaning of done: P-07.
-- SC-16 against SC-15 on open sub-tasks: P-09.
-- SP-01, SP-05, KB-01 and section 14 against SP-04 and JIP on board types per space: P-03.
-- US-01 "should" against the Security NFR on SSO: P-11.
-- SC-04 "ranked by priority" against SC-05 drag ranking; SC-04 "overdue" against SC-12 "due today or overdue": handled as assumptions A-07 and A-08.
+### 2.5 Spec conflicts, as settled
+- WF-01 against WF-11 and SC-16 on the meaning of done: P-07. Open details in P-17 to P-21.
+- SC-16 against SC-15 on open sub-tasks: P-09. Open detail in P-19.
+- SP-01, SP-05, KB-01 and section 14 against SP-04 and JIP on board types: P-03, board type belongs to the board.
+- US-01 "should" against the Security NFR on SSO: P-11, password now, decided before the pilot.
+- SC-04 "ranked by priority" against SC-05 drag ranking: assumption A-07. SC-04 "overdue" against SC-12 "due today or overdue": assumption A-08.
+
+**Consequence of P-07 for testers:** a ticket can sit in the last column with a green tick and have no resolution, if that column holds a non-final status. That is expected, not a defect.
 
 ## 3. Work packages
 
@@ -78,34 +82,35 @@ Order within a role is the build order. A package is ready when its dependencies
 |----|---------|-------|
 | DS-0 | Tokens, type, density, Lucide icon map, copy conventions | Spec section 2 |
 | DS-1 | Component inventory and states | DS-0 |
-| DS-2 | Shell, top bar, sidebar, sign-in, For you, space directory, tab bar | DS-1, P-01, P-02, P-03 |
+| DS-2 | Shell, top bar, sidebar, sign-in, For you, space directory, tab bar, notification panel | DS-1 |
 | DS-3 | User admin, profile, create space, space settings | DS-2 |
 | DS-4 | Work item view, create dialog, activity, item menu | DS-2 |
+| DS-5P | **Proposal for PO approval:** the team's real workflow transitions and status-to-column mapping from JIP's flow, and whether bugs follow a different workflow. Output: `docs/design/workflow-proposal.md` | P-06 list |
 | DS-5 | Workflow editor and list view, configure columns dialog | DS-2 |
-| DS-6 | Kanban board, drag states, WIP, Release, Summary tab, global search | DS-4, DS-5 |
-| DS-7 | Backlog, sprint header and menu, Start and Complete sprint dialogs | DS-6 |
+| DS-6 | Kanban board, drag states, WIP, Release, Summary tab, global search | DS-4, DS-5, P-17, P-20 |
+| DS-7 | Backlog, sprint header and menu, Start and Complete sprint dialogs | DS-6, P-18 |
 | DS-8 | Active sprints, swimlanes, board settings | DS-7 |
-| DS-9 | Time tracking bar, Log work dialog, work log tab, timesheet (if in) | DS-4 |
-| DS-10 | Custom field admin, search page, query editor, saved filters, bulk edit | DS-3 |
+| DS-9 | Time tracking bar, Log work dialog, work log tab, timesheet | DS-4 |
+| DS-10 | Custom field admin, search page, query editor, saved filters, bulk edit, List tab, linked pages, user groups admin | DS-3 |
 
 ### Backend
 | WP | Content | Needs |
 |----|---------|-------|
-| BE-0 | NestJS project replacing the Express draft; migrations; baseline schema review (section 5.3); error format; OpenAPI pipeline; audit log; auth guard skeleton | P-03 |
+| BE-0 | NestJS project replacing the Express draft; migrations; baseline schema review (section 5.3); error format; OpenAPI pipeline; audit log; auth guard skeleton; product name setting (P-16) | |
 | BE-1 | Sign-in, sessions, users, profile, site roles | BE-0 |
-| BE-2 | Spaces, templates, roles, permission checks, settings data, versions, components, trash | BE-1, P-14 |
-| BE-3 | Statuses, workflows, transitions, conditions, validators, post-functions, migration on change | BE-2 |
-| BE-4 | Work items: hierarchy, keys, fields, transitions, resolution, history, move, clone, convert, archive | BE-3 |
-| BE-5 | Comments, mentions, attachments, links, watchers, stars, recents, in-app notifications (if in) | BE-4, P-05 |
-| BE-6 | Boards, columns, WIP, Kanban rules, release, sub-filter, live updates, minimal board filter | BE-4, P-07, P-12 |
-| BE-7 | Global search, For you, Summary counts | BE-5 |
-| BE-8 | Phase 1 seed, hardening, fixes | BE-7, P-06, P-08, P-15 |
-| BE-9 | Query language (IQL) parser and compiler, saved filters, sharing, full board filters | Gate 1, P-13 |
+| BE-2 | Spaces, Kanban template (Scrum in BE-11), roles, permission checks with members-only visibility, settings data, versions, components, trash | BE-1 |
+| BE-3 | Statuses with final-status concept, workflows, allow-all default for new spaces, transitions, conditions, validators, post-functions, migration on change | BE-2, P-21 |
+| BE-4 | Work items: hierarchy, keys, fields, transitions, resolution on final status, history, move, clone, convert, archive | BE-3 |
+| BE-5 | Comments, mentions, attachments, links, watchers, stars, recents, in-app notifications | BE-4 |
+| BE-6 | Boards (type per board), columns, WIP, Kanban rules, release, sub-filter, live updates, minimal board filter | BE-4, P-20 |
+| BE-7 | Global search, For you, Summary counts | BE-5, P-20 |
+| BE-8 | Phase 1 seed, hardening, fixes | BE-7, team confirmation of P-06, PO approval of DS-5P |
+| BE-9 | Query language (IQL) parser and compiler, user groups, saved filters, sharing, full board filters | Gate 1 |
 | BE-10 | Custom fields: definitions, contexts, values, IQL fields, seeded team fields | BE-9 |
-| BE-11 | Sprints, rank, backlog, parallel and linked sprints, Start and Complete rules | BE-9, P-09 |
+| BE-11 | Scrum template and boards, sprints, rank, backlog, parallel and linked sprints, Start and Complete rules | BE-9, P-19 |
 | BE-12 | Scrum board settings: swimlanes, quick filters, card colours and layout, estimation, working days | BE-11 |
-| BE-13 | Time settings, duration parsing, estimates, work logs, roll-up, timesheet (if in) | BE-4, BE-12 |
-| BE-14 | Search page data, inline edit, bulk edit, CSV, linked pages (if in) | BE-9, BE-10, BE-11 |
+| BE-13 | Time settings, duration parsing, estimates, work logs, roll-up, timesheet | BE-4, BE-12 |
+| BE-14 | Search page data, inline edit, bulk edit, CSV, linked pages | BE-9, BE-10, BE-11 |
 | BE-15 | Phase 2 seed, performance fixes, hardening | All above |
 
 ### Frontend
@@ -117,14 +122,14 @@ Order within a role is the build order. A package is ready when its dependencies
 | FE-3 | Space directory, create space, space settings | DS-3, BE-2 |
 | FE-4 | Workflow editor and list view | DS-5, BE-3 |
 | FE-5 | Work item view (page, panel, modal), create dialog, inline create | DS-4, BE-4 |
-| FE-6 | Comments, attachments, links, activity tabs, notification panel (if in) | FE-5, BE-5 |
-| FE-7 | Kanban board, configure columns, drag and keyboard drag, live updates | DS-6, BE-6, FE-5 |
+| FE-6 | Comments, attachments, links, activity tabs, notification panel | FE-5, BE-5 |
+| FE-7 | Kanban board, configure columns, drag and keyboard drag, live updates | DS-6, BE-6, FE-5, P-17 |
 | FE-8 | Global search, Summary tab | DS-6, BE-7 |
 | FE-9 | Custom fields: admin and rendering on item, create dialog | DS-10, BE-10 |
 | FE-10 | Backlog, sprint controls and dialogs | DS-7, BE-11 |
 | FE-11 | Active sprints, swimlanes, board settings | DS-8, BE-12, FE-7 |
-| FE-12 | Time tracking bar, Log work, work log tab, timesheet (if in) | DS-9, BE-13 |
-| FE-13 | Search page, query editor with autocomplete, filters, bulk edit, List tab (if in) | DS-10, BE-14 |
+| FE-12 | Time tracking bar, Log work, work log tab, timesheet | DS-9, BE-13 |
+| FE-13 | Search page, query editor with autocomplete, filters, bulk edit, List tab, linked pages, user groups admin | DS-10, BE-9, BE-14 |
 | FE-14 | Accessibility, tablet, browser and performance pass | All above |
 
 ### Tester
@@ -132,17 +137,17 @@ Order within a role is the build order. A package is ready when its dependencies
 |----|---------|-------|
 | QA-0 | Test plan from section 4; API and Playwright harness; review of the seed scenarios | BE-0 |
 | QA-1 | Phase 1 API and permission tests, run per package as it completes | BE-1 to BE-7 |
-| QA-2 | Phase 1 end-to-end and side-by-side review; **Gate 1 report** | FE-1 to FE-8, BE-8, P-01 |
+| QA-2 | Phase 1 end-to-end and side-by-side review; **Gate 1 report** | FE-1 to FE-8, BE-8, named reviewer |
 | QA-3 | Phase 2 API tests, including a large IQL test set | BE-9 to BE-14 |
 | QA-4 | Phase 2 end-to-end and JIP scenarios | FE-9 to FE-13, BE-15 |
-| QA-5 | NFR tests, regression; **Gate 2 report** | QA-4, FE-14, P-12 |
+| QA-5 | NFR tests per P-12, regression; **Gate 2 report** | QA-4, FE-14 |
 
 ### Project manager
 Keep DECISIONS.md, PLAN.md and DEFECTS.md triage current. Route questions to the PO. Run the gates.
 
 ### Recommended agent sequence
-1. PO answers P-01 to P-04, ideally with the rest as a batch.
-2. DS-0, DS-1 and BE-0 together, followed by QA-0.
+1. DS-0, DS-1 and DS-5P alongside BE-0, followed by QA-0. Agents run sequentially where they touch the same files; these do not overlap. The PO answers P-17 to P-21 in this window: P-21 holds BE-3.
+2. The PO approves DS-5P.
 3. FE-0, once DS-1 and BE-0's first `openapi.yaml` exist.
 4. Vertical slices, DS then BE then FE then QA: BE-1 to BE-3 with their screens, then the work item, then Kanban.
 5. Gate 1, PO demo.
@@ -151,58 +156,59 @@ Keep DECISIONS.md, PLAN.md and DEFECTS.md triage current. Route questions to the
 
 ## 4. Requirement traceability
 
-Spec IDs are as printed. **U- IDs are issued by the PM** for section-level requirements the spec leaves unnumbered. "Ph" is the phase: 1, 2, or a pending decision. "(i)" means inferred, not named in the spec's phase list.
+Spec IDs are as printed. **U- IDs are issued by the PM** for section-level requirements the spec leaves unnumbered. "Ph" is the phase: 1, 2 or Out. P-17 to P-21 in a row mean that row waits on an open decision. "(i)" means inferred, not named in the spec's phase list.
 
 ### 4.1 Branding, shell, navigation
 | ID | Requirement | Ph | Owner | Sequence | Depends on | Acceptance check |
 |----|-------------|----|-------|----------|------------|------------------|
-| BR-01 | Product name | 1(i) | FE, DS | DS-2, FE-1 | | "iJIRA" in top bar and sign-in; tab title reads "<page> – iJIRA" |
+| BR-01 | Product name | 1(i) | BE, FE, DS | BE-0, DS-2, FE-1 | P-16 | "iJIRA" in top bar and sign-in; tab title reads "<page> – iJIRA"; changing the one setting changes all of them |
 | BR-02 | Logo | 1(i) | FE, DS | DS-0, FE-1 | Logo input | 24 px in top bar, 48 px on sign-in, used as favicon |
 | BR-03 | No Atlassian marks | 1(i) | DS, QA | DS-0, QA-2 | | Audit finds no Atlassian logos, icons, illustrations or font; only Lucide and system fonts |
-| U-TOK | Visual tokens (section 2) | 1(i) | DS, FE | DS-0, FE-0 | P-01 | Tokens file holds each value; UI uses tokens only; values checked against the reference |
+| U-TOK | Visual tokens (section 2) | 1(i) | DS, FE | DS-0, FE-0 | | Tokens file holds each spec value; UI uses tokens only. Best effort: the spec's check against a live screen cannot be done (P-01) |
 | U-CMP | Required components (section 2) | 1(i) | DS, FE | DS-1, FE-0 | U-TOK | Every listed component exists with its states and keyboard behaviour |
-| NV-01 | Top bar | 1(i) | FE | DS-2, FE-1 | P-02, P-05 | Each kept control works; settings shows for admins only; hidden items follow P-02 |
-| NV-02 | Sidebar | 1(i) | FE | DS-2, FE-1, FE-3 | P-02 | Sections listed; spaces expand to boards; collapses to icons; resizes; Customize works; state persists |
+| NV-01 | Top bar | 1(i) | FE | DS-2, FE-1, FE-6 | | Logo, search, Create, bell, settings and profile work; settings shows for admins only; app switcher and help absent (P-02) |
+| NV-02 | Sidebar | 1(i); Filters 2 | FE | DS-2, FE-1, FE-3 | | For you, Recent, Starred, Filters, Spaces, More spaces, Customize; Dashboards and Plans absent (P-02); spaces expand to boards; collapses; resizes; state persists |
 | NV-03 | For you home | 1(i) | BE, FE | BE-7, FE-1 | BE-5 | Shows assigned, recent, starred, watched items for the signed-in user |
 | NV-04 | Stable URLs | 1(i) | FE | FE-1 onward | | The three URL forms open the right view directly when signed in; a signed-out user returns there after sign-in |
 
 ### 4.2 Users, roles, permissions
 | ID | Requirement | Ph | Owner | Sequence | Depends on | Acceptance check |
 |----|-------------|----|-------|----------|------------|------------------|
-| US-01 | Password sign-in; SSO (should) | 1; SSO P-11 | BE, FE | BE-1, FE-1 | BE-0 | Username or email both work; wrong password gets a generic error; SSO per P-11 |
+| US-01 | Password sign-in; SSO (should) | 1; SSO out (P-11) | BE, FE | BE-1, FE-1 | BE-0 | Username or email both work; wrong password gets a generic error |
 | US-02 | Change, reset, deactivate, delete | 1 | BE, FE | BE-1, FE-2 | US-01 | Deactivated user cannot sign in or be assigned, and their history remains |
 | US-03 | Profile | 1 | BE, FE | BE-1, FE-2 | | All fields editable; initials avatar by default; capacity defaults to 40 |
 | US-04 | Last sign-in | 1 | BE, FE | BE-1, FE-2 | | Updated on sign-in; visible in admin list |
 | US-05 | Site roles | 1 | BE | BE-1 | | A User gets 403 on each site admin API |
 | US-06 | Space roles, custom roles | 1 | BE, FE | BE-2, FE-3 | US-05 | Default three exist; Developer, QA, SME can be added; People page assigns them |
 | US-07 | Permission scheme | 1 | BE, QA | BE-2, FE-3, QA-1 | US-06 | Matrix test: each of the 11 permissions, each default role, against the spec table, at API level |
-| US-08 | Security levels (should) | P-04 | | Backlog | | If in: restricted item is absent from all views and search for others |
+| U-GRP | Minimal user groups (P-13) | 2 | BE, FE | BE-9, FE-13 | US-05 | Site admins create groups and add users; others refused; `membersOf()` and filter sharing use them |
+| US-08 | Security levels (should) | Out (P-04) | | Backlog | | |
 
 ### 4.3 Spaces
 | ID | Requirement | Ph | Owner | Sequence | Depends on | Acceptance check |
 |----|-------------|----|-------|----------|------------|------------------|
-| SP-01 | Create from template | 1 | BE, FE | BE-2, FE-3 | P-03 | Key validated (2–10 uppercase, unique). Scrum template waits for Phase 2 per P-03 |
+| SP-01 | Create from template | 1; Scrum 2 | BE, FE | BE-2, FE-3, BE-11 | | Key validated (2–10 uppercase, unique). Scrum template available from Phase 2 |
 | SP-02 | Creation defaults | 1 | BE | BE-2, BE-3, BE-6 | WF-03 | New space has a board, default workflow, work types, permission scheme |
 | SP-03 | Archive, restore, trash | 1 | BE, FE | BE-2, FE-3 | | Archive and restore work; deleted space restorable for 60 days, purged after |
-| SP-04 | Multiple boards with filters | 1; full 2 | BE, FE | BE-6, BE-9 | P-03 | Two boards in one space show different items according to their filters |
-| SP-05 | Tab bar | 1, 2 | FE | FE-3 | P-02, P-03 | Tabs per P-02; a user's hide and reorder persists and affects only that user |
-| U-DIR | More spaces directory | 1 | BE, FE | BE-2, FE-3 | P-14 | Search and filters by category and lead |
-| U-SET | Settings pages: Details, Summary, Work types, Workflows, Fields, Priorities, People, Permissions, Versions, Components | 1 | BE, FE | BE-2, BE-3, FE-3 | P-02 | Each page edits its data; non-admin blocked; key read-only once items exist |
-| U-SUM | Summary tab | P-02 | BE, FE | BE-7, FE-8 | | Counts match a hand count on seed data; breakdowns and workload correct |
+| SP-04 | Multiple boards with filters | 1; full 2 | BE, FE | BE-6, BE-9, BE-11 | P-03 | Two boards in one space show different items by filter. From Phase 2, one space holds a Scrum and a Kanban board |
+| SP-05 | Tab bar | 1, 2 | FE | FE-3, FE-13 | | Tabs follow the selected board (P-03) and the list in section 2.4; a user's hide and reorder persists and affects only that user |
+| U-DIR | More spaces directory | 1 | BE, FE | BE-2, FE-3 | | Search and filters by category and lead; lists only the user's spaces, all for site admins (P-14) |
+| U-SET | Settings pages: Details, Summary, Work types, Workflows, Fields, Priorities, People, Permissions, Versions, Components | 1 | BE, FE | BE-2, BE-3, FE-3 | | Each page edits its data; non-admin blocked; key read-only once items exist |
+| U-SUM | Summary tab | 1 | BE, FE | BE-7, FE-8 | P-20 | Counts match a hand count on seed data; breakdowns and workload correct |
 
 ### 4.4 Work items
 | ID | Requirement | Ph | Owner | Sequence | Depends on | Acceptance check |
 |----|-------------|----|-------|----------|------------|------------------|
 | WI-01 | Hierarchy | 1 | BE, FE | BE-4, FE-5 | Work types | Sub-task needs level-0 parent; level-0 parent can only be epic; other combinations rejected |
 | WI-02 | Keys | 1 | BE | BE-4 | | Spec test: PTB-1, 2, 3; delete PTB-2; next is PTB-4. Moved item gets a new key; old URL redirects |
-| U-FLD | Standard fields | 1 | BE, FE | BE-4, FE-5 | | Each field stores and edits in place; resolution sets and clears by category; Summary limited to 255 |
-| WI-03 | Custom fields and team set | 2 | BE, FE | BE-10, FE-9 | IQL, P-15 | All 11 types work; per space and type; required enforced; the team's listed fields exist after setup |
+| U-FLD | Standard fields | 1 | BE, FE | BE-4, FE-5 | | Each field stores and edits in place; resolution is set on entering a final status and not at QA Pass or UAT Pass (P-07; clearing per P-21); Summary limited to 255 |
+| WI-03 | Custom fields and team set | 2 | BE, FE | BE-10, FE-9 | IQL | All 11 types work; per space and type; required enforced; the team's listed fields exist after setup |
 | U-WIV | Item view: page, panel, modal, layout | 1 | FE | DS-4, FE-5 | WI-07 to 10 | Layout matches the spec section; child table with progress bar such as "21 of 27 done"; empty fields show "Add…" |
-| U-MNU | Item "…" menu | 1 | BE, FE | BE-4, FE-5 | P-04 | Log work (Phase 2), flag, clone, move, convert, archive, delete, copy link work; exports per P-04 |
+| U-MNU | Item "…" menu | 1 | BE, FE | BE-4, FE-5 | | Log work (Phase 2), flag, clone, move, convert, archive, delete, print, copy link work; no Word or XML export (P-04) |
 | WI-04 | Create dialog | 1; 2 for custom | FE, BE | FE-5, FE-9 | | Listed fields present; required marked with red asterisk; required custom fields enforced |
 | WI-05 | Create another, toast | 1 | FE | FE-5 | | Dialog stays open when ticked; toast shows linked key |
 | WI-06 | Inline create | 1; 2 for sprint, backlog | FE | FE-5, FE-7, FE-10 | | Summary alone creates an item in each listed location |
-| WI-07 | Comments | 1 | BE, FE | BE-5, FE-6 | P-05 | Rich text; edit and delete own; "edited" mark; mention behaviour per P-05 |
+| WI-07 | Comments | 1 | BE, FE | BE-5, FE-6 | NT-01 | Rich text; edit and delete own; "edited" mark; a mention creates an in-app notification (P-05) |
 | WI-08 | Attachments | 1 | BE, FE | BE-5, FE-6 | | Drag and drop; over 10 MB rejected with a message; image previews |
 | WI-09 | Links | 1 | BE, FE | BE-5, FE-6 | | All four types; both items show the link with the right wording |
 | WI-10 | History | 1 | BE | BE-4, FE-6 | | Each field change records who, when, old, new |
@@ -211,48 +217,48 @@ Spec IDs are as printed. **U- IDs are issued by the PM** for section-level requi
 ### 4.5 Workflows and columns
 | ID | Requirement | Ph | Owner | Sequence | Depends on | Acceptance check |
 |----|-------------|----|-------|----------|------------|------------------|
-| WF-01 | Categories | 1 | BE | BE-3 | P-06, P-07 | Renaming a status does not change done behaviour |
-| WF-02 | Site statuses, team set | 1 | BE | BE-3, BE-8 | P-06 | All listed statuses seeded, in the confirmed categories |
+| WF-01 | Categories, final status | 1 | BE | BE-3 | P-07, P-21 | Each status has a category that drives progress and colors. Renaming a status changes neither its category nor its final mark |
+| WF-02 | Site statuses, team set | 1 | BE | BE-3, BE-8 | P-06 | All 27 statuses seeded in the DECISIONS.md categories; Done, Deployed and Closed marked final |
 | WF-03 | Visual editor and list | 1 | FE, BE | BE-3, FE-4 | | Add statuses and draw transitions in the editor; list view shows the same data |
 | WF-04 | Transition rules | 1 | BE, FE | BE-3, FE-4 | | Each condition, validator and post-function tested at API level; UI hides disallowed transitions |
-| WF-05 | Allow all | 1 | BE, FE | BE-3, FE-4 | | Any status can move to the flagged status |
+| WF-05 | Allow all | 1 | BE, FE | BE-3, FE-4 | | Any status can move to the flagged status; a new space's default workflow uses it (P-08) |
 | WF-06 | Scheme, migration | 1 | BE, FE | BE-3, FE-4 | | Publishing a removal requires a mapping; items end in the mapped status with history recorded |
-| WF-07 | Columns, hidden statuses | 1 | BE, FE | BE-6, FE-7 | P-08 | Item in an unmapped status is absent from the board; status shows in Hidden statuses |
+| WF-07 | Columns, hidden statuses | 1 | BE, FE | BE-6, FE-7 | DS-5P | Item in an unmapped status is absent from the board; status shows in Hidden statuses |
 | WF-08 | Configure columns, two modes | 1 | BE, FE | BE-6, FE-7 | | All column operations in both modes; advanced mode changes apply once published |
 | WF-09 | Drop zones | 1 | FE | FE-7 | WF-04 | Zones per allowed status; disallowed columns greyed while dragging |
 | WF-10 | WIP limits | 1 | BE, FE | BE-6, FE-7 | | Breach turns header red, move still succeeds |
-| WF-11 | Last column complete | 1; 2 for sprint | BE | BE-6, BE-11 | P-07 | Phase 2: item in the status mapped to the last column counts as completed in the Complete sprint summary. Sprint report check moves to Phase 3 |
+| WF-11 | Last column complete | 1; 2 for sprint | BE | BE-6, BE-11 | | Phase 2: item in the status mapped to the last column counts as completed in the Complete sprint summary. Sprint report check moves to Phase 3 |
 
 ### 4.6 Kanban
 | ID | Requirement | Ph | Owner | Sequence | Depends on | Acceptance check |
 |----|-------------|----|-------|----------|------------|------------------|
-| KB-01 | Tabs | 1 | FE | FE-7 | P-03 | Kanban board and Releases tabs show in place of Backlog and Active sprints |
+| KB-01 | Tabs | 1 | FE | FE-7 | | With a Kanban board selected, Kanban board and Releases tabs show in place of Backlog and Active sprints (P-03) |
 | KB-02 | Toolbar | 1 | FE, BE | FE-7, BE-6 | Group, quick filters | Search, avatars, Filter, Custom filters, Group all change the board |
 | KB-03 | Default columns, empty state | 1 | FE, DS | DS-6, FE-7 | | Three defaults; empty column shows the exact text and inline create; no Atlassian art |
 | KB-04 | Kanban backlog | 1 | BE, FE | BE-6, FE-7 | | Setting moves the first column to a Backlog tab |
 | KB-05 | WIP limits | 1 | | With WF-10 | WF-10 | As WF-10 on a Kanban board |
-| KB-06 | Release, sub-filter | 1 | BE, FE | BE-6, FE-7 | Versions | Release moves last-column items to a released version, off board, listed under Releases. Sub-filter hides after N days (default 14) |
+| KB-06 | Release, sub-filter | 1 | BE, FE | BE-6, FE-7 | Versions | Release moves last-column items to a released version, off board, listed under Releases. Sub-filter hides completed items after N days (default 14), "completed" per P-20 |
 | KB-07 | No estimation settings | 1 | FE | FE-7, FE-12 | | Settings absent on Kanban boards; work can still be logged on items in Phase 2 |
 
 ### 4.7 Scrum
 | ID | Requirement | Ph | Owner | Sequence | Depends on | Acceptance check |
 |----|-------------|----|-------|----------|------------|------------------|
-| SC-01 | Backlog toolbar | 2 | FE | DS-7, FE-10 | P-02 | Search, avatar filter with "+N", four dropdowns and quick filters narrow the list |
+| SC-01 | Backlog toolbar | 2 | FE | DS-7, FE-10 | | Search, avatar filter with "+N", four dropdowns and quick filters narrow the list; no insights toggle (P-02) |
 | SC-02 | Sprint header | 2 | FE, BE | BE-11, FE-10 | | Name, dates, count, avatars, three totals by category, action button |
 | SC-03 | Sprint menu | 2 | BE, FE | BE-11, FE-10 | | Each listed action works; deleting a sprint returns its items to the backlog |
-| SC-04 | Backlog rows | 2 | FE | FE-10 | A-07, A-08 | All row elements present; lozenge transitions; done key struck through; overdue red |
+| SC-04 | Backlog rows | 2 | FE | FE-10 | A-07, P-17, P-18 | All row elements present; lozenge transitions; key struck through per P-18; overdue red per P-17 |
 | SC-05 | Drag, multi-select, Move to | 2 | BE, FE | BE-11, FE-10 | Rank | Order persists on reload; Shift and Ctrl/Cmd select; right-click options; keyboard path exists |
 | SC-06 | Create sprint | 2 | BE, FE | BE-11, FE-10 | | Next name comes from the pattern, e.g. "PTB Sprint 4" |
 | SC-07 | Linked sprints | 2 | BE, FE | BE-11, FE-10 | | Shared sprint shows "from <board>" with a link |
 | SC-08 | Start sprint | 2 | BE, FE | BE-11, FE-10 | US-07 | Duration presets compute the end date; non-holder of Manage sprints refused |
 | SC-09 | Parallel sprints | 2 | BE, FE | BE-11, FE-11 | | Off: a second start refused. On: allowed and a selector appears |
-| SC-10 | Board toolbar and menu | 2 | FE | DS-8, FE-11 | P-02 | Controls work, including each Group option |
+| SC-10 | Board toolbar and menu | 2 | FE | DS-8, FE-11 | | Controls work, including each Group option; no insights or feedback (P-02) |
 | SC-11 | Columns | 2 | FE | FE-11 | WF-07 | Headers show name and correct count |
-| SC-12 | Cards | 2 | FE | FE-11 | P-07, A-08 | All elements; green tick in last column; flagged card yellow; warning icon when due today or overdue |
+| SC-12 | Cards | 2 | FE | FE-11 | P-07, A-08, P-17 | All elements; green tick decided by last column alone (P-07); flagged card yellow; warning icon when due today or overdue, off-switch per P-17 |
 | SC-13 | Card actions | 2 | FE | FE-11 | WF-09 | Drag changes status; click opens side panel |
 | SC-14 | Swimlanes | 2 | FE, BE | FE-11, BE-12 | | Collapse; counts; "Unassigned" last |
-| SC-15 | Complete: destination | 2 | BE, FE | BE-11, FE-10 | SC-16 | Spec test: 3 open items, "New sprint", gives a new sprint with exactly those 3 |
-| SC-16 | Complete: rules | 2 | BE | BE-11 | P-07, P-09 | Blocked as P-09 decides, with a clear message; shared sprint moves only the completing board's items to the chosen sprint |
+| SC-15 | Complete: destination | 2 | BE, FE | BE-11, FE-10 | SC-16 | Spec test: 3 open items, "New sprint", gives a new sprint with exactly those 3. Sub-tasks of those items move with them (P-09) |
+| SC-16 | Complete: rules (changed by P-09) | 2 | BE | BE-11 | P-19 | **Reworded test:** a sprint with an open sub-task under a parent in the last column is blocked with a clear message. A sprint whose open sub-tasks all sit under parents not in the last column completes, and those sub-tasks move with their parents. Items count as complete only in the last column. Shared sprint moves only the completing board's items to the chosen sprint |
 | SC-17 | Completed sprints kept | 2 | BE | BE-11 | | Closed sprint and its membership remain queryable; list display in Phase 3 |
 | SC-18 | General settings | 2 | BE, FE | BE-12, FE-11 | SE-03 | Edit name, admins, filter; invalid IQL refused |
 | SC-19 | Columns, swimlanes, quick filters, colours, card layout | 2 | BE, FE | BE-12, FE-11 | | Each setting changes the board; maximum 3 extra card fields |
@@ -269,46 +275,46 @@ Spec IDs are as printed. **U- IDs are issued by the PM** for section-level requi
 | TT-05 | Work log record, tab | 2 | BE, FE | BE-13, FE-12 | | Entry reads "<name> logged <duration> · <time ago>" with description, Edit, Delete |
 | TT-06 | Edit, delete, history | 2 | BE | BE-13 | US-07 | Own allowed; others' only with permission; changes in history; totals recalculated |
 | TT-07 | Roll-up | 2 | BE, FE | BE-13, FE-12 | | Parent shows own time and a separate total including sub-tasks |
-| TT-08 | My timesheet (should) | P-04 | BE, FE | BE-13, FE-12, last | TT-05 | Weekly grid per day and item matches logs; quick add creates a log |
+| TT-08 | My timesheet (should) | 2 (P-04) | BE, FE | BE-13, FE-12, last | TT-05 | Weekly grid per day and item matches logs; quick add creates a log |
 
 ### 4.9 Search
 | ID | Requirement | Ph | Owner | Sequence | Depends on | Acceptance check |
 |----|-------------|----|-------|----------|------------|------------------|
-| SE-01 | Global search | 1 | BE, FE | BE-7, FE-8 | Permissions | Typing PTB-60 jumps to the item; groups shown; recent first; only permitted results |
+| SE-01 | Global search | 1 | BE, FE | BE-7, FE-8 | Permissions | Typing PTB-60 jumps to the item; groups shown; recent first; nothing from spaces the user isn't a member of (P-14) |
 | SE-02 | Search page | 2(i) | BE, FE | BE-14, FE-13 | SE-03 | Basic and Query modes; configurable columns; sort; inline edit; detail view; CSV. Excel in Phase 3 |
-| SE-03 | IQL | 2 | BE | BE-9, BE-10, FE-13 | P-13 | Table test for each field, operator and function; spec example runs; bad syntax gives a position; permission filtering always on; injection tests pass |
-| SE-04 | Saved filters | 2 | BE, FE | BE-9, FE-13 | P-13 | Sharing levels enforced; starred filters appear in sidebar; a board uses a filter |
-| SE-05 | Subscriptions (should) | P-04 | | Backlog | Email | |
+| SE-03 | IQL | 2 | BE | BE-9, BE-10, FE-13 | U-GRP | Table test for each field, operator and function; spec example runs; bad syntax gives a position; permission filtering always on; injection tests pass |
+| SE-04 | Saved filters | 2 | BE, FE | BE-9, FE-13 | U-GRP | Sharing levels enforced; starred filters appear in sidebar; a board uses a filter |
+| SE-05 | Subscriptions (should) | Out (P-04) | | Backlog | Email | |
 
 ### 4.10 Later phases, recorded for completeness
 | ID | Ph | Note |
 |----|----|------|
 | RP-01, RP-02, RP-03 | 3 | Out |
-| RP-04 | Unassigned | P-04 |
+| RP-04 | 3 (P-04) | Out |
 | RP-05 | 3(i) | Out |
-| NT-01 | Unclear | P-05. If in: BE-5, FE-6. Check: unread count, Direct and Watching tabs, mark read and mark all read |
+| NT-01 | **1, in this build (P-05)** | BE-5, DS-2, FE-6. Check: unread count, Direct and Watching tabs, mark read and mark all read; mention, assignment and watched-item events appear |
 | NT-02, NT-03 | 4 | Out |
 | NT-04 | 4, should | Out |
 | AU-01, AU-02, AU-03 | 4 | Out |
 | IN-01, IN-02 | 4 | Out |
-| IN-03 | Unassigned | P-04. If in: BE-14, FE-6. Check: link added and listed under "Linked pages" |
-| IN-04, IN-05 | 4 | Out. See P-10 |
+| IN-03 | **2, in this build (P-04)** | BE-14, FE-13. Check: link added and listed under "Linked pages" |
+| IN-04, IN-05 | 4 | Out. The pilot runs alongside Jira with no sync (P-10) |
 
-### 4.11 Non-functional requirements (section 15; all pending P-12)
+### 4.11 Non-functional requirements (section 15; applied as P-12)
 | ID | Area | Owner | Sequence | Acceptance check |
 |----|------|-------|----------|------------------|
-| N-SCALE | Scale | BE, QA | BE-15, QA-5 | Per P-12. Recommended: tested at 100,000 items now |
+| N-SCALE | Scale | BE, QA | BE-15, QA-5 | Tested at 100,000 items; proof at full scale deferred (P-12) |
 | N-PERF | Performance | BE, FE, QA | BE-15, FE-14, QA-5 | p95 page load under 2 s; drag under 300 ms; search under 1 s at 100,000 items |
 | N-LIVE | Live updates | BE, FE | BE-6, FE-7, then all boards | A second browser sees a change within 5 s on board, backlog and item view |
-| N-SEC | Security | BE, QA | BE-0 onward, QA-5 | bcrypt or argon2; permission test on each API; OWASP Top 10 review; 8 h idle timeout; HTTPS at deployment |
-| N-AUDIT | Audit | BE | BE-0 onward | Changes to items, permissions, workflows and users logged with who and when |
-| N-DATA | Backups, hosting | PM | After P-11 | Backlog until hosting is chosen |
+| N-SEC | Security, minus SSO | BE, QA | BE-0 onward, QA-5 | bcrypt or argon2; permission test on each API; OWASP Top 10 review; 8 h idle timeout; HTTPS at deployment |
+| N-AUDIT | Audit | BE | BE-0 onward | Changes to items, permissions, workflows and users logged with who and when; 3-year retention deferred (P-12) |
+| N-DATA | Backups, hosting | PM | Before pilot (P-11) | Deferred (P-12); containers run locally until then |
 | N-A11Y | WCAG 2.1 AA | DS, FE, QA | DS-0 onward, FE-14, QA-5 | Keyboard use everywhere, including board drag; focus visible; labels; 4.5:1 contrast. Automated scan plus manual pass |
 | N-BROWSER | Browsers, tablet | FE, QA | FE-14, QA-5 | Latest two Chrome, Edge, Firefox, Safari; usable at 768 px |
 | N-KEYS | Shortcuts | FE | FE-1 onward | All eight listed shortcuts work and do not fire inside text inputs |
 | N-TZ | Time zones | BE, FE | BE-0 onward | Stored in UTC, shown in user's zone; due dates do not shift between zones |
 | N-I18N | Localization | FE | FE-0 onward | English (US); no hard-coded strings in components |
-| U-SBS | Side-by-side review | QA, PO reviewer | QA-2, QA-4 | The named reviewer signs off 9 screens against the P-01 reference |
+| U-SBS | Side-by-side review | QA, PO reviewer | QA-2, QA-4 | **Limited by P-01:** no live reference. The named reviewer signs off 9 screens against the spec and public docs, from their own knowledge of Jira; expect correction rounds |
 
 ## 5. Technical notes
 
@@ -322,15 +328,18 @@ Spec IDs are as printed. **U- IDs are issued by the PM** for section-level requi
 Phase 1 Kanban boards need filters, but IQL is Phase 2. BE-6 stores board filters as IQL text from day one, running a small subset (space, type, status, assignee, labels, AND, ORDER BY). BE-9 replaces that with the full engine and no data change. IQL is the top Phase 2 risk, so it goes first.
 
 ### 5.3 Draft schema gaps for BE-0
-- `spaces.type` assumes one type per space (P-03).
-- No groups; filter sharing lacks group (P-13).
+- `spaces.type` assumes one type per space; P-03 puts type on the board. The space template only picks the first board.
+- **No final-status concept** (P-07): needs a mark on statuses, with the setting of resolution tied to it. Shape waits on P-21, but the column can go in now.
+- No groups or group membership; filter sharing lacks group (P-13).
+- No notifications table (P-05).
+- No linked pages (IN-03).
+- No product name setting (P-16).
 - No user tab or sidebar preferences (SP-05, NV-02).
 - No board administrators (SC-18), swimlane config, card colours and card layout (SC-19), working days (SC-21), or linked sprints (SC-07).
 - Numeric custom field missing from `estimation_statistic` (SC-20).
 - No archive marker on work items (item menu).
 - No fields per work type "screen" or order beyond custom field contexts (U-SET).
 - Priority icons absent; no resolution list.
-- `security_level_id` absent (only needed if US-08 comes in).
 - Labels are an array where section 14 implies a link table. Autocomplete and IQL still work; BE decides.
 - Per-space `space_permissions` rather than named schemes (A-05).
 
@@ -382,19 +391,19 @@ A package is done when its acceptance checks in section 4 pass, its tests are in
 
 Anyone reaching a product question stops and tells the PM, who takes it to the PO and records the answer. Nobody settles one in code.
 
-**Version control:** the repo is not under git, by instruction. With several people editing the same tree, the risk is overwritten work and no way back. The PM suggests the orchestrator asks the PO whether this should change.
+**Version control (P-G):** local git, no remote. The orchestrator commits per work package; agents don't run git. Agents run sequentially where they touch the same files, so packages that share files must not overlap.
 
 ## 7. Seed data and scenarios from JIP
 
-Owned by BE (BE-8, BE-15); QA reviews and uses the same data. Names fictional, pending P-15.
+Owned by BE (BE-8, BE-15); QA reviews and uses the same data. People, customers and option values are fictional (P-15). Workflow and columns come from the approved DS-5P.
 
-- **Space PTB**, with a Scrum board and a Kanban board with different filters (P-03). A second space for permission isolation tests.
+- **Space PTB**, with a Scrum board (from BE-15) and a Kanban board with different filters (P-03). A second space for permission isolation tests.
 - **People:** a site admin, a space admin, Developers, QA, SME and a Viewer, added by role; one deactivated user with history.
 - **Work types:** Epic, Story, Task, Bug, Sub-task, Dev Task, UAT-Bug, PROD-Bug. Description template: Description, then Expected outcome.
 - **Hierarchy:** an epic with a progress bar reading 21 of 27 done; stories and bugs with sub-tasks.
 - **Sprints:** one-week sprints; a closed sprint; "Sprint 3 · 26 Oct – 30 Oct" active with 87 items; a parallel active sprint; a future sprint.
 - **Backlog:** undated, blocked or low-priority items, showing that a due date alone does not bring in an item (D-04).
-- **Statuses:** items across all team statuses, including Hold, and advanced columns holding several statuses.
+- **Statuses:** items across all team statuses, including Hold, and advanced columns holding several statuses. Include items at QA Pass and UAT Pass to show no resolution is set (P-07).
 - **Cards:** overdue, due today, on time, flagged, cost-savings label.
 - **Work logs:** daily entries such as "2h 30m", at least one over its estimate, some people with gaps.
 - **Custom fields:** all from WI-03, filled in; test cycle counts on QA work.
@@ -405,24 +414,26 @@ Owned by BE (BE-8, BE-15); QA reviews and uses the same data. Names fictional, p
 1. Plan a sprint: drag dated items in, leave the rest, start it.
 2. Daily work: move a card through Dev, QA and review, log time, comment with a mention.
 3. Bug found in UAT: raise a UAT-Bug linked to the story.
-4. Complete a sprint with unfinished work, moving it to the next sprint.
+4. Complete a sprint with unfinished work, moving it and its sub-tasks to the next sprint; then try with an open sub-task under a parent in the last column, which is blocked (P-09).
 5. Run two sprints in parallel.
 6. Request arrives on Kanban, is picked up, done, released.
-7. Admin adds a person with a role, and that person sees only what the role allows.
+7. Admin adds a person with a role, and that person sees only what the role allows; a non-member can't see the space (P-14).
 
-## 8. Assumptions the PO may overrule
+## 8. Assumptions
+
+The PO did not overrule these, so they stand as the baseline. They can still be changed.
 
 | ID | Assumption |
 |----|------------|
 | A-01 | Accounts are created by site admins; no self sign-up. |
 | A-02 | No "forgot password" by email in this build, as email is Phase 4. An admin resets it. |
 | A-03 | Only site admins create spaces. The spec doesn't say. |
-| A-04 | A site admin can open any space, for administration. |
+| A-04 | A site admin can open any space. Confirmed by P-14. |
 | A-05 | Each space gets its own copy of a site default permission scheme; shared named schemes are not built. |
 | A-06 | Sub-tasks inherit their parent's sprint. Epics are not placed in sprints. |
 | A-07 | The backlog follows rank, set by drag and drop. "Ranked by priority" means the team keeps it so by hand, as in Jira. New items go to the bottom. |
-| A-08 | One overdue rule everywhere: red warning when due today or earlier (SC-12, JIP). Items in a Done category never show it. |
-| A-09 | Resolution values: Done (set automatically), plus Won't Do and Duplicate, selected through a transition. |
+| A-08 | One overdue rule everywhere: red warning when due today or earlier (SC-12, JIP). **What switches it off is open: P-17.** The earlier wording used Done category, which P-07 no longer supports. |
+| A-09 | Resolution values: Done (set automatically on entering a final status), plus Won't Do and Duplicate, selected through a transition into a final status (P-07, P-21). |
 | A-10 | Deleting a comment follows the owner-only rule, plus space Administrators. |
 | A-11 | Sprint start default is one week (JIP), and the name pattern is "<Space> Sprint N". |
 | A-12 | Parallel sprints are a site setting per SC-09, and on in seed data since the team uses them. |
