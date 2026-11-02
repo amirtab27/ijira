@@ -4,6 +4,7 @@ import { AuditService } from '../audit/audit.service';
 import type { AuthUser } from '../auth/auth.types';
 import { ApiError, FieldError } from '../common/api-error';
 import { DATABASE, Database } from '../db/database.module';
+import { NotificationsService } from '../notifications/notifications.service';
 import { SpaceAccess, SpaceContext } from '../spaces/space-access.service';
 import { moveItems } from './status-moves';
 import {
@@ -58,6 +59,7 @@ export class TransitionsService {
     @Inject(DATABASE) private readonly db: Database,
     private readonly audit: AuditService,
     private readonly access: SpaceAccess,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async available(key: string, user: AuthUser): Promise<AvailableTransitionDto[]> {
@@ -111,7 +113,12 @@ export class TransitionsService {
       await this.runAssigneePostFunctions(trx, item, option.postFunctions, user.id);
 
       const comment = dto.comment?.trim();
-      if (comment) await trx.insertInto('comments').values({ work_item_id: item.id, user_id: user.id, body: comment }).execute();
+      if (comment) {
+        await trx.insertInto('comments').values({ work_item_id: item.id, user_id: user.id, body: comment }).execute();
+        // P-36: whoever comments watches, whether the comment came with a move or on its own.
+        await trx.insertInto('watchers').values({ work_item_id: item.id, user_id: user.id }).onConflict((oc) => oc.doNothing()).execute();
+      }
+      await this.notifications.itemEvent(trx, { workItemId: item.id, actorId: user.id, watching: { event: 'status_changed' }, detail: { status: option.toStatusName } });
 
       await this.audit.record(
         { actorId: user.id, action: 'work_item.transition', entity: 'work_item', entityId: item.id, detail: { from: item.status_id, to: option.toStatusId } },

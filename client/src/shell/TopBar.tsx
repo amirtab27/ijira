@@ -1,6 +1,7 @@
-import { Link } from 'react-router-dom';
+import { Settings } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useProductName, useSignOut, type Me } from '../app/session';
-import { Avatar, DropdownMenu, Skeleton, useToast } from '../components';
+import { Avatar, Button, DropdownMenu, Skeleton, useToast } from '../components';
 import { t } from '../i18n';
 import styles from './Shell.module.css';
 
@@ -14,6 +15,7 @@ export function TopBar({ me }: { me: Me | undefined }) {
   const productName = useProductName();
   const signOut = useSignOut();
   const toast = useToast();
+  const navigate = useNavigate();
   return (
     <header className={styles.topBar}>
       <Link to="/for-you" className={styles.home} aria-label={t('shell.home', { productName })}>
@@ -21,6 +23,18 @@ export function TopBar({ me }: { me: Me | undefined }) {
         <span className={styles.productName}>{productName}</span>
       </Link>
       <div className={styles.spacer} />
+      {me?.siteRole === 'admin' && (
+        <DropdownMenu
+          align="end"
+          items={[
+            { id: 'users', label: t('settingsMenu.users'), onSelect: () => navigate('/settings/users') },
+            { id: 'spaces', label: t('settingsMenu.spaces'), onSelect: () => navigate('/settings/spaces') },
+            { id: 'statuses', label: t('settingsMenu.statuses'), onSelect: () => navigate('/settings/statuses') },
+            { id: 'workflows', label: t('settingsMenu.workflows'), onSelect: () => navigate('/settings/workflows') },
+          ]}
+          trigger={<Button variant="icon" label={t('settingsMenu.label')} icon={<Settings size={20} aria-hidden="true" />} />}
+        />
+      )}
       {me ? (
         <DropdownMenu
           align="end"
@@ -34,6 +48,8 @@ export function TopBar({ me }: { me: Me | undefined }) {
             </div>
           }
           items={[
+            { id: 'profile', label: t('shell.profile'), onSelect: () => navigate('/profile') },
+            { id: 'divider', type: 'divider' },
             {
               id: 'signOut',
               label: t('shell.signOut'),

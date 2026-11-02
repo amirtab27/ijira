@@ -21,6 +21,275 @@ paths:
       tags:
         - health
       security: []
+  /api/v1/notifications:
+    get:
+      operationId: listNotifications
+      parameters:
+        - name: cursor
+          required: false
+          in: query
+          description: Opaque; pass back nextCursor from the previous page.
+          schema:
+            type: string
+        - name: limit
+          required: false
+          in: query
+          schema:
+            minimum: 1
+            maximum: 200
+            default: 50
+            type: number
+        - name: tab
+          required: true
+          in: query
+          schema:
+            $ref: '#/components/schemas/NotificationTab'
+        - name: unreadOnly
+          required: false
+          in: query
+          schema:
+            default: false
+            type: boolean
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationListDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: One tab of the caller's notifications, newest first (NT-01)
+      tags:
+        - notifications
+  /api/v1/notifications/unread-counts:
+    get:
+      operationId: getUnreadNotificationCounts
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnreadCountsDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Unread per tab and in total, for the bell. Poll at most every 30 s
+      tags:
+        - notifications
+  /api/v1/notifications/read-all:
+    post:
+      operationId: markAllNotificationsRead
+      parameters: []
+      responses:
+        '204':
+          description: ''
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Mark both tabs read
+      tags:
+        - notifications
+  /api/v1/notifications/{id}/read:
+    post:
+      operationId: markNotificationRead
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      responses:
+        '204':
+          description: ''
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Mark one read. Safe to repeat
+      tags:
+        - notifications
+  /api/v1/me/stars:
+    get:
+      operationId: listStars
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StarListDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Starred spaces and boards (For you, Starred)
+      tags:
+        - me
+  /api/v1/me/stars/{kind}/{id}:
+    put:
+      description: >-
+        kind is space, board or filter. 404 for a target the caller cannot see. 400 STAR_KIND_UNAVAILABLE for filter
+        until Phase 2.
+      operationId: addStar
+      parameters:
+        - name: kind
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      responses:
+        '204':
+          description: ''
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Star a space or board. Safe to repeat
+      tags:
+        - me
+    delete:
+      description: kind is space, board or filter.
+      operationId: removeStar
+      parameters:
+        - name: kind
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      responses:
+        '204':
+          description: ''
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Remove a star. Safe to repeat
+      tags:
+        - me
+  /api/v1/me/recent-items:
+    get:
+      description: Opening an item with GET /work-items/{key} records it.
+      operationId: listRecentItems
+      parameters:
+        - name: limit
+          required: false
+          in: query
+          schema:
+            minimum: 1
+            maximum: 50
+            default: 50
+            type: number
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecentItemListDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Work items the caller opened, most recent first (For you, Recent; global search)
+      tags:
+        - me
+  /api/v1/me/recent-spaces:
+    get:
+      description: Opening a space with GET /spaces/{key} records it.
+      operationId: listRecentSpaces
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecentSpaceListDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Spaces the caller opened, most recent first
+      tags:
+        - me
   /api/v1/auth/sign-in:
     post:
       description: >-
@@ -75,6 +344,121 @@ paths:
       tags:
         - auth
       security: []
+  /api/v1/me/avatar:
+    post:
+      description: >-
+        multipart/form-data with the part named file: JPEG, PNG or WebP up to 2 MB. The type is read from the file
+        itself. 400 for another type, 413 PAYLOAD_TOO_LARGE over 2 MB. Returns the user with the new avatarUrl.
+      operationId: uploadMyAvatar
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AvatarUploadDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Upload your own photo (US-03, P-32)
+      tags:
+        - me
+    delete:
+      operationId: removeMyAvatar
+      parameters: []
+      responses:
+        '204':
+          description: ''
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Go back to initials. Safe to repeat
+      tags:
+        - me
+  /api/v1/avatars/{id}:
+    get:
+      operationId: getUserAvatar
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      responses:
+        '200':
+          description: The image bytes.
+        '401':
+          description: Not signed in
+          content:
+            image/jpeg:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+            image/png:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+            image/webp:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            image/jpeg:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+            image/png:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+            image/webp:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            image/jpeg:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+            image/png:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+            image/webp:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: >-
+        The uploaded photo of any user; 404 when they use initials. Every avatarUrl that points here works as an image
+        source
+      tags:
+        - me
   /api/v1/me:
     get:
       operationId: getMe
@@ -3718,6 +4102,1306 @@ paths:
       summary: 'Role names for transition conditions: defaults plus any a space uses. Site admins only'
       tags:
         - space-settings
+  /api/v1/spaces/{spaceKey}/work-items:
+    post:
+      description: >-
+        Needs Create work items. The key is the space key and the next number. Status starts at the type's workflow
+        initial status; reporter, priority and assignee default as the space and its components say. The creator becomes
+        a watcher (P-36). 400 INVALID_HIERARCHY (WI-01), REQUIRED_FIELD_MISSING (the type's screen marks the field
+        required), USER_NOT_ASSIGNABLE, INVALID_DURATION. 409 SPACE_ARCHIVED.
+      operationId: createWorkItem
+      parameters:
+        - name: spaceKey
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateWorkItemDto'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkItemDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Create a work item (WI-04, WI-02, WI-01)
+      tags:
+        - work-items
+  /api/v1/work-items/{key}:
+    get:
+      description: >-
+        An old key (after a move) answers with the item under its current key and movedFrom set, so the client can
+        redirect and show the banner (WI-02). Archived items are returned with archived true. A deleted item, or one in
+        a space the caller cannot see, is 404.
+      operationId: getWorkItem
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkItemDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: The work item view (U-WIV)
+      tags:
+        - work-items
+    patch:
+      description: >-
+        Send only what changes; null clears a field that may be empty. Needs Edit work items, and Assign work items for
+        assigneeId. Status changes go through transitions, the type through convert or move, and resolution only follows
+        status (P-07). Each changed field is written to history. 409 ITEM_ARCHIVED, SPACE_ARCHIVED. 400 as for create.
+      operationId: updateWorkItem
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateWorkItemDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkItemDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Edit fields in place (U-FLD)
+      tags:
+        - work-items
+    delete:
+      description: >-
+        Soft delete. Its sub-tasks are deleted too; an epic's children stay and lose their parent. The key is never
+        reused (WI-02). Ask delete-impact first for the confirmation text.
+      operationId: deleteWorkItem
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '204':
+          description: ''
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Delete a work item (needs Delete work items)
+      tags:
+        - work-items
+  /api/v1/work-items/{key}/delete-impact:
+    get:
+      operationId: getWorkItemDeleteImpact
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeleteImpactDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: 'What deleting would take with it: "Its {n} sub-tasks are deleted too."'
+      tags:
+        - work-items
+  /api/v1/work-items/{key}/children:
+    get:
+      operationId: listWorkItemChildren
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: cursor
+          required: false
+          in: query
+          description: Opaque; pass back nextCursor from the previous page.
+          schema:
+            type: string
+        - name: limit
+          required: false
+          in: query
+          schema:
+            minimum: 1
+            maximum: 200
+            default: 50
+            type: number
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChildListDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Subtasks or child work items, in rank order, with the "{n} of {m} done" progress (P-07)
+      tags:
+        - work-items
+  /api/v1/work-items/{key}/history:
+    get:
+      description: Creation is the first entry, so history is never empty.
+      operationId: listWorkItemHistory
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: cursor
+          required: false
+          in: query
+          description: Opaque; pass back nextCursor from the previous page.
+          schema:
+            type: string
+        - name: limit
+          required: false
+          in: query
+          schema:
+            minimum: 1
+            maximum: 200
+            default: 50
+            type: number
+        - name: order
+          required: false
+          in: query
+          description: Newest first by default.
+          schema:
+            default: desc
+            type: string
+            enum:
+              - asc
+              - desc
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HistoryListDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Who changed what and when, with old and new values (WI-10)
+      tags:
+        - work-items
+  /api/v1/work-items/{key}/clone:
+    post:
+      description: >-
+        Needs Create work items. Copies the fields, restarts at the initial status and makes a "clones" link to the
+        original. Optionally copies sub-tasks and other links.
+      operationId: cloneWorkItem
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CloneWorkItemDto'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkItemDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Clone (item menu)
+      tags:
+        - work-items
+  /api/v1/work-items/{key}/move:
+    post:
+      description: >-
+        Needs Delete work items in the source and Create work items in the target. A new space gives a new key; the old
+        key keeps working (WI-02). Sub-tasks move along. Components, versions and, for an epic, the children's parent
+        link are dropped; priority maps by name. 409 STATUS_REQUIRED, MOVE_PARENT_INSTEAD (a sub-task), ITEM_ARCHIVED.
+        400 INVALID_HIERARCHY.
+      operationId: moveWorkItem
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MoveWorkItemDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkItemDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Move to another space or work type (item menu)
+      tags:
+        - work-items
+  /api/v1/work-items/{key}/convert:
+    post:
+      description: Needs Edit work items. Epics cannot be converted (400 INVALID_HIERARCHY). 409 HAS_SUBTASKS, STATUS_REQUIRED.
+      operationId: convertWorkItem
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConvertWorkItemDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkItemDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Convert to sub-task or to a standard item (item menu)
+      tags:
+        - work-items
+  /api/v1/work-items/{key}/archive:
+    post:
+      description: Archived items leave boards, lists and search; the URL still opens.
+      operationId: archiveWorkItem
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkItemDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Archive (needs Delete work items, P-43)
+      tags:
+        - work-items
+  /api/v1/work-items/{key}/restore:
+    post:
+      description: 409 ITEM_NOT_ARCHIVED.
+      operationId: restoreWorkItem
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkItemDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Restore an archived item from its banner (needs Delete work items, P-43)
+      tags:
+        - work-items
+  /api/v1/work-items/{key}/comments:
+    get:
+      operationId: listComments
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: cursor
+          required: false
+          in: query
+          description: Opaque; pass back nextCursor from the previous page.
+          schema:
+            type: string
+        - name: limit
+          required: false
+          in: query
+          schema:
+            minimum: 1
+            maximum: 200
+            default: 50
+            type: number
+        - name: order
+          required: false
+          in: query
+          schema:
+            default: desc
+            type: string
+            enum:
+              - asc
+              - desc
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommentListDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Comments, newest first by default (WI-07)
+      tags:
+        - comments
+    post:
+      description: >-
+        Needs Add comments. The commenter becomes a watcher (P-36). Each mentioned person gets a Direct notification,
+        and watchers a Watching one (P-05). 409 ITEM_ARCHIVED, SPACE_ARCHIVED.
+      operationId: createComment
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCommentDto'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommentDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Add a comment
+      tags:
+        - comments
+  /api/v1/comments/{id}:
+    patch:
+      operationId: updateComment
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCommentDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommentDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Edit your own comment; it then shows "edited"
+      tags:
+        - comments
+    delete:
+      operationId: deleteComment
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      responses:
+        '204':
+          description: ''
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Delete your own comment, or any comment as an Administrator of the space (A-10)
+      tags:
+        - comments
+  /api/v1/work-items/{key}/attachments:
+    get:
+      operationId: listAttachments
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttachmentListDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Attachments of a work item, oldest first (WI-08)
+      tags:
+        - attachments
+    post:
+      description: >-
+        multipart/form-data with the part named file. Needs Edit work items. 413 PAYLOAD_TOO_LARGE over 10 MB: show
+        "{file} is over 10 MB. Choose a smaller file." 400 for an empty file. Send one request per file.
+      operationId: uploadAttachment
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UploadDto'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttachmentDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Attach one file, up to 10 MB (WI-08)
+      tags:
+        - attachments
+  /api/v1/attachments/{id}/content:
+    get:
+      description: >-
+        A download by default. PNG, JPEG, GIF and WebP open in the page with ?inline=true; every other type is always a
+        download.
+      operationId: downloadAttachment
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      responses:
+        '200':
+          description: The file bytes.
+        '401':
+          description: Not signed in
+          content:
+            application/octet-stream:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+            image/png:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+            image/jpeg:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/octet-stream:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+            image/png:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+            image/jpeg:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/octet-stream:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+            image/png:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+            image/jpeg:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: The file
+      tags:
+        - attachments
+  /api/v1/attachments/{id}:
+    delete:
+      operationId: deleteAttachment
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      responses:
+        '204':
+          description: ''
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: 'Remove an attachment: the uploader with Edit work items, or an Administrator of the space'
+      tags:
+        - attachments
+  /api/v1/work-items/{key}/links:
+    get:
+      operationId: listLinks
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItemLinkListDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Linked work items, grouped by wording (WI-09)
+      tags:
+        - links
+    post:
+      description: >-
+        Needs Edit work items on this item. The other item shows the inverse wording. 409 LINK_EXISTS. Returns the
+        updated list.
+      operationId: createLink
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateLinkDto'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItemLinkListDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Link to another work item
+      tags:
+        - links
+  /api/v1/work-items/{key}/links/{linkId}:
+    delete:
+      operationId: deleteLink
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: linkId
+          required: true
+          in: path
+          schema:
+            type: number
+      responses:
+        '204':
+          description: ''
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Remove a link from both items
+      tags:
+        - links
+  /api/v1/work-items/{key}/watchers:
+    get:
+      operationId: listWatchers
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WatcherListDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Who watches this item (U-WAT)
+      tags:
+        - watchers
+    post:
+      operationId: addWatcher
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddWatcherDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WatcherListDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Watch (no body), or add someone else with Edit work items. Safe to repeat
+      tags:
+        - watchers
+  /api/v1/work-items/{key}/watchers/{userId}:
+    delete:
+      operationId: removeWatcher
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: userId
+          required: true
+          in: path
+          schema:
+            type: number
+      responses:
+        '204':
+          description: ''
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Stop watching (your own id), or remove someone with Edit work items. Safe to repeat
+      tags:
+        - watchers
 info:
   title: iJIRA API
   description: >-
@@ -3740,7 +5424,7 @@ info:
 
     - Durations: whole minutes. Where a person types the value, the request may carry the text form, such as 2w 4d 6h
     45m.
-  version: 0.2.0
+  version: 0.5.0
   contact: {}
 tags: []
 servers: []
@@ -3792,6 +5476,386 @@ components:
             - ok
       required:
         - status
+    NotificationTab:
+      type: string
+      enum:
+        - direct
+        - watching
+    NotificationEvent:
+      type: string
+      enum:
+        - mentioned
+        - assigned
+        - commented
+        - status_changed
+        - assignee_changed
+        - unassigned
+        - updated
+      description: >-
+        mentioned and assigned are Direct; commented, status_changed, assignee_changed, unassigned and updated are
+        Watching (notification-panel.md section 4).
+    UserSummaryDto:
+      type: object
+      properties:
+        id:
+          type: number
+        username:
+          type:
+            - string
+            - 'null'
+          description: Null for a deleted user.
+        displayName:
+          type: string
+          example: Asha Rao
+        avatarUrl:
+          type:
+            - string
+            - 'null'
+        initials:
+          type: string
+          example: AR
+        active:
+          type: boolean
+          description: 'False when deactivated or deleted: show the greyed avatar.'
+      required:
+        - id
+        - username
+        - displayName
+        - avatarUrl
+        - initials
+        - active
+    NotificationItemTypeDto:
+      type: object
+      properties:
+        name:
+          type: string
+        icon:
+          type: string
+        color:
+          type: string
+      required:
+        - name
+        - icon
+        - color
+    NotificationItemDto:
+      type: object
+      properties:
+        key:
+          type: string
+          example: PTB-61
+        summary:
+          type: string
+        workType:
+          $ref: '#/components/schemas/NotificationItemTypeDto'
+      required:
+        - key
+        - summary
+        - workType
+    NotificationDto:
+      type: object
+      properties:
+        id:
+          type: number
+        tab:
+          allOf:
+            - $ref: '#/components/schemas/NotificationTab'
+        event:
+          description: >-
+            mentioned and assigned are Direct; commented, status_changed, assignee_changed, unassigned and updated are
+            Watching (notification-panel.md section 4).
+          allOf:
+            - $ref: '#/components/schemas/NotificationEvent'
+        actor:
+          type:
+            - object
+            - 'null'
+          allOf:
+            - $ref: '#/components/schemas/UserSummaryDto'
+        workItem:
+          type:
+            - object
+            - 'null'
+          allOf:
+            - $ref: '#/components/schemas/NotificationItemDto'
+        excerpt:
+          type:
+            - string
+            - 'null'
+          description: Plain text of the comment for mentioned and commented; mentions appear as "@name".
+        commentId:
+          type:
+            - number
+            - 'null'
+          description: For the permalink anchor.
+        status:
+          type:
+            - string
+            - 'null'
+          description: 'status_changed: the new status name.'
+        assignee:
+          description: 'assignee_changed: the new assignee.'
+          type:
+            - object
+            - 'null'
+          allOf:
+            - $ref: '#/components/schemas/UserSummaryDto'
+        fields:
+          description: 'updated: the fields changed, as in work item history.'
+          type: array
+          items:
+            type: string
+        read:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - tab
+        - event
+        - actor
+        - workItem
+        - excerpt
+        - commentId
+        - status
+        - assignee
+        - fields
+        - read
+        - createdAt
+    NotificationListDto:
+      type: object
+      properties:
+        nextCursor:
+          type:
+            - string
+            - 'null'
+          description: Null on the last page.
+        items:
+          description: Newest first.
+          type: array
+          items:
+            $ref: '#/components/schemas/NotificationDto'
+      required:
+        - nextCursor
+        - items
+    UnreadCountsDto:
+      type: object
+      properties:
+        direct:
+          type: number
+        watching:
+          type: number
+        total:
+          type: number
+          description: The bell's badge.
+      required:
+        - direct
+        - watching
+        - total
+    StarKind:
+      type: string
+      enum:
+        - space
+        - board
+    BoardType:
+      type: string
+      enum:
+        - scrum
+        - kanban
+      description: Boards only.
+    StarDto:
+      type: object
+      properties:
+        kind:
+          allOf:
+            - $ref: '#/components/schemas/StarKind'
+        id:
+          type: number
+          description: The space or board id.
+        name:
+          type: string
+          description: Space or board name.
+        spaceKey:
+          type: string
+          example: PTB
+        spaceName:
+          type: string
+        spaceIcon:
+          type: string
+          description: The space icon (Lucide).
+        boardType:
+          anyOf:
+            - description: Boards only.
+              allOf:
+                - $ref: '#/components/schemas/BoardType'
+            - type: 'null'
+      required:
+        - kind
+        - id
+        - name
+        - spaceKey
+        - spaceName
+        - spaceIcon
+        - boardType
+    StarListDto:
+      type: object
+      properties:
+        items:
+          description: Spaces and boards the caller can still see (P-14), most recently starred last.
+          type: array
+          items:
+            $ref: '#/components/schemas/StarDto'
+      required:
+        - items
+    ItemWorkTypeDto:
+      type: object
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+        icon:
+          type: string
+          description: A Lucide icon name.
+        color:
+          type: string
+          description: A key of color.workType.
+        level:
+          type: number
+          enum:
+            - 1
+            - 0
+            - -1
+          description: 1 epic, 0 standard, -1 sub-task (WI-01).
+      required:
+        - id
+        - name
+        - icon
+        - color
+        - level
+    StatusCategory:
+      type: string
+      enum:
+        - todo
+        - in_progress
+        - done
+    ItemStatusDto:
+      type: object
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+        category:
+          allOf:
+            - $ref: '#/components/schemas/StatusCategory'
+        isFinal:
+          type: boolean
+      required:
+        - id
+        - name
+        - category
+        - isFinal
+    ItemPriorityDto:
+      type: object
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+        icon:
+          type: string
+      required:
+        - id
+        - name
+        - icon
+    RecentItemDto:
+      type: object
+      properties:
+        key:
+          type: string
+          example: PTB-61
+        summary:
+          type: string
+        spaceKey:
+          type: string
+        spaceName:
+          type: string
+        workType:
+          $ref: '#/components/schemas/ItemWorkTypeDto'
+        status:
+          $ref: '#/components/schemas/ItemStatusDto'
+        priority:
+          type:
+            - object
+            - 'null'
+          allOf:
+            - $ref: '#/components/schemas/ItemPriorityDto'
+        assignee:
+          type:
+            - object
+            - 'null'
+          allOf:
+            - $ref: '#/components/schemas/UserSummaryDto'
+        dueDate:
+          type:
+            - string
+            - 'null'
+          example: '2026-11-30'
+        viewedAt:
+          type: string
+          format: date-time
+      required:
+        - key
+        - summary
+        - spaceKey
+        - spaceName
+        - workType
+        - status
+        - priority
+        - assignee
+        - dueDate
+        - viewedAt
+    RecentItemListDto:
+      type: object
+      properties:
+        items:
+          description: Most recently viewed first, up to 50. Archived and deleted items are left out.
+          type: array
+          items:
+            $ref: '#/components/schemas/RecentItemDto'
+      required:
+        - items
+    RecentSpaceDto:
+      type: object
+      properties:
+        id:
+          type: number
+        key:
+          type: string
+        name:
+          type: string
+        icon:
+          type: string
+        viewedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - key
+        - name
+        - icon
+        - viewedAt
+    RecentSpaceListDto:
+      type: object
+      properties:
+        items:
+          description: Most recently opened first, up to 20.
+          type: array
+          items:
+            $ref: '#/components/schemas/RecentSpaceDto'
+      required:
+        - items
     SignInDto:
       type: object
       properties:
@@ -3900,6 +5964,15 @@ components:
         - lastSignInAt
         - createdAt
         - updatedAt
+    AvatarUploadDto:
+      type: object
+      properties:
+        file:
+          type: string
+          format: binary
+          description: JPEG, PNG or WebP, up to 2 MB.
+      required:
+        - file
     UpdateProfileDto:
       type: object
       properties:
@@ -3968,36 +6041,6 @@ components:
           description: A JSON object, up to 16 KB.
       required:
         - value
-    UserSummaryDto:
-      type: object
-      properties:
-        id:
-          type: number
-        username:
-          type:
-            - string
-            - 'null'
-          description: Null for a deleted user.
-        displayName:
-          type: string
-          example: Asha Rao
-        avatarUrl:
-          type:
-            - string
-            - 'null'
-        initials:
-          type: string
-          example: AR
-        active:
-          type: boolean
-          description: 'False when deactivated or deleted: show the greyed avatar.'
-      required:
-        - id
-        - username
-        - displayName
-        - avatarUrl
-        - initials
-        - active
     UserSummaryListDto:
       type: object
       properties:
@@ -4167,12 +6210,6 @@ components:
           example: iJIRA
       required:
         - productName
-    StatusCategory:
-      type: string
-      enum:
-        - todo
-        - in_progress
-        - done
     StatusUsageDto:
       type: object
       properties:
@@ -4948,11 +6985,6 @@ components:
         - edit_all_worklogs
         - manage_sprints
         - administer_space
-    BoardType:
-      type: string
-      enum:
-        - scrum
-        - kanban
     BoardRefDto:
       type: object
       properties:
@@ -5864,6 +7896,890 @@ components:
             type: string
       required:
         - items
+    CreateWorkItemDto:
+      type: object
+      properties:
+        description:
+          type:
+            - string
+            - 'null'
+          description: Rich text as HTML.
+          maxLength: 100000
+        assigneeId:
+          type:
+            - number
+            - 'null'
+          description: An active user. Needs Assign work items.
+        reporterId:
+          type:
+            - number
+            - 'null'
+          description: An active user. Defaults to the creator on create.
+        priorityId:
+          type:
+            - number
+            - 'null'
+          description: One of the space's priorities. Defaults to the space's default on create.
+        labels:
+          description: Free text without spaces, up to 50 labels of 255 characters. Duplicates collapse.
+          type: array
+          items:
+            type: string
+        componentIds:
+          type: array
+          items:
+            type: number
+        fixVersionIds:
+          type: array
+          items:
+            type: number
+        affectsVersionIds:
+          type: array
+          items:
+            type: number
+        parentKey:
+          type:
+            - string
+            - 'null'
+          example: PTB-3
+          description: Epic for a standard item; a standard item for a sub-task, which cannot be cleared (WI-01).
+        dueDate:
+          type:
+            - string
+            - 'null'
+          example: '2026-11-30'
+        startDate:
+          type:
+            - string
+            - 'null'
+          example: '2026-11-02'
+        storyPoints:
+          type:
+            - number
+            - 'null'
+          minimum: 0
+          maximum: 9999
+        originalEstimate:
+          type:
+            - string
+            - 'null'
+          example: 2w 4d 6h 45m
+          description: Duration text; a bare number means hours (P-28). 400 INVALID_DURATION when unreadable.
+        workTypeId:
+          type: number
+          description: A work type of this space.
+        summary:
+          type: string
+          minLength: 1
+          maxLength: 255
+      required:
+        - workTypeId
+        - summary
+    ItemResolutionDto:
+      type: object
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+      required:
+        - id
+        - name
+    ItemParentDto:
+      type: object
+      properties:
+        key:
+          type: string
+          example: PTB-3
+        summary:
+          type: string
+        workType:
+          $ref: '#/components/schemas/ItemWorkTypeDto'
+        status:
+          $ref: '#/components/schemas/ItemStatusDto'
+      required:
+        - key
+        - summary
+        - workType
+        - status
+    ItemNamedRefDto:
+      type: object
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+      required:
+        - id
+        - name
+    ItemProgressDto:
+      type: object
+      properties:
+        total:
+          type: number
+          description: Children not archived.
+        done:
+          type: number
+          description: 'Children in a Done-category status (P-07): "{done} of {total} done".'
+      required:
+        - total
+        - done
+    ItemPermissionsDto:
+      type: object
+      properties:
+        edit:
+          type: boolean
+          description: 'Edit work items: fields, flag, links and attachments.'
+        assign:
+          type: boolean
+          description: Change the assignee.
+        transition:
+          type: boolean
+          description: Move the item along its workflow.
+        delete:
+          type: boolean
+          description: Delete, archive and restore (P-43).
+        create:
+          type: boolean
+          description: 'Create work items here: Add child, Clone.'
+        comment:
+          type: boolean
+          description: Add comments and edit or delete one's own.
+        administer:
+          type: boolean
+          description: 'Administer space: the Configure link, and deleting anyone''s comment (A-10).'
+      required:
+        - edit
+        - assign
+        - transition
+        - delete
+        - create
+        - comment
+        - administer
+    WorkItemDto:
+      type: object
+      properties:
+        id:
+          type: number
+        key:
+          type: string
+          example: PTB-12
+          description: The current key, which differs from the requested one after a move.
+        movedFrom:
+          type:
+            - string
+            - 'null'
+          example: PTB-4
+          description: 'Set when the request used an old key: show "{movedFrom} moved to {key}." (WI-02). Only on GET.'
+        spaceKey:
+          type: string
+          example: PTB
+        spaceName:
+          type: string
+        summary:
+          type: string
+          maxLength: 255
+        description:
+          type:
+            - string
+            - 'null'
+          description: Rich text as HTML.
+        workType:
+          $ref: '#/components/schemas/ItemWorkTypeDto'
+        status:
+          $ref: '#/components/schemas/ItemStatusDto'
+        resolution:
+          description: Set only on entering a final status (P-07, P-21). Read-only.
+          type:
+            - object
+            - 'null'
+          allOf:
+            - $ref: '#/components/schemas/ItemResolutionDto'
+        priority:
+          type:
+            - object
+            - 'null'
+          allOf:
+            - $ref: '#/components/schemas/ItemPriorityDto'
+        assignee:
+          type:
+            - object
+            - 'null'
+          allOf:
+            - $ref: '#/components/schemas/UserSummaryDto'
+        reporter:
+          type:
+            - object
+            - 'null'
+          allOf:
+            - $ref: '#/components/schemas/UserSummaryDto'
+        parent:
+          type:
+            - object
+            - 'null'
+          allOf:
+            - $ref: '#/components/schemas/ItemParentDto'
+        labels:
+          type: array
+          items:
+            type: string
+        components:
+          type: array
+          items:
+            $ref: '#/components/schemas/ItemNamedRefDto'
+        fixVersions:
+          type: array
+          items:
+            $ref: '#/components/schemas/ItemNamedRefDto'
+        affectsVersions:
+          type: array
+          items:
+            $ref: '#/components/schemas/ItemNamedRefDto'
+        dueDate:
+          type:
+            - string
+            - 'null'
+          example: '2026-11-30'
+        startDate:
+          type:
+            - string
+            - 'null'
+          example: '2026-11-02'
+        storyPoints:
+          type:
+            - number
+            - 'null'
+        originalEstimateMinutes:
+          type:
+            - number
+            - 'null'
+          description: Minutes. 2w 4d 6h 45m is 7125 under the default time settings.
+        remainingEstimateMinutes:
+          type:
+            - number
+            - 'null'
+          description: Minutes. Maintained by time tracking (Phase 2); null until then.
+        timeSpentMinutes:
+          type: number
+          description: Minutes.
+        flagged:
+          type: boolean
+        rank:
+          type: string
+          description: Position among its siblings; sorts in byte order.
+        childProgress:
+          description: Zeroes for a sub-task.
+          allOf:
+            - $ref: '#/components/schemas/ItemProgressDto'
+        watcherCount:
+          type: number
+        watching:
+          type: boolean
+          description: Whether the caller watches this item (P-36).
+        archived:
+          type: boolean
+          description: Archived items open with a banner and nothing else is editable (P-43).
+        archivedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        archivedBy:
+          type:
+            - object
+            - 'null'
+          allOf:
+            - $ref: '#/components/schemas/UserSummaryDto'
+        permissions:
+          $ref: '#/components/schemas/ItemPermissionsDto'
+        createdAt:
+          type: string
+          format: date-time
+        createdBy:
+          type:
+            - object
+            - 'null'
+          allOf:
+            - $ref: '#/components/schemas/UserSummaryDto'
+        updatedAt:
+          type: string
+          format: date-time
+        resolvedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+      required:
+        - id
+        - key
+        - movedFrom
+        - spaceKey
+        - spaceName
+        - summary
+        - description
+        - workType
+        - status
+        - resolution
+        - priority
+        - assignee
+        - reporter
+        - parent
+        - labels
+        - components
+        - fixVersions
+        - affectsVersions
+        - dueDate
+        - startDate
+        - storyPoints
+        - originalEstimateMinutes
+        - remainingEstimateMinutes
+        - timeSpentMinutes
+        - flagged
+        - rank
+        - childProgress
+        - watcherCount
+        - watching
+        - archived
+        - archivedAt
+        - archivedBy
+        - permissions
+        - createdAt
+        - createdBy
+        - updatedAt
+        - resolvedAt
+    UpdateWorkItemDto:
+      type: object
+      properties:
+        description:
+          type:
+            - string
+            - 'null'
+          description: Rich text as HTML.
+          maxLength: 100000
+        assigneeId:
+          type:
+            - number
+            - 'null'
+          description: An active user. Needs Assign work items.
+        reporterId:
+          type:
+            - number
+            - 'null'
+          description: An active user. Defaults to the creator on create.
+        priorityId:
+          type:
+            - number
+            - 'null'
+          description: One of the space's priorities. Defaults to the space's default on create.
+        labels:
+          description: Free text without spaces, up to 50 labels of 255 characters. Duplicates collapse.
+          type: array
+          items:
+            type: string
+        componentIds:
+          type: array
+          items:
+            type: number
+        fixVersionIds:
+          type: array
+          items:
+            type: number
+        affectsVersionIds:
+          type: array
+          items:
+            type: number
+        parentKey:
+          type:
+            - string
+            - 'null'
+          example: PTB-3
+          description: Epic for a standard item; a standard item for a sub-task, which cannot be cleared (WI-01).
+        dueDate:
+          type:
+            - string
+            - 'null'
+          example: '2026-11-30'
+        startDate:
+          type:
+            - string
+            - 'null'
+          example: '2026-11-02'
+        storyPoints:
+          type:
+            - number
+            - 'null'
+          minimum: 0
+          maximum: 9999
+        originalEstimate:
+          type:
+            - string
+            - 'null'
+          example: 2w 4d 6h 45m
+          description: Duration text; a bare number means hours (P-28). 400 INVALID_DURATION when unreadable.
+        summary:
+          type: string
+          minLength: 1
+          maxLength: 255
+        flagged:
+          type: boolean
+          description: Add or remove the flag. Logged in history.
+    DeleteImpactDto:
+      type: object
+      properties:
+        subtasks:
+          type: number
+          description: 'Sub-tasks that are deleted with the item: "Its {n} sub-tasks are deleted too."'
+        children:
+          type: number
+          description: Children of an epic, which lose their parent.
+      required:
+        - subtasks
+        - children
+    ChildItemDto:
+      type: object
+      properties:
+        id:
+          type: number
+        key:
+          type: string
+        summary:
+          type: string
+        workType:
+          $ref: '#/components/schemas/ItemWorkTypeDto'
+        status:
+          $ref: '#/components/schemas/ItemStatusDto'
+        priority:
+          type:
+            - object
+            - 'null'
+          allOf:
+            - $ref: '#/components/schemas/ItemPriorityDto'
+        assignee:
+          type:
+            - object
+            - 'null'
+          allOf:
+            - $ref: '#/components/schemas/UserSummaryDto'
+        rank:
+          type: string
+        archived:
+          type: boolean
+      required:
+        - id
+        - key
+        - summary
+        - workType
+        - status
+        - priority
+        - assignee
+        - rank
+        - archived
+    ChildListDto:
+      type: object
+      properties:
+        nextCursor:
+          type:
+            - string
+            - 'null'
+          description: Null on the last page.
+        items:
+          description: In rank order.
+          type: array
+          items:
+            $ref: '#/components/schemas/ChildItemDto'
+        progress:
+          description: Across all non-archived children, not just this page.
+          allOf:
+            - $ref: '#/components/schemas/ItemProgressDto'
+      required:
+        - nextCursor
+        - items
+        - progress
+    HistoryValueKind:
+      type: string
+      enum:
+        - text
+        - status
+        - resolution
+        - user
+        - duration
+        - date
+        - rich_text
+        - boolean
+        - created
+      description: >-
+        How to show the values: status as a lozenge, user as a name, duration as minutes to format, rich_text with no
+        values ("changed Description"), created with the key in newValue.
+    HistoryEntryDto:
+      type: object
+      properties:
+        id:
+          type: number
+        field:
+          type: string
+          example: priority
+          description: >-
+            summary, description, status, resolution, assignee, reporter, priority, parent, labels, components,
+            fix_versions, affects_versions, due_date, start_date, story_points, original_estimate, flagged, work_type,
+            key, archived, created.
+        kind:
+          description: >-
+            How to show the values: status as a lozenge, user as a name, duration as minutes to format, rich_text with
+            no values ("changed Description"), created with the key in newValue.
+          allOf:
+            - $ref: '#/components/schemas/HistoryValueKind'
+        oldValue:
+          type:
+            - string
+            - 'null'
+          description: Null shows as an en dash. For users, the display name ("Former user" after deletion, P-38).
+        newValue:
+          type:
+            - string
+            - 'null'
+        oldCategory:
+          anyOf:
+            - description: For kind status, when the status still exists.
+              allOf:
+                - $ref: '#/components/schemas/StatusCategory'
+            - type: 'null'
+        newCategory:
+          anyOf:
+            - allOf:
+                - $ref: '#/components/schemas/StatusCategory'
+            - type: 'null'
+        actor:
+          description: Null when the system made the change.
+          type:
+            - object
+            - 'null'
+          allOf:
+            - $ref: '#/components/schemas/UserSummaryDto'
+        changedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - field
+        - kind
+        - oldValue
+        - newValue
+        - oldCategory
+        - newCategory
+        - actor
+        - changedAt
+    HistoryListDto:
+      type: object
+      properties:
+        nextCursor:
+          type:
+            - string
+            - 'null'
+          description: Null on the last page.
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/HistoryEntryDto'
+      required:
+        - nextCursor
+        - items
+    CloneWorkItemDto:
+      type: object
+      properties:
+        summary:
+          type: string
+          description: Defaults to "CLONE - {summary}", cut to 255.
+          maxLength: 255
+        includeSubtasks:
+          type: boolean
+          default: false
+        includeLinks:
+          type: boolean
+          default: false
+          description: Copies the original's other links. A "clones" link to the original is always made.
+    MoveWorkItemDto:
+      type: object
+      properties:
+        spaceKey:
+          type: string
+          example: PTB
+          description: The target space. The same space changes only the type.
+        workTypeId:
+          type: number
+          description: A type of the target space at the same level as the item (epic to epic, standard to standard).
+        statusId:
+          type: number
+          description: Required (409 STATUS_REQUIRED) when the item's status is not in the target type's workflow.
+      required:
+        - spaceKey
+        - workTypeId
+    ConvertWorkItemDto:
+      type: object
+      properties:
+        workTypeId:
+          type: number
+          description: The Sub-task type to convert a standard item to, or a standard type to convert a sub-task to.
+        parentKey:
+          type: string
+          example: PTB-3
+          description: 'Required when converting to a sub-task: a standard item of the same space.'
+        statusId:
+          type: number
+          description: Required (409 STATUS_REQUIRED) when the item's status is not in the new type's workflow.
+      required:
+        - workTypeId
+    CommentDto:
+      type: object
+      properties:
+        id:
+          type: number
+        body:
+          type: string
+          description: Rich text as HTML.
+        author:
+          type:
+            - object
+            - 'null'
+          allOf:
+            - $ref: '#/components/schemas/UserSummaryDto'
+        mentions:
+          description: People the comment mentions.
+          type: array
+          items:
+            $ref: '#/components/schemas/UserSummaryDto'
+        edited:
+          type: boolean
+          description: Show the "edited" mark; updatedAt is its tooltip.
+        canEdit:
+          type: boolean
+          description: 'The caller can edit it: the author, while holding Add comments.'
+        canDelete:
+          type: boolean
+          description: 'The caller can delete it: the author, or an Administrator of the space (A-10).'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - body
+        - author
+        - mentions
+        - edited
+        - canEdit
+        - canDelete
+        - createdAt
+        - updatedAt
+    CommentListDto:
+      type: object
+      properties:
+        nextCursor:
+          type:
+            - string
+            - 'null'
+          description: Null on the last page.
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CommentDto'
+      required:
+        - nextCursor
+        - items
+    CreateCommentDto:
+      type: object
+      properties:
+        body:
+          type: string
+          maxLength: 100000
+          description: Rich text as HTML. Not empty.
+        mentionedUserIds:
+          description: >-
+            Whom the body mentions with @. Active people who can browse the space; each gets a Direct notification
+            (P-05).
+          type: array
+          items:
+            type: number
+      required:
+        - body
+    UpdateCommentDto:
+      type: object
+      properties:
+        body:
+          type: string
+          maxLength: 100000
+        mentionedUserIds:
+          description: Replaces the mentions. Only people newly mentioned are notified.
+          type: array
+          items:
+            type: number
+    AttachmentDto:
+      type: object
+      properties:
+        id:
+          type: number
+        filename:
+          type: string
+        mimeType:
+          type: string
+          example: image/png
+        sizeBytes:
+          type: number
+          description: Bytes.
+        isImage:
+          type: boolean
+          description: 'PNG, JPEG, GIF or WebP: show a thumbnail and preview from contentUrl.'
+        contentUrl:
+          type: string
+          example: /api/v1/attachments/12/content
+          description: Downloads with the session cookie. Add ?inline=true for an image preview.
+        uploadedBy:
+          type:
+            - object
+            - 'null'
+          allOf:
+            - $ref: '#/components/schemas/UserSummaryDto'
+        canDelete:
+          type: boolean
+          description: The uploader with Edit work items, or an Administrator of the space.
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - filename
+        - mimeType
+        - sizeBytes
+        - isImage
+        - contentUrl
+        - uploadedBy
+        - canDelete
+        - createdAt
+    AttachmentListDto:
+      type: object
+      properties:
+        items:
+          description: Newest last.
+          type: array
+          items:
+            $ref: '#/components/schemas/AttachmentDto'
+      required:
+        - items
+    UploadDto:
+      type: object
+      properties:
+        file:
+          type: string
+          format: binary
+          description: The file. Over 10 MB is 413 PAYLOAD_TOO_LARGE.
+      required:
+        - file
+    LinkWording:
+      type: string
+      enum:
+        - blocks
+        - is_blocked_by
+        - relates_to
+        - duplicates
+        - is_duplicated_by
+        - clones
+        - is_cloned_by
+      description: >-
+        How this item reads the link: "blocks", "is blocked by", "relates to", "duplicates", "is duplicated by",
+        "clones", "is cloned by".
+    LinkedItemDto:
+      type: object
+      properties:
+        key:
+          type: string
+        summary:
+          type: string
+        workType:
+          $ref: '#/components/schemas/ItemWorkTypeDto'
+        status:
+          $ref: '#/components/schemas/ItemStatusDto'
+        priority:
+          type:
+            - object
+            - 'null'
+          allOf:
+            - $ref: '#/components/schemas/ItemPriorityDto'
+        assignee:
+          type:
+            - object
+            - 'null'
+          allOf:
+            - $ref: '#/components/schemas/UserSummaryDto'
+      required:
+        - key
+        - summary
+        - workType
+        - status
+        - priority
+        - assignee
+    ItemLinkDto:
+      type: object
+      properties:
+        id:
+          type: number
+        wording:
+          description: >-
+            How this item reads the link: "blocks", "is blocked by", "relates to", "duplicates", "is duplicated by",
+            "clones", "is cloned by".
+          allOf:
+            - $ref: '#/components/schemas/LinkWording'
+        item:
+          $ref: '#/components/schemas/LinkedItemDto'
+      required:
+        - id
+        - wording
+        - item
+    ItemLinkListDto:
+      type: object
+      properties:
+        items:
+          description: Grouped by wording in the order above, then by key. Links to items the caller cannot see are left out.
+          type: array
+          items:
+            $ref: '#/components/schemas/ItemLinkDto'
+      required:
+        - items
+    CreateLinkDto:
+      type: object
+      properties:
+        wording:
+          allOf:
+            - $ref: '#/components/schemas/LinkWording'
+        targetKey:
+          type: string
+          example: PTB-3
+          description: Another work item the caller can see.
+      required:
+        - wording
+        - targetKey
+    WatcherListDto:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserSummaryDto'
+        count:
+          type: number
+        watching:
+          type: boolean
+          description: Whether the caller is in the list.
+      required:
+        - items
+        - count
+        - watching
+    AddWatcherDto:
+      type: object
+      properties:
+        userId:
+          type: number
+          description: Defaults to the caller. Adding someone else needs Edit work items.
     PageInfoDto:
       type: object
       properties:

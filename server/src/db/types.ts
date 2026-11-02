@@ -100,6 +100,11 @@ export interface Boards {
   working_days: Generated<number[]>;
 }
 
+export interface CommentMentions {
+  comment_id: number;
+  user_id: number;
+}
+
 export interface Comments {
   body: string;
   created_at: Generated<Timestamp>;
@@ -380,6 +385,7 @@ export interface UserPreferences {
 export interface Users {
   active: Generated<boolean>;
   avatar: string | null;
+  avatar_file: string | null;
   created_at: Generated<Timestamp>;
   created_by: number | null;
   deleted_at: Timestamp | null;
@@ -532,6 +538,7 @@ export interface DB {
   board_admins: BoardAdmins;
   board_columns: BoardColumns;
   boards: Boards;
+  comment_mentions: CommentMentions;
   comments: Comments;
   components: Components;
   custom_field_contexts: CustomFieldContexts;

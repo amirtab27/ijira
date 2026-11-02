@@ -5,6 +5,7 @@ import { CurrentUser, RequireSiteRole } from '../auth/auth.decorators';
 import type { AuthUser } from '../auth/auth.types';
 import { ApiErrors } from '../common/error-response.dto';
 import { IdParamPipe } from '../common/id-param.pipe';
+import { PersonalService } from '../personal/personal.service';
 import { MigrationImpactDto } from '../workflows/workflows.dto';
 import { WorkflowsService } from '../workflows/workflows.service';
 import { SpaceConfigService } from './space-config.service';
@@ -62,6 +63,7 @@ export class SpacesController {
   constructor(
     private readonly spaces: SpacesService,
     private readonly access: SpaceAccess,
+    private readonly personal: PersonalService,
   ) {}
 
   @Get()
@@ -109,6 +111,7 @@ export class SpacesController {
   @ApiErrors(401, 403, 404)
   async get(@Param('key') key: string, @CurrentUser() user: AuthUser): Promise<SpaceDto> {
     const { space } = await this.access.browse(key, user);
+    await this.personal.recordSpaceView(user.id, space.id);
     return this.spaces.getById(space.id, user);
   }
 

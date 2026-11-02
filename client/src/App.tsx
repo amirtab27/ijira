@@ -4,6 +4,12 @@ import { Spinner } from './components';
 import { NewPassword } from './pages/NewPassword';
 import { SignIn } from './pages/SignIn';
 import { ForYou } from './pages/forYou/ForYou';
+import { Profile } from './pages/profile/Profile';
+import { UserAdmin } from './pages/users/UserAdmin';
+import { SpacesAdmin } from './pages/spaces/SpacesAdmin';
+import { SpaceSettings } from './pages/spaces/settings/SpaceSettings';
+import { SpaceDirectory } from './pages/spaces/SpaceDirectory';
+import { SpaceHome } from './pages/spaces/SpaceHome';
 import { PageState } from './shell/PageState';
 import { SignedInShell } from './shell/Shell';
 
@@ -23,6 +29,13 @@ export function AppRoutes() {
         <Route index element={<Navigate to="/for-you" replace />} />
         <Route path="/for-you" element={<ForYou />} />
         <Route path="/for-you/:tab" element={<ForYou />} />
+        <Route path="/profile" element={<Profile />} />
+        <Route path="/settings/users" element={<UserAdmin />} />
+        <Route path="/spaces" element={<SpaceDirectory />} />
+        <Route path="/spaces/:key" element={<SpaceHome />} />
+        <Route path="/settings/spaces" element={<SpacesAdmin />} />
+        <Route path="/spaces/:key/settings" element={<SpaceSettings />} />
+        <Route path="/spaces/:key/settings/:page" element={<SpaceSettings />} />
         <Route path="*" element={<PageState kind="notFound" />} />
       </Route>
     </Routes>

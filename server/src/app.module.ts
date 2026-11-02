@@ -6,14 +6,18 @@ import { AllExceptionsFilter } from './common/all-exceptions.filter';
 import { createValidationPipe } from './common/validation';
 import { DatabaseModule } from './db/database.module';
 import { HealthController } from './health/health.controller';
+import { NotificationsModule } from './notifications/notifications.module';
+import { PersonalModule } from './personal/personal.module';
 import { SettingsModule } from './settings/settings.module';
 import { SpaceAccessModule } from './spaces/space-access.service';
 import { SpacesModule } from './spaces/spaces.module';
+import { StorageModule } from './storage/storage.module';
 import { UsersModule } from './users/users.module';
+import { WorkItemsModule } from './work-items/work-items.module';
 import { WorkflowsModule } from './workflows/workflows.module';
 
 @Module({
-  imports: [DatabaseModule, AuditModule, AuthModule, SpaceAccessModule, UsersModule, SettingsModule, WorkflowsModule, SpacesModule],
+  imports: [DatabaseModule, AuditModule, StorageModule, NotificationsModule, PersonalModule, AuthModule, SpaceAccessModule, UsersModule, SettingsModule, WorkflowsModule, SpacesModule, WorkItemsModule],
   controllers: [HealthController],
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },

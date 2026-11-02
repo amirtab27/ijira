@@ -7,6 +7,7 @@ import { hashPassword, verifyPassword } from '../auth/password';
 import { SessionService } from '../auth/session.service';
 import { ApiError } from '../common/api-error';
 import { decodeCursor, encodeCursor } from '../common/pagination';
+import { FileStorage } from '../storage/file-storage.service';
 import { DATABASE, Database } from '../db/database.module';
 import type { Users } from '../db/types';
 import {
@@ -132,6 +133,7 @@ export class UsersService {
     private readonly audit: AuditService,
     private readonly sessions: SessionService,
     private readonly limiter: AttemptLimiter,
+    private readonly storage: FileStorage,
   ) {}
 
   async get(id: number): Promise<UserDto> {
@@ -190,11 +192,17 @@ export class UsersService {
     }
   }
 
+  private async avatarFile(id: number): Promise<string | null> {
+    return (await this.db.selectFrom('users').select('avatar_file').where('id', '=', id).executeTakeFirst())?.avatar_file ?? null;
+  }
+
   /** Both the profile page and the admin edit come here; what each may send is set by its DTO. */
   async update(id: number, dto: UpdateProfileDto | UpdateUserDto, actorId: number): Promise<UserDto> {
     const patch = toColumns(dto);
+    // Setting or clearing the avatar by URL replaces an uploaded photo (P-32), so its file goes too.
+    const replacedFile = patch.avatar !== undefined ? await this.avatarFile(id) : null;
     try {
-      return await this.db.transaction().execute(async (trx) => {
+      const result = await this.db.transaction().execute(async (trx) => {
         const admins = patch.site_role === 'user' ? await this.lockActiveAdmins(trx) : [];
         const before = await this.lockUser(trx, id);
 
@@ -208,9 +216,12 @@ export class UsersService {
 
         if (changes.site_role) this.assertNotLastAdmin(admins, id);
         const row = await trx.updateTable('users').set(patch).where('id', '=', id).returning(USER_COLUMNS).executeTakeFirstOrThrow();
+        if (changes.avatar) await trx.updateTable('users').set({ avatar_file: null }).where('id', '=', id).execute();
         await this.audit.record({ actorId, action: 'user.update', entity: 'user', entityId: id, detail: { changes } }, trx);
         return toDto(row);
       });
+      if (replacedFile && (await this.avatarFile(id)) !== replacedFile) await this.storage.remove(replacedFile);
+      return result;
     } catch (err) {
       throw asConflict(err);
     }
@@ -287,6 +298,7 @@ export class UsersService {
    * the person shows as "Former user", and their username and email are free for reuse. Text others wrote is untouched.
    */
   async delete(id: number, actorId: number): Promise<void> {
+    const file = await this.avatarFile(id);
     await this.db.transaction().execute(async (trx) => {
       const admins = await this.lockActiveAdmins(trx);
       await this.lockUser(trx, id);
@@ -301,6 +313,7 @@ export class UsersService {
           email: null,
           employee_id: null,
           avatar: null,
+          avatar_file: null,
           password_hash: null,
           sso_id: null,
           password_change_reason: null,
@@ -319,6 +332,7 @@ export class UsersService {
       }
       await this.audit.record({ actorId, action: 'user.delete', entity: 'user', entityId: id, detail: { anonymised: true } }, trx);
     });
+    await this.storage.remove(file);
   }
 
   /** Pickers (assignee, lead, people): active people only, as deactivated ones can't be given work (US-02). No emails. */

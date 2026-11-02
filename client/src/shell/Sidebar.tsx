@@ -6,6 +6,7 @@ import { t, type StringKey } from '../i18n';
 import { cx } from '../lib/cx';
 import styles from './Shell.module.css';
 import { SIDEBAR_WIDTH, type SidebarPrefs } from './sidebarPrefs';
+import { SpacesSection } from './SpacesSection';
 
 const RESIZE_STEP = 16;
 
@@ -29,9 +30,10 @@ export interface SidebarProps {
   onPrefsChange: (change: Partial<SidebarPrefs>) => void;
   /** Tablet: collapsed unless opened as an overlay; nothing is saved. */
   tablet: boolean;
+  isAdmin?: boolean;
 }
 
-export function Sidebar({ prefs, onPrefsChange, tablet }: SidebarProps) {
+export function Sidebar({ prefs, onPrefsChange, tablet, isAdmin = false }: SidebarProps) {
   const [overlayOpen, setOverlayOpen] = useState(false);
   const { pathname } = useLocation();
   const ref = useRef<HTMLElement>(null);
@@ -99,6 +101,7 @@ export function Sidebar({ prefs, onPrefsChange, tablet }: SidebarProps) {
       className={cx(styles.sidebar, collapsed && styles.collapsed, tablet && overlayOpen && styles.overlay)}
       style={width ? { width } : undefined}
     >
+      <div className={styles.navScroll}>
       <ul className={styles.navList}>
         {visible.map((item) => {
           const label = t(item.label);
@@ -115,6 +118,8 @@ export function Sidebar({ prefs, onPrefsChange, tablet }: SidebarProps) {
           );
         })}
       </ul>
+      <SpacesSection collapsed={collapsed} isAdmin={isAdmin} expanded={prefs.expanded} onExpandedChange={(expanded) => onPrefsChange({ expanded })} />
+      </div>
       <div className={styles.sidebarFooter}>
         {optional.length > 0 && (
           <Popover

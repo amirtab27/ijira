@@ -5,11 +5,13 @@ export interface SidebarPrefs {
   collapsed: boolean;
   /** Optional items the user unticked in Customize sidebar. */
   hidden: string[];
+  /** Keys of spaces expanded in the tree. */
+  expanded: string[];
 }
 
 /** layout.sidebarWidth, Min and Max tokens, as numbers for resizing. */
 export const SIDEBAR_WIDTH = { default: 240, min: 180, max: 400 };
-const DEFAULTS: SidebarPrefs = { width: SIDEBAR_WIDTH.default, collapsed: false, hidden: [] };
+const DEFAULTS: SidebarPrefs = { width: SIDEBAR_WIDTH.default, collapsed: false, hidden: [], expanded: [] };
 
 /**
  * Sidebar preferences. shell.md section 4.4 keeps them on the server per user; that endpoint

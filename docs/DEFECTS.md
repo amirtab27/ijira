@@ -5,6 +5,30 @@ Owned by the tester. Format and rules are in PLAN.md section 6.3. Add new defect
 ## Open
 
 <!-- Template:
+### DEF-003: Sidebar state is saved in the browser, not on the server
+- Severity: S3
+- Owner: FE
+- Requirement: NV-02 ("state persists"); shell.md 4.4 Persistence ("saved per user on the server, so they follow the user between browsers")
+- Work package: FE-1
+- Found: 2026-11-02, HEAD 0aa1722, client `client/src/shell/sidebarPrefs.ts`
+- Steps: 1. Sign in as any user in browser A. 2. Click Collapse sidebar (or resize). 3. Sign in as the same user in browser B (a second Chrome profile).
+- Expected: Browser B shows the sidebar collapsed or resized as saved. The preferences API (`PUT /api/v1/me/preferences/{key}`, key `sidebar`) has been in the contract since BE-1R (0.3.0), so the file's comment that the endpoint is missing no longer holds.
+- Actual: State is in localStorage under `ijira.sidebar.<userId>`; browser B shows the default. It does survive a reload in the same browser. No API call is made on collapse.
+- Evidence: `e2e/tests/ui/fe1-shell-signin.spec.ts`, "collapsed state follows the user to a second browser", marked `test.fail` with this ID; remove the marker when fixed.
+- Status: Open
+
+### DEF-002: Customize sidebar is absent although shell.md section 2 lists it with FE-1
+- Severity: S4
+- Owner: FE / DS (spec wording)
+- Requirement: NV-02 (Customize), shell.md section 2
+- Work package: FE-1
+- Found: 2026-11-02, HEAD 0aa1722
+- Steps: 1. Sign in. 2. Look at the sidebar footer.
+- Expected: shell.md section 2: "Logo and name, profile menu with Sign out, sidebar frame, For you, Customize sidebar, collapse, resize ... FE-1".
+- Actual: Only Collapse sidebar and the resize handle. The code renders Customize only when an optional item exists (none until Recent and Starred arrive with FE-6), so an empty popover is avoided. This matches P-02's intent (no dead controls). Recommendation: accept, and have the designer reword shell.md section 2 to "Customize sidebar, with FE-6". No PO question.
+- Evidence: `e2e/tests/ui/fe1-shell-signin.spec.ts` (sidebar test notes it)
+- Status: Open
+
 ### DEF-001: short title
 - Severity: S1 / S2 / S3 / S4
 - Owner: BE / FE / DS

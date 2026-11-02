@@ -21,6 +21,155 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One tab of the caller's notifications, newest first (NT-01) */
+        get: operations["listNotifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/unread-counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Unread per tab and in total, for the bell. Poll at most every 30 s */
+        get: operations["getUnreadNotificationCounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/read-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark both tabs read */
+        post: operations["markAllNotificationsRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark one read. Safe to repeat */
+        post: operations["markNotificationRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/stars": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Starred spaces and boards (For you, Starred) */
+        get: operations["listStars"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/stars/{kind}/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Star a space or board. Safe to repeat
+         * @description kind is space, board or filter. 404 for a target the caller cannot see. 400 STAR_KIND_UNAVAILABLE for filter until Phase 2.
+         */
+        put: operations["addStar"];
+        post?: never;
+        /**
+         * Remove a star. Safe to repeat
+         * @description kind is space, board or filter.
+         */
+        delete: operations["removeStar"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/recent-items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Work items the caller opened, most recent first (For you, Recent; global search)
+         * @description Opening an item with GET /work-items/{key} records it.
+         */
+        get: operations["listRecentItems"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/recent-spaces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Spaces the caller opened, most recent first
+         * @description Opening a space with GET /spaces/{key} records it.
+         */
+        get: operations["listRecentSpaces"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/sign-in": {
         parameters: {
             query?: never;
@@ -55,6 +204,44 @@ export interface paths {
          * @description Open to signed-out callers and safe to repeat, so a browser holding an expired cookie can still clear it.
          */
         post: operations["signOut"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/avatar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload your own photo (US-03, P-32)
+         * @description multipart/form-data with the part named file: JPEG, PNG or WebP up to 2 MB. The type is read from the file itself. 400 for another type, 413 PAYLOAD_TOO_LARGE over 2 MB. Returns the user with the new avatarUrl.
+         */
+        post: operations["uploadMyAvatar"];
+        /** Go back to initials. Safe to repeat */
+        delete: operations["removeMyAvatar"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/avatars/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The uploaded photo of any user; 404 when they use initials. Every avatarUrl that points here works as an image source */
+        get: operations["getUserAvatar"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -976,6 +1163,378 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/spaces/{spaceKey}/work-items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a work item (WI-04, WI-02, WI-01)
+         * @description Needs Create work items. The key is the space key and the next number. Status starts at the type's workflow initial status; reporter, priority and assignee default as the space and its components say. The creator becomes a watcher (P-36). 400 INVALID_HIERARCHY (WI-01), REQUIRED_FIELD_MISSING (the type's screen marks the field required), USER_NOT_ASSIGNABLE, INVALID_DURATION. 409 SPACE_ARCHIVED.
+         */
+        post: operations["createWorkItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-items/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The work item view (U-WIV)
+         * @description An old key (after a move) answers with the item under its current key and movedFrom set, so the client can redirect and show the banner (WI-02). Archived items are returned with archived true. A deleted item, or one in a space the caller cannot see, is 404.
+         */
+        get: operations["getWorkItem"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a work item (needs Delete work items)
+         * @description Soft delete. Its sub-tasks are deleted too; an epic's children stay and lose their parent. The key is never reused (WI-02). Ask delete-impact first for the confirmation text.
+         */
+        delete: operations["deleteWorkItem"];
+        options?: never;
+        head?: never;
+        /**
+         * Edit fields in place (U-FLD)
+         * @description Send only what changes; null clears a field that may be empty. Needs Edit work items, and Assign work items for assigneeId. Status changes go through transitions, the type through convert or move, and resolution only follows status (P-07). Each changed field is written to history. 409 ITEM_ARCHIVED, SPACE_ARCHIVED. 400 as for create.
+         */
+        patch: operations["updateWorkItem"];
+        trace?: never;
+    };
+    "/api/v1/work-items/{key}/delete-impact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What deleting would take with it: "Its {n} sub-tasks are deleted too." */
+        get: operations["getWorkItemDeleteImpact"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-items/{key}/children": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Subtasks or child work items, in rank order, with the "{n} of {m} done" progress (P-07) */
+        get: operations["listWorkItemChildren"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-items/{key}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who changed what and when, with old and new values (WI-10)
+         * @description Creation is the first entry, so history is never empty.
+         */
+        get: operations["listWorkItemHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-items/{key}/clone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Clone (item menu)
+         * @description Needs Create work items. Copies the fields, restarts at the initial status and makes a "clones" link to the original. Optionally copies sub-tasks and other links.
+         */
+        post: operations["cloneWorkItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-items/{key}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move to another space or work type (item menu)
+         * @description Needs Delete work items in the source and Create work items in the target. A new space gives a new key; the old key keeps working (WI-02). Sub-tasks move along. Components, versions and, for an epic, the children's parent link are dropped; priority maps by name. 409 STATUS_REQUIRED, MOVE_PARENT_INSTEAD (a sub-task), ITEM_ARCHIVED. 400 INVALID_HIERARCHY.
+         */
+        post: operations["moveWorkItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-items/{key}/convert": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Convert to sub-task or to a standard item (item menu)
+         * @description Needs Edit work items. Epics cannot be converted (400 INVALID_HIERARCHY). 409 HAS_SUBTASKS, STATUS_REQUIRED.
+         */
+        post: operations["convertWorkItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-items/{key}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Archive (needs Delete work items, P-43)
+         * @description Archived items leave boards, lists and search; the URL still opens.
+         */
+        post: operations["archiveWorkItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-items/{key}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore an archived item from its banner (needs Delete work items, P-43)
+         * @description 409 ITEM_NOT_ARCHIVED.
+         */
+        post: operations["restoreWorkItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-items/{key}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Comments, newest first by default (WI-07) */
+        get: operations["listComments"];
+        put?: never;
+        /**
+         * Add a comment
+         * @description Needs Add comments. The commenter becomes a watcher (P-36). Each mentioned person gets a Direct notification, and watchers a Watching one (P-05). 409 ITEM_ARCHIVED, SPACE_ARCHIVED.
+         */
+        post: operations["createComment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/comments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete your own comment, or any comment as an Administrator of the space (A-10) */
+        delete: operations["deleteComment"];
+        options?: never;
+        head?: never;
+        /** Edit your own comment; it then shows "edited" */
+        patch: operations["updateComment"];
+        trace?: never;
+    };
+    "/api/v1/work-items/{key}/attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Attachments of a work item, oldest first (WI-08) */
+        get: operations["listAttachments"];
+        put?: never;
+        /**
+         * Attach one file, up to 10 MB (WI-08)
+         * @description multipart/form-data with the part named file. Needs Edit work items. 413 PAYLOAD_TOO_LARGE over 10 MB: show "{file} is over 10 MB. Choose a smaller file." 400 for an empty file. Send one request per file.
+         */
+        post: operations["uploadAttachment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/attachments/{id}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The file
+         * @description A download by default. PNG, JPEG, GIF and WebP open in the page with ?inline=true; every other type is always a download.
+         */
+        get: operations["downloadAttachment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/attachments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove an attachment: the uploader with Edit work items, or an Administrator of the space */
+        delete: operations["deleteAttachment"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-items/{key}/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Linked work items, grouped by wording (WI-09) */
+        get: operations["listLinks"];
+        put?: never;
+        /**
+         * Link to another work item
+         * @description Needs Edit work items on this item. The other item shows the inverse wording. 409 LINK_EXISTS. Returns the updated list.
+         */
+        post: operations["createLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-items/{key}/links/{linkId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a link from both items */
+        delete: operations["deleteLink"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-items/{key}/watchers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who watches this item (U-WAT) */
+        get: operations["listWatchers"];
+        put?: never;
+        /** Watch (no body), or add someone else with Edit work items. Safe to repeat */
+        post: operations["addWatcher"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-items/{key}/watchers/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Stop watching (your own id), or remove someone with Edit work items. Safe to repeat */
+        delete: operations["removeWatcher"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1003,6 +1562,150 @@ export interface components {
         HealthDto: {
             /** @enum {string} */
             status: "ok";
+        };
+        /** @enum {string} */
+        NotificationTab: "direct" | "watching";
+        /**
+         * @description mentioned and assigned are Direct; commented, status_changed, assignee_changed, unassigned and updated are Watching (notification-panel.md section 4).
+         * @enum {string}
+         */
+        NotificationEvent: "mentioned" | "assigned" | "commented" | "status_changed" | "assignee_changed" | "unassigned" | "updated";
+        UserSummaryDto: {
+            id: number;
+            /** @description Null for a deleted user. */
+            username: string | null;
+            /** @example Asha Rao */
+            displayName: string;
+            avatarUrl: string | null;
+            /** @example AR */
+            initials: string;
+            /** @description False when deactivated or deleted: show the greyed avatar. */
+            active: boolean;
+        };
+        NotificationItemTypeDto: {
+            name: string;
+            icon: string;
+            color: string;
+        };
+        NotificationItemDto: {
+            /** @example PTB-61 */
+            key: string;
+            summary: string;
+            workType: components["schemas"]["NotificationItemTypeDto"];
+        };
+        NotificationDto: {
+            id: number;
+            tab: components["schemas"]["NotificationTab"];
+            /** @description mentioned and assigned are Direct; commented, status_changed, assignee_changed, unassigned and updated are Watching (notification-panel.md section 4). */
+            event: components["schemas"]["NotificationEvent"];
+            actor: (components["schemas"]["UserSummaryDto"] | null) & components["schemas"]["UserSummaryDto"];
+            workItem: (components["schemas"]["NotificationItemDto"] | null) & components["schemas"]["NotificationItemDto"];
+            /** @description Plain text of the comment for mentioned and commented; mentions appear as "@name". */
+            excerpt: string | null;
+            /** @description For the permalink anchor. */
+            commentId: number | null;
+            /** @description status_changed: the new status name. */
+            status: string | null;
+            /** @description assignee_changed: the new assignee. */
+            assignee: (components["schemas"]["UserSummaryDto"] | null) & components["schemas"]["UserSummaryDto"];
+            /** @description updated: the fields changed, as in work item history. */
+            fields: string[];
+            read: boolean;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        NotificationListDto: {
+            /** @description Null on the last page. */
+            nextCursor: string | null;
+            /** @description Newest first. */
+            items: components["schemas"]["NotificationDto"][];
+        };
+        UnreadCountsDto: {
+            direct: number;
+            watching: number;
+            /** @description The bell's badge. */
+            total: number;
+        };
+        /** @enum {string} */
+        StarKind: "space" | "board";
+        /**
+         * @description Boards only.
+         * @enum {string}
+         */
+        BoardType: "scrum" | "kanban";
+        StarDto: {
+            kind: components["schemas"]["StarKind"];
+            /** @description The space or board id. */
+            id: number;
+            /** @description Space or board name. */
+            name: string;
+            /** @example PTB */
+            spaceKey: string;
+            spaceName: string;
+            /** @description The space icon (Lucide). */
+            spaceIcon: string;
+            boardType: components["schemas"]["BoardType"] | null;
+        };
+        StarListDto: {
+            /** @description Spaces and boards the caller can still see (P-14), most recently starred last. */
+            items: components["schemas"]["StarDto"][];
+        };
+        ItemWorkTypeDto: {
+            id: number;
+            name: string;
+            /** @description A Lucide icon name. */
+            icon: string;
+            /** @description A key of color.workType. */
+            color: string;
+            /**
+             * @description 1 epic, 0 standard, -1 sub-task (WI-01).
+             * @enum {number}
+             */
+            level: 1 | 0 | -1;
+        };
+        /** @enum {string} */
+        StatusCategory: "todo" | "in_progress" | "done";
+        ItemStatusDto: {
+            id: number;
+            name: string;
+            category: components["schemas"]["StatusCategory"];
+            isFinal: boolean;
+        };
+        ItemPriorityDto: {
+            id: number;
+            name: string;
+            icon: string;
+        };
+        RecentItemDto: {
+            /** @example PTB-61 */
+            key: string;
+            summary: string;
+            spaceKey: string;
+            spaceName: string;
+            workType: components["schemas"]["ItemWorkTypeDto"];
+            status: components["schemas"]["ItemStatusDto"];
+            priority: (components["schemas"]["ItemPriorityDto"] | null) & components["schemas"]["ItemPriorityDto"];
+            assignee: (components["schemas"]["UserSummaryDto"] | null) & components["schemas"]["UserSummaryDto"];
+            /** @example 2026-11-30 */
+            dueDate: string | null;
+            /** Format: date-time */
+            viewedAt: string;
+        };
+        RecentItemListDto: {
+            /** @description Most recently viewed first, up to 50. Archived and deleted items are left out. */
+            items: components["schemas"]["RecentItemDto"][];
+        };
+        RecentSpaceDto: {
+            id: number;
+            key: string;
+            name: string;
+            icon: string;
+            /** Format: date-time */
+            viewedAt: string;
+        };
+        RecentSpaceListDto: {
+            /** @description Most recently opened first, up to 20. */
+            items: components["schemas"]["RecentSpaceDto"][];
         };
         SignInDto: {
             /**
@@ -1063,6 +1766,13 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        AvatarUploadDto: {
+            /**
+             * Format: binary
+             * @description JPEG, PNG or WebP, up to 2 MB.
+             */
+            file: string;
+        };
         UpdateProfileDto: {
             /** @example Asha Rao */
             displayName?: string;
@@ -1101,18 +1811,6 @@ export interface components {
             value: {
                 [key: string]: unknown;
             };
-        };
-        UserSummaryDto: {
-            id: number;
-            /** @description Null for a deleted user. */
-            username: string | null;
-            /** @example Asha Rao */
-            displayName: string;
-            avatarUrl: string | null;
-            /** @example AR */
-            initials: string;
-            /** @description False when deactivated or deleted: show the greyed avatar. */
-            active: boolean;
         };
         UserSummaryListDto: {
             /** @description Null on the last page. */
@@ -1195,8 +1893,6 @@ export interface components {
             /** @example iJIRA */
             productName: string;
         };
-        /** @enum {string} */
-        StatusCategory: "todo" | "in_progress" | "done";
         StatusUsageDto: {
             /** @description Items in this status, across the site: what a final flag change touches (P-24). */
             itemCount: number;
@@ -1489,8 +2185,6 @@ export interface components {
         SpaceDefaultAssignee: "unassigned" | "lead";
         /** @enum {string} */
         SpacePermission: "browse_space" | "create_items" | "edit_items" | "assign_items" | "transition_items" | "delete_items" | "manage_own_comments" | "log_work" | "edit_all_worklogs" | "manage_sprints" | "administer_space";
-        /** @enum {string} */
-        BoardType: "scrum" | "kanban";
         BoardRefDto: {
             id: number;
             /** @example PTB board */
@@ -1822,6 +2516,365 @@ export interface components {
             /** @description Default role names plus every name used by a space, for transition conditions. */
             items: string[];
         };
+        CreateWorkItemDto: {
+            /** @description Rich text as HTML. */
+            description?: string | null;
+            /** @description An active user. Needs Assign work items. */
+            assigneeId?: number | null;
+            /** @description An active user. Defaults to the creator on create. */
+            reporterId?: number | null;
+            /** @description One of the space's priorities. Defaults to the space's default on create. */
+            priorityId?: number | null;
+            /** @description Free text without spaces, up to 50 labels of 255 characters. Duplicates collapse. */
+            labels?: string[];
+            componentIds?: number[];
+            fixVersionIds?: number[];
+            affectsVersionIds?: number[];
+            /**
+             * @description Epic for a standard item; a standard item for a sub-task, which cannot be cleared (WI-01).
+             * @example PTB-3
+             */
+            parentKey?: string | null;
+            /** @example 2026-11-30 */
+            dueDate?: string | null;
+            /** @example 2026-11-02 */
+            startDate?: string | null;
+            storyPoints?: number | null;
+            /**
+             * @description Duration text; a bare number means hours (P-28). 400 INVALID_DURATION when unreadable.
+             * @example 2w 4d 6h 45m
+             */
+            originalEstimate?: string | null;
+            /** @description A work type of this space. */
+            workTypeId: number;
+            summary: string;
+        };
+        ItemResolutionDto: {
+            id: number;
+            name: string;
+        };
+        ItemParentDto: {
+            /** @example PTB-3 */
+            key: string;
+            summary: string;
+            workType: components["schemas"]["ItemWorkTypeDto"];
+            status: components["schemas"]["ItemStatusDto"];
+        };
+        ItemNamedRefDto: {
+            id: number;
+            name: string;
+        };
+        ItemProgressDto: {
+            /** @description Children not archived. */
+            total: number;
+            /** @description Children in a Done-category status (P-07): "{done} of {total} done". */
+            done: number;
+        };
+        ItemPermissionsDto: {
+            /** @description Edit work items: fields, flag, links and attachments. */
+            edit: boolean;
+            /** @description Change the assignee. */
+            assign: boolean;
+            /** @description Move the item along its workflow. */
+            transition: boolean;
+            /** @description Delete, archive and restore (P-43). */
+            delete: boolean;
+            /** @description Create work items here: Add child, Clone. */
+            create: boolean;
+            /** @description Add comments and edit or delete one's own. */
+            comment: boolean;
+            /** @description Administer space: the Configure link, and deleting anyone's comment (A-10). */
+            administer: boolean;
+        };
+        WorkItemDto: {
+            id: number;
+            /**
+             * @description The current key, which differs from the requested one after a move.
+             * @example PTB-12
+             */
+            key: string;
+            /**
+             * @description Set when the request used an old key: show "{movedFrom} moved to {key}." (WI-02). Only on GET.
+             * @example PTB-4
+             */
+            movedFrom: string | null;
+            /** @example PTB */
+            spaceKey: string;
+            spaceName: string;
+            summary: string;
+            /** @description Rich text as HTML. */
+            description: string | null;
+            workType: components["schemas"]["ItemWorkTypeDto"];
+            status: components["schemas"]["ItemStatusDto"];
+            /** @description Set only on entering a final status (P-07, P-21). Read-only. */
+            resolution: (components["schemas"]["ItemResolutionDto"] | null) & components["schemas"]["ItemResolutionDto"];
+            priority: (components["schemas"]["ItemPriorityDto"] | null) & components["schemas"]["ItemPriorityDto"];
+            assignee: (components["schemas"]["UserSummaryDto"] | null) & components["schemas"]["UserSummaryDto"];
+            reporter: (components["schemas"]["UserSummaryDto"] | null) & components["schemas"]["UserSummaryDto"];
+            parent: (components["schemas"]["ItemParentDto"] | null) & components["schemas"]["ItemParentDto"];
+            labels: string[];
+            components: components["schemas"]["ItemNamedRefDto"][];
+            fixVersions: components["schemas"]["ItemNamedRefDto"][];
+            affectsVersions: components["schemas"]["ItemNamedRefDto"][];
+            /** @example 2026-11-30 */
+            dueDate: string | null;
+            /** @example 2026-11-02 */
+            startDate: string | null;
+            storyPoints: number | null;
+            /** @description Minutes. 2w 4d 6h 45m is 7125 under the default time settings. */
+            originalEstimateMinutes: number | null;
+            /** @description Minutes. Maintained by time tracking (Phase 2); null until then. */
+            remainingEstimateMinutes: number | null;
+            /** @description Minutes. */
+            timeSpentMinutes: number;
+            flagged: boolean;
+            /** @description Position among its siblings; sorts in byte order. */
+            rank: string;
+            /** @description Zeroes for a sub-task. */
+            childProgress: components["schemas"]["ItemProgressDto"];
+            watcherCount: number;
+            /** @description Whether the caller watches this item (P-36). */
+            watching: boolean;
+            /** @description Archived items open with a banner and nothing else is editable (P-43). */
+            archived: boolean;
+            /** Format: date-time */
+            archivedAt: string | null;
+            archivedBy: (components["schemas"]["UserSummaryDto"] | null) & components["schemas"]["UserSummaryDto"];
+            permissions: components["schemas"]["ItemPermissionsDto"];
+            /** Format: date-time */
+            createdAt: string;
+            createdBy: (components["schemas"]["UserSummaryDto"] | null) & components["schemas"]["UserSummaryDto"];
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: date-time */
+            resolvedAt: string | null;
+        };
+        UpdateWorkItemDto: {
+            /** @description Rich text as HTML. */
+            description?: string | null;
+            /** @description An active user. Needs Assign work items. */
+            assigneeId?: number | null;
+            /** @description An active user. Defaults to the creator on create. */
+            reporterId?: number | null;
+            /** @description One of the space's priorities. Defaults to the space's default on create. */
+            priorityId?: number | null;
+            /** @description Free text without spaces, up to 50 labels of 255 characters. Duplicates collapse. */
+            labels?: string[];
+            componentIds?: number[];
+            fixVersionIds?: number[];
+            affectsVersionIds?: number[];
+            /**
+             * @description Epic for a standard item; a standard item for a sub-task, which cannot be cleared (WI-01).
+             * @example PTB-3
+             */
+            parentKey?: string | null;
+            /** @example 2026-11-30 */
+            dueDate?: string | null;
+            /** @example 2026-11-02 */
+            startDate?: string | null;
+            storyPoints?: number | null;
+            /**
+             * @description Duration text; a bare number means hours (P-28). 400 INVALID_DURATION when unreadable.
+             * @example 2w 4d 6h 45m
+             */
+            originalEstimate?: string | null;
+            summary?: string;
+            /** @description Add or remove the flag. Logged in history. */
+            flagged?: boolean;
+        };
+        DeleteImpactDto: {
+            /** @description Sub-tasks that are deleted with the item: "Its {n} sub-tasks are deleted too." */
+            subtasks: number;
+            /** @description Children of an epic, which lose their parent. */
+            children: number;
+        };
+        ChildItemDto: {
+            id: number;
+            key: string;
+            summary: string;
+            workType: components["schemas"]["ItemWorkTypeDto"];
+            status: components["schemas"]["ItemStatusDto"];
+            priority: (components["schemas"]["ItemPriorityDto"] | null) & components["schemas"]["ItemPriorityDto"];
+            assignee: (components["schemas"]["UserSummaryDto"] | null) & components["schemas"]["UserSummaryDto"];
+            rank: string;
+            archived: boolean;
+        };
+        ChildListDto: {
+            /** @description Null on the last page. */
+            nextCursor: string | null;
+            /** @description In rank order. */
+            items: components["schemas"]["ChildItemDto"][];
+            /** @description Across all non-archived children, not just this page. */
+            progress: components["schemas"]["ItemProgressDto"];
+        };
+        /**
+         * @description How to show the values: status as a lozenge, user as a name, duration as minutes to format, rich_text with no values ("changed Description"), created with the key in newValue.
+         * @enum {string}
+         */
+        HistoryValueKind: "text" | "status" | "resolution" | "user" | "duration" | "date" | "rich_text" | "boolean" | "created";
+        HistoryEntryDto: {
+            id: number;
+            /**
+             * @description summary, description, status, resolution, assignee, reporter, priority, parent, labels, components, fix_versions, affects_versions, due_date, start_date, story_points, original_estimate, flagged, work_type, key, archived, created.
+             * @example priority
+             */
+            field: string;
+            /** @description How to show the values: status as a lozenge, user as a name, duration as minutes to format, rich_text with no values ("changed Description"), created with the key in newValue. */
+            kind: components["schemas"]["HistoryValueKind"];
+            /** @description Null shows as an en dash. For users, the display name ("Former user" after deletion, P-38). */
+            oldValue: string | null;
+            newValue: string | null;
+            oldCategory: components["schemas"]["StatusCategory"] | null;
+            newCategory: components["schemas"]["StatusCategory"] | null;
+            /** @description Null when the system made the change. */
+            actor: (components["schemas"]["UserSummaryDto"] | null) & components["schemas"]["UserSummaryDto"];
+            /** Format: date-time */
+            changedAt: string;
+        };
+        HistoryListDto: {
+            /** @description Null on the last page. */
+            nextCursor: string | null;
+            items: components["schemas"]["HistoryEntryDto"][];
+        };
+        CloneWorkItemDto: {
+            /** @description Defaults to "CLONE - {summary}", cut to 255. */
+            summary?: string;
+            /** @default false */
+            includeSubtasks: boolean;
+            /**
+             * @description Copies the original's other links. A "clones" link to the original is always made.
+             * @default false
+             */
+            includeLinks: boolean;
+        };
+        MoveWorkItemDto: {
+            /**
+             * @description The target space. The same space changes only the type.
+             * @example PTB
+             */
+            spaceKey: string;
+            /** @description A type of the target space at the same level as the item (epic to epic, standard to standard). */
+            workTypeId: number;
+            /** @description Required (409 STATUS_REQUIRED) when the item's status is not in the target type's workflow. */
+            statusId?: number;
+        };
+        ConvertWorkItemDto: {
+            /** @description The Sub-task type to convert a standard item to, or a standard type to convert a sub-task to. */
+            workTypeId: number;
+            /**
+             * @description Required when converting to a sub-task: a standard item of the same space.
+             * @example PTB-3
+             */
+            parentKey?: string;
+            /** @description Required (409 STATUS_REQUIRED) when the item's status is not in the new type's workflow. */
+            statusId?: number;
+        };
+        CommentDto: {
+            id: number;
+            /** @description Rich text as HTML. */
+            body: string;
+            author: (components["schemas"]["UserSummaryDto"] | null) & components["schemas"]["UserSummaryDto"];
+            /** @description People the comment mentions. */
+            mentions: components["schemas"]["UserSummaryDto"][];
+            /** @description Show the "edited" mark; updatedAt is its tooltip. */
+            edited: boolean;
+            /** @description The caller can edit it: the author, while holding Add comments. */
+            canEdit: boolean;
+            /** @description The caller can delete it: the author, or an Administrator of the space (A-10). */
+            canDelete: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        CommentListDto: {
+            /** @description Null on the last page. */
+            nextCursor: string | null;
+            items: components["schemas"]["CommentDto"][];
+        };
+        CreateCommentDto: {
+            /** @description Rich text as HTML. Not empty. */
+            body: string;
+            /** @description Whom the body mentions with @. Active people who can browse the space; each gets a Direct notification (P-05). */
+            mentionedUserIds?: number[];
+        };
+        UpdateCommentDto: {
+            body?: string;
+            /** @description Replaces the mentions. Only people newly mentioned are notified. */
+            mentionedUserIds?: number[];
+        };
+        AttachmentDto: {
+            id: number;
+            filename: string;
+            /** @example image/png */
+            mimeType: string;
+            /** @description Bytes. */
+            sizeBytes: number;
+            /** @description PNG, JPEG, GIF or WebP: show a thumbnail and preview from contentUrl. */
+            isImage: boolean;
+            /**
+             * @description Downloads with the session cookie. Add ?inline=true for an image preview.
+             * @example /api/v1/attachments/12/content
+             */
+            contentUrl: string;
+            uploadedBy: (components["schemas"]["UserSummaryDto"] | null) & components["schemas"]["UserSummaryDto"];
+            /** @description The uploader with Edit work items, or an Administrator of the space. */
+            canDelete: boolean;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        AttachmentListDto: {
+            /** @description Newest last. */
+            items: components["schemas"]["AttachmentDto"][];
+        };
+        UploadDto: {
+            /**
+             * Format: binary
+             * @description The file. Over 10 MB is 413 PAYLOAD_TOO_LARGE.
+             */
+            file: string;
+        };
+        /**
+         * @description How this item reads the link: "blocks", "is blocked by", "relates to", "duplicates", "is duplicated by", "clones", "is cloned by".
+         * @enum {string}
+         */
+        LinkWording: "blocks" | "is_blocked_by" | "relates_to" | "duplicates" | "is_duplicated_by" | "clones" | "is_cloned_by";
+        LinkedItemDto: {
+            key: string;
+            summary: string;
+            workType: components["schemas"]["ItemWorkTypeDto"];
+            status: components["schemas"]["ItemStatusDto"];
+            priority: (components["schemas"]["ItemPriorityDto"] | null) & components["schemas"]["ItemPriorityDto"];
+            assignee: (components["schemas"]["UserSummaryDto"] | null) & components["schemas"]["UserSummaryDto"];
+        };
+        ItemLinkDto: {
+            id: number;
+            /** @description How this item reads the link: "blocks", "is blocked by", "relates to", "duplicates", "is duplicated by", "clones", "is cloned by". */
+            wording: components["schemas"]["LinkWording"];
+            item: components["schemas"]["LinkedItemDto"];
+        };
+        ItemLinkListDto: {
+            /** @description Grouped by wording in the order above, then by key. Links to items the caller cannot see are left out. */
+            items: components["schemas"]["ItemLinkDto"][];
+        };
+        CreateLinkDto: {
+            wording: components["schemas"]["LinkWording"];
+            /**
+             * @description Another work item the caller can see.
+             * @example PTB-3
+             */
+            targetKey: string;
+        };
+        WatcherListDto: {
+            items: components["schemas"]["UserSummaryDto"][];
+            count: number;
+            /** @description Whether the caller is in the list. */
+            watching: boolean;
+        };
+        AddWatcherDto: {
+            /** @description Defaults to the caller. Adding someone else needs Edit work items. */
+            userId?: number;
+        };
         PageInfoDto: {
             /** @description Null on the last page. */
             nextCursor: string | null;
@@ -1854,6 +2907,329 @@ export interface operations {
             };
             /** @description A dependency is unavailable */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    listNotifications: {
+        parameters: {
+            query: {
+                /** @description Opaque; pass back nextCursor from the previous page. */
+                cursor?: string;
+                limit?: number;
+                tab: components["schemas"]["NotificationTab"];
+                unreadOnly?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationListDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    getUnreadNotificationCounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnreadCountsDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    markAllNotificationsRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    markNotificationRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    listStars: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StarListDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    addStar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    removeStar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    listRecentItems: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecentItemListDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    listRecentSpaces: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecentSpaceListDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1929,6 +3305,144 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    uploadMyAvatar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["AvatarUploadDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    removeMyAvatar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    getUserAvatar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The image bytes. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": components["schemas"]["ErrorResponseDto"];
+                    "image/png": components["schemas"]["ErrorResponseDto"];
+                    "image/webp": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": components["schemas"]["ErrorResponseDto"];
+                    "image/png": components["schemas"]["ErrorResponseDto"];
+                    "image/webp": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": components["schemas"]["ErrorResponseDto"];
+                    "image/png": components["schemas"]["ErrorResponseDto"];
+                    "image/webp": components["schemas"]["ErrorResponseDto"];
+                };
             };
         };
     };
@@ -6439,6 +7953,1576 @@ export interface operations {
             };
             /** @description Signed in but not permitted */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    createWorkItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                spaceKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateWorkItemDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkItemDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    getWorkItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkItemDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    deleteWorkItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    updateWorkItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateWorkItemDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkItemDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    getWorkItemDeleteImpact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeleteImpactDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    listWorkItemChildren: {
+        parameters: {
+            query?: {
+                /** @description Opaque; pass back nextCursor from the previous page. */
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChildListDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    listWorkItemHistory: {
+        parameters: {
+            query?: {
+                /** @description Opaque; pass back nextCursor from the previous page. */
+                cursor?: string;
+                limit?: number;
+                /** @description Newest first by default. */
+                order?: "asc" | "desc";
+            };
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoryListDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    cloneWorkItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloneWorkItemDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkItemDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    moveWorkItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveWorkItemDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkItemDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    convertWorkItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConvertWorkItemDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkItemDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    archiveWorkItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkItemDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    restoreWorkItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkItemDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    listComments: {
+        parameters: {
+            query?: {
+                /** @description Opaque; pass back nextCursor from the previous page. */
+                cursor?: string;
+                limit?: number;
+                order?: "asc" | "desc";
+            };
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommentListDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    createComment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCommentDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommentDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    deleteComment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    updateComment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCommentDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommentDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    listAttachments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachmentListDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    uploadAttachment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["UploadDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachmentDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    downloadAttachment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file bytes. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": components["schemas"]["ErrorResponseDto"];
+                    "image/png": components["schemas"]["ErrorResponseDto"];
+                    "image/jpeg": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": components["schemas"]["ErrorResponseDto"];
+                    "image/png": components["schemas"]["ErrorResponseDto"];
+                    "image/jpeg": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": components["schemas"]["ErrorResponseDto"];
+                    "image/png": components["schemas"]["ErrorResponseDto"];
+                    "image/jpeg": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    deleteAttachment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    listLinks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemLinkListDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    createLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateLinkDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemLinkListDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    deleteLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                linkId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    listWatchers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatcherListDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    addWatcher: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddWatcherDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatcherListDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    removeWatcher: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

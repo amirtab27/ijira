@@ -1,3 +1,5 @@
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import swc from 'unplugin-swc';
 import { defineConfig } from 'vitest/config';
 
@@ -19,7 +21,10 @@ export default defineConfig({
     include: ['test/**/*.test.ts'],
     // The files share one database, and some assert on site-wide state such as how many admins exist.
     fileParallelism: false,
+    // Each test builds spaces and signs people in with real password hashing, which is slow on a busy machine.
+    testTimeout: 30_000,
+    hookTimeout: 30_000,
     globalSetup: ['./vitest.global-setup.ts'],
-    env: { DATABASE_URL: TEST_DATABASE_URL },
+    env: { DATABASE_URL: TEST_DATABASE_URL, FILE_STORAGE_DIR: join(tmpdir(), 'ijira-test-uploads') },
   },
 });

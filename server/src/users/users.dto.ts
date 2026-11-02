@@ -199,3 +199,7 @@ export class PutPreferenceDto {
   @IsObject()
   value!: Record<string, unknown>;
 }
+
+export class AvatarUploadDto {
+  @ApiProperty({ type: 'string', format: 'binary', description: 'JPEG, PNG or WebP, up to 2 MB.' }) file!: unknown;
+}

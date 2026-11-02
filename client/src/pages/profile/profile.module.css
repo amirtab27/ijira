@@ -1,0 +1,13 @@
+.page { display: flex; flex-direction: column; gap: var(--space-200); padding: var(--space-300); width: 100%; max-width: calc(600px + 2 * var(--space-300)); }
+.title { margin: 0; font-size: var(--font-style-page-title-size); line-height: var(--font-style-page-title-line-height); font-weight: var(--font-style-page-title-weight); }
+.title:focus { outline: 0; }
+.headerRow { display: flex; align-items: center; gap: var(--space-200); }
+.headerText { display: flex; flex-direction: column; min-width: 0; }
+.name { font-size: var(--font-style-section-title-size); line-height: var(--font-style-section-title-line-height); font-weight: var(--font-style-section-title-weight); }
+.small { font-size: var(--font-style-small-size); line-height: var(--font-style-small-line-height); color: var(--color-text-subtle); }
+.form { display: flex; flex-direction: column; gap: var(--space-200); }
+.footer { display: flex; }
+.section { margin: var(--space-400) 0 0; font-size: var(--font-style-section-title-size); line-height: var(--font-style-section-title-line-height); font-weight: var(--font-style-section-title-weight); }
+.readOnly { display: flex; flex-direction: column; gap: var(--space-050); }
+.readOnlyLabel { font-weight: 600; font-size: var(--font-style-small-size); }
+.readOnlyValue { color: var(--color-text-primary); }

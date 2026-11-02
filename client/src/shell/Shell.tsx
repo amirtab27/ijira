@@ -36,7 +36,7 @@ export function ShellFrame({ me, children }: { me: Me | undefined; children: Rea
       <TopBar me={me} />
       <div className={styles.body}>
         {me ? (
-          <Sidebar prefs={prefs} onPrefsChange={updatePrefs} tablet={tablet} />
+          <Sidebar prefs={prefs} onPrefsChange={updatePrefs} tablet={tablet} isAdmin={me.siteRole === 'admin'} />
         ) : (
           <div className={styles.sidebar} aria-busy="true">
             <Skeleton height="var(--size-control-default)" />

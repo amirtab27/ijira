@@ -76,7 +76,12 @@
   z-index: var(--z-index-panel);
   box-shadow: var(--shadow-overlay);
 }
-.navList { flex: 1; min-height: 0; margin: 0; padding: 0; list-style: none; overflow: auto; }
+.navScroll { flex: 1; min-height: 0; overflow: auto; }
+.navList { margin: 0; padding: 0; list-style: none; }
+.sectionHeading { display: flex; align-items: center; gap: var(--space-100); height: 32px; padding: 0 var(--space-100); margin-top: var(--space-200); font-weight: 600; }
+.sectionHeadingText { flex: 1; }
+.sectionNote { margin: 0; padding: var(--space-050) var(--space-100); font-size: var(--font-style-small-size); color: var(--color-text-subtle); }
+.linkButton { background: none; border: 0; padding: 0; color: var(--color-text-link); cursor: pointer; font: inherit; text-decoration: underline; }
 .navItem {
   display: flex;
   align-items: center;
