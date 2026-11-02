@@ -40,3 +40,4 @@
 .divider { height: 1px; margin: var(--space-050) 0; background: var(--color-border-default); }
 .loading { display: flex; flex-direction: column; gap: var(--space-100); padding: var(--space-100) var(--space-150); }
 .empty { padding: var(--space-100) var(--space-150); color: var(--color-text-subtle); }
+.header { padding: var(--space-100) var(--space-150); border-bottom: 1px solid var(--color-border-default); margin-bottom: var(--space-050); }

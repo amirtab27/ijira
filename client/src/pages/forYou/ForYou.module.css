@@ -1,0 +1,51 @@
+.page { display: flex; flex-direction: column; padding: var(--space-300); max-width: var(--layout-content-max-width); }
+.title {
+  margin: 0;
+  font-size: var(--font-style-page-title-size);
+  line-height: var(--font-style-page-title-line-height);
+  font-weight: var(--font-style-page-title-weight);
+}
+.title:focus { outline: 0; }
+.tabs { margin: var(--space-200) 0; }
+.list { display: flex; flex-direction: column; gap: var(--space-200); }
+.loadMore { align-self: flex-start; }
+.key { display: inline-flex; align-items: center; gap: var(--space-100); }
+.keyLink {
+  font-size: var(--font-style-small-size);
+  line-height: var(--font-style-small-line-height);
+  color: var(--color-text-subtle);
+  text-decoration: none;
+}
+.keyLink:hover, .summary:hover { text-decoration: underline; }
+.summary {
+  display: block;
+  min-width: 200px;
+  overflow: hidden;
+  color: var(--color-text-primary);
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.small { font-size: var(--font-style-small-size); line-height: var(--font-style-small-line-height); color: var(--color-text-subtle); }
+.iconCell { display: inline-flex; border-radius: var(--radius-control); }
+.noDue { color: var(--color-text-subtle); }
+.overdue { display: inline-flex; align-items: center; gap: var(--space-050); color: var(--color-danger-default); }
+.skeletons { display: flex; flex-direction: column; gap: var(--space-100); }
+.groups { display: flex; flex-direction: column; gap: var(--space-300); }
+.groupTitle {
+  margin: 0 0 var(--space-100);
+  font-size: var(--font-style-section-title-size);
+  line-height: var(--font-style-section-title-line-height);
+  font-weight: var(--font-style-section-title-weight);
+}
+.starList { margin: 0; padding: 0; list-style: none; }
+.starRow { display: flex; align-items: center; gap: var(--space-100); height: 40px; border-bottom: 1px solid var(--color-border-default); }
+.rowIcon { flex: none; color: var(--color-text-subtle); }
+.rowLink { color: var(--color-text-primary); text-decoration: none; }
+.rowLink:hover { text-decoration: underline; }
+.rowEnd { margin-left: auto; }
+.star { color: var(--color-text-subtle); }
+.starOn { color: var(--color-warning-icon); fill: currentColor; }
+@media (max-width: 1023px) {
+  .wideOnly { display: none; }
+}

@@ -38,6 +38,8 @@ describe('sign-in, sessions and users', () => {
       .post('/api/v1/users')
       .send({ username, displayName: `Test User${counter}`, email: `${username}@example.test`, password: PASSWORD, ...extra })
       .expect(201);
+    // Most tests want a settled account; the forced change (P-30) has its own tests.
+    await db.updateTable('users').set({ password_change_reason: null }).where('id', '=', res.body.id).execute();
     return res.body as { id: number; username: string; email: string };
   }
 
@@ -292,59 +294,49 @@ describe('sign-in, sessions and users', () => {
       expect(me).toMatchObject({ weeklyCapacityHours: 40, timeZone: 'UTC', avatarUrl: null, initials: 'AR', employeeId: null, siteRole: 'user', active: true });
     });
 
-    it('edits every field, and records old and new in the audit log', async () => {
+    it('edits display name, avatar and time zone, and records old and new in the audit log (P-31)', async () => {
       const user = await newUser();
       const a = await signIn(user.username);
-      const email = `edited${counter}@example.test`;
-      const res = await a
-        .patch('/api/v1/me')
-        .send({
-          displayName: 'New Name',
-          email,
-          employeeId: 'E1',
-          avatarUrl: 'https://example.test/a.png',
-          timeZone: 'Asia/Kolkata',
-          weeklyCapacityHours: 37.5,
-        })
-        .expect(200);
-      expect(res.body).toMatchObject({
-        displayName: 'New Name',
-        initials: 'NN',
-        email,
-        employeeId: 'E1',
-        avatarUrl: 'https://example.test/a.png',
-        timeZone: 'Asia/Kolkata',
-        weeklyCapacityHours: 37.5,
-      });
-      await agent().post('/api/v1/auth/sign-in').send({ identifier: email, password: PASSWORD }).expect(200);
+      const res = await a.patch('/api/v1/me').send({ displayName: 'New Name', avatarUrl: 'https://example.test/a.png', timeZone: 'Asia/Kolkata' }).expect(200);
+      expect(res.body).toMatchObject({ displayName: 'New Name', initials: 'NN', avatarUrl: 'https://example.test/a.png', timeZone: 'Asia/Kolkata' });
 
       const audit = await db.selectFrom('audit_log').selectAll().where('action', '=', 'user.update').where('entity_id', '=', String(user.id)).executeTakeFirstOrThrow();
       expect(audit.actor_id).toBe(user.id);
-      expect(audit.detail).toMatchObject({ changes: { name: { new: 'New Name' }, weekly_capacity_hours: { old: 40, new: 37.5 } } });
+      expect(audit.detail).toMatchObject({ changes: { name: { new: 'New Name' }, time_zone: { old: 'UTC', new: 'Asia/Kolkata' } } });
+      await a.patch('/api/v1/me').send({ avatarUrl: null }).expect(200);
+    });
 
-      await a.patch('/api/v1/me').send({ employeeId: null, avatarUrl: null }).expect(200);
+    it('leaves email, employee ID and capacity to admins (P-31)', async () => {
+      const user = await newUser();
+      const a = await signIn(user.username);
+      for (const body of [{ email: 'mine@example.test' }, { employeeId: 'E1' }, { weeklyCapacityHours: 30 }]) {
+        const res = await a.patch('/api/v1/me').send(body).expect(400);
+        expect(res.body.fieldErrors[0].field).toBe(Object.keys(body)[0]);
+      }
+      const email = `edited${counter}@example.test`;
+      const res = await admin.patch(`/api/v1/users/${user.id}`).send({ email, employeeId: 'E1', weeklyCapacityHours: 37.5 }).expect(200);
+      expect(res.body).toMatchObject({ email, employeeId: 'E1', weeklyCapacityHours: 37.5 });
+      await agent().post('/api/v1/auth/sign-in').send({ identifier: email, password: PASSWORD }).expect(200);
+      const audit = await db.selectFrom('audit_log').selectAll().where('action', '=', 'user.update').where('entity_id', '=', String(user.id)).executeTakeFirstOrThrow();
+      expect(audit.actor_id).toBe(adminId);
+      expect(audit.detail).toMatchObject({ changes: { weekly_capacity_hours: { old: 40, new: 37.5 } } });
     });
 
     it('writes no audit row when nothing changed', async () => {
       const user = await newUser();
       const a = await signIn(user.username);
-      await a.patch('/api/v1/me').send({ weeklyCapacityHours: 40, timeZone: 'UTC' }).expect(200);
+      await a.patch('/api/v1/me').send({ timeZone: 'UTC' }).expect(200);
       expect(await db.selectFrom('audit_log').select('id').where('action', '=', 'user.update').where('entity_id', '=', String(user.id)).execute()).toEqual([]);
     });
 
     it.each([
       ['timeZone', 'Mars/Olympus'],
       ['timeZone', '+05:30'],
-      ['weeklyCapacityHours', -1],
-      ['weeklyCapacityHours', 169],
-      ['weeklyCapacityHours', '40'],
-      ['weeklyCapacityHours', null],
-      ['email', 'not-an-email'],
       ['displayName', ' '],
       ['displayName', null],
       ['avatarUrl', 'javascript:alert(1)'],
       ['avatarUrl', 'http://example.test/a.png'],
-    ])('refuses %s = %j', async (field, value) => {
+    ])('refuses %s = %j on the profile', async (field, value) => {
       const user = await newUser();
       const a = await signIn(user.username);
       const res = await a.patch('/api/v1/me').send({ [field]: value }).expect(400);
@@ -354,7 +346,7 @@ describe('sign-in, sessions and users', () => {
     it('does not let people change their own role, status or username', async () => {
       const user = await newUser();
       const a = await signIn(user.username);
-      for (const body of [{ siteRole: 'admin' }, { active: false }, { username: 'taken-over' }, { passwordHash: 'x' }]) {
+      for (const body of [{ siteRole: 'admin' }, { active: false }, { username: 'taken-over' }, { passwordHash: 'x' }, { passwordChangeRequired: null }]) {
         await a.patch('/api/v1/me').send(body).expect(400);
       }
       expect((await a.get('/api/v1/me')).body).toMatchObject({ siteRole: 'user', username: user.username });
@@ -363,8 +355,7 @@ describe('sign-in, sessions and users', () => {
     it('reports a taken email or username as a conflict on the field', async () => {
       const first = await newUser();
       const second = await newUser();
-      const a = await signIn(second.username);
-      const res = await a.patch('/api/v1/me').send({ email: first.email.toUpperCase() }).expect(409);
+      const res = await admin.patch(`/api/v1/users/${second.id}`).send({ email: first.email.toUpperCase() }).expect(409);
       expect(res.body).toMatchObject({ code: 'EMAIL_TAKEN', fieldErrors: [{ field: 'email' }] });
 
       const dup = await admin.post('/api/v1/users').send({ username: first.username.toUpperCase(), displayName: 'D', email: 'dup@example.test', password: PASSWORD }).expect(409);
@@ -379,6 +370,106 @@ describe('sign-in, sessions and users', () => {
     });
   });
 
+  it.each([
+    ['weeklyCapacityHours', -1],
+    ['weeklyCapacityHours', 169],
+    ['weeklyCapacityHours', '40'],
+    ['weeklyCapacityHours', null],
+    ['email', 'not-an-email'],
+    ['email', null],
+  ])('refuses %s = %j from an admin', async (field, value) => {
+    const user = await newUser();
+    const res = await admin.patch(`/api/v1/users/${user.id}`).send({ [field]: value }).expect(400);
+    expect(res.body.fieldErrors.map((e: { field: string }) => e.field)).toContain(field);
+  });
+
+  describe('forced password change (P-30)', () => {
+    async function freshAccount(): Promise<{ id: number; username: string }> {
+      const username = `fresh${++counter}`;
+      const res = await admin.post('/api/v1/users').send({ username, displayName: 'Fresh One', email: `${username}@example.test`, password: 'temporary-1' }).expect(201);
+      return res.body;
+    }
+
+    it('applies to a new account: only me, password change and sign-out until it clears', async () => {
+      const user = await freshAccount();
+      const a = agent();
+      const signedIn = await a.post('/api/v1/auth/sign-in').send({ identifier: user.username, password: 'temporary-1' }).expect(200);
+      expect(signedIn.body.passwordChangeRequired).toBe('new_account');
+      expect((await a.get('/api/v1/me').expect(200)).body.passwordChangeRequired).toBe('new_account');
+      for (const call of [() => a.patch('/api/v1/me').send({ timeZone: 'UTC' }), () => a.get('/api/v1/spaces'), () => a.get('/api/v1/me/preferences'), () => a.get('/api/v1/statuses')]) {
+        const res = await call().expect(403);
+        expect(res.body.code).toBe('PASSWORD_CHANGE_REQUIRED');
+      }
+
+      const same = await a.post('/api/v1/me/password').send({ newPassword: 'temporary-1' }).expect(400);
+      expect(same.body).toMatchObject({ code: 'SAME_PASSWORD', fieldErrors: [{ field: 'newPassword' }] });
+      // The temporary password isn't asked for again.
+      await a.post('/api/v1/me/password').send({ newPassword: 'my-own-password' }).expect(204);
+      expect((await a.get('/api/v1/me').expect(200)).body.passwordChangeRequired).toBeNull();
+      await a.get('/api/v1/spaces').expect(200);
+    });
+
+    it('applies after an admin reset, and needs the current password again once cleared', async () => {
+      const user = await newUser();
+      await admin.post(`/api/v1/users/${user.id}/password`).send({ newPassword: 'reset-temp-1' }).expect(204);
+      expect((await admin.get(`/api/v1/users/${user.id}`)).body.passwordChangeRequired).toBe('reset');
+      const a = await signIn(user.username, 'reset-temp-1');
+      await a.get('/api/v1/spaces').expect(403);
+      await a.post('/api/v1/auth/sign-out').expect(204);
+      const b = await signIn(user.username, 'reset-temp-1');
+      await b.post('/api/v1/me/password').send({ newPassword: 'chosen-after-reset' }).expect(204);
+      const res = await b.post('/api/v1/me/password').send({ newPassword: 'another-one-here' }).expect(400);
+      expect(res.body.fieldErrors[0].field).toBe('currentPassword');
+    });
+
+    it('does not apply to the bootstrapped admin', async () => {
+      expect((await admin.get('/api/v1/me')).body.passwordChangeRequired).toBeNull();
+    });
+
+    it('publishes the length rule for the client', async () => {
+      const res = await http().get('/api/v1/settings/public').expect(200);
+      expect(res.body).toMatchObject({ passwordMinLength: 8, passwordMaxLength: 128 });
+    });
+  });
+
+  describe('preferences (NV-02, SP-05)', () => {
+    it('saves, replaces, lists and removes per user', async () => {
+      const one = await signIn((await newUser()).username);
+      const two = await signIn((await newUser()).username);
+      await one.put('/api/v1/me/preferences/sidebar').send({ value: { width: 280, collapsed: false } }).expect(200);
+      await one.put('/api/v1/me/preferences/tabs:PTB').send({ value: { order: ['summary', 'board'], hidden: [] } }).expect(200);
+      const replaced = await one.put('/api/v1/me/preferences/sidebar').send({ value: { width: 300 } }).expect(200);
+      expect(replaced.body.value).toEqual({ width: 300 });
+      expect((await one.get('/api/v1/me/preferences')).body.items.map((p: { key: string }) => p.key)).toEqual(['sidebar', 'tabs:PTB']);
+      expect((await two.get('/api/v1/me/preferences')).body.items).toEqual([]);
+      await two.get('/api/v1/me/preferences/sidebar').expect(404);
+      await one.delete('/api/v1/me/preferences/sidebar').expect(204);
+      await one.get('/api/v1/me/preferences/sidebar').expect(404);
+    });
+
+    it('refuses bad keys, non-objects and oversized values', async () => {
+      const a = await signIn((await newUser()).username);
+      await a.put('/api/v1/me/preferences/Bad Key').send({ value: {} }).expect(400);
+      await a.put('/api/v1/me/preferences/sidebar').send({ value: [1, 2] }).expect(400);
+      await a.put('/api/v1/me/preferences/sidebar').send({ value: 'x' }).expect(400);
+      await a.put('/api/v1/me/preferences/sidebar').send({ value: { big: 'x'.repeat(17 * 1024) } }).expect(400);
+    });
+  });
+
+  describe('user lookup', () => {
+    it('finds active people without emails, for any signed-in user', async () => {
+      const tag = `zqlook${Date.now()}`;
+      const found = await newUser({ displayName: `${tag} Found` });
+      const gone = await newUser({ displayName: `${tag} Gone` });
+      await admin.post(`/api/v1/users/${gone.id}/deactivate`).expect(200);
+      const a = await signIn((await newUser()).username);
+      const res = await a.get('/api/v1/user-lookup').query({ search: tag }).expect(200);
+      expect(res.body.items.map((u: { id: number }) => u.id)).toEqual([found.id]);
+      expect(res.body.items[0]).not.toHaveProperty('email');
+      expect(res.body.items[0]).toMatchObject({ displayName: `${tag} Found`, active: true });
+    });
+  });
+
   describe('passwords (US-02)', () => {
     it('changes your own after checking the current one, and ends your other sessions', async () => {
       const user = await newUser();
@@ -389,6 +480,8 @@ describe('sign-in, sessions and users', () => {
       expect(wrong.body).toMatchObject({ code: 'WRONG_PASSWORD', fieldErrors: [{ field: 'currentPassword' }] });
       await elsewhere.get('/api/v1/me').expect(200);
 
+      const same = await here.post('/api/v1/me/password').send({ currentPassword: PASSWORD, newPassword: PASSWORD }).expect(400);
+      expect(same.body.code).toBe('SAME_PASSWORD');
       await here.post('/api/v1/me/password').send({ currentPassword: PASSWORD, newPassword: 'brand-new-password' }).expect(204);
       await here.get('/api/v1/me').expect(200);
       await elsewhere.get('/api/v1/me').expect(401);
@@ -417,7 +510,8 @@ describe('sign-in, sessions and users', () => {
       const a = await signIn(user.username);
       await admin.post(`/api/v1/users/${user.id}/password`).send({ newPassword: 'reset-by-admin-1' }).expect(204);
       await a.get('/api/v1/me').expect(401);
-      await http().post('/api/v1/auth/sign-in').send({ identifier: user.username, password: 'reset-by-admin-1' }).expect(200);
+      const again = await http().post('/api/v1/auth/sign-in').send({ identifier: user.username, password: 'reset-by-admin-1' }).expect(200);
+      expect(again.body.passwordChangeRequired).toBe('reset');
 
       const rows = await db.selectFrom('audit_log').selectAll().where('entity_id', '=', String(user.id)).execute();
       expect(rows.map((r) => r.action)).toEqual(expect.arrayContaining(['user.create', 'user.password_reset', 'auth.sign_in']));
@@ -447,22 +541,34 @@ describe('sign-in, sessions and users', () => {
       await a.get('/api/v1/me').expect(401);
     });
 
-    it('deletes: gone from the API, row and references kept, credentials cleared, identifiers stay taken', async () => {
-      const user = await newUser();
+    it('deletes by anonymising: Former user, identifiers and credentials cleared and reusable, history kept (P-29, P-38)', async () => {
+      const user = await newUser({ employeeId: 'E77', avatarUrl: 'https://example.test/x.png' });
       const a = await signIn(user.username);
+      await admin.patch(`/api/v1/users/${user.id}`).send({ displayName: 'Renamed Person' }).expect(200);
       await admin.delete(`/api/v1/users/${user.id}`).expect(204);
 
       await a.get('/api/v1/me').expect(401);
       await admin.get(`/api/v1/users/${user.id}`).expect(404);
       await admin.delete(`/api/v1/users/${user.id}`).expect(404);
-      const list = await admin.get('/api/v1/users').query({ search: user.username }).expect(200);
-      expect(list.body.items).toEqual([]);
+      await http().post('/api/v1/auth/sign-in').send({ identifier: user.email, password: PASSWORD }).expect(401);
 
       const row = await db.selectFrom('users').selectAll().where('id', '=', user.id).executeTakeFirstOrThrow();
-      expect(row).toMatchObject({ active: false, password_hash: null, username: user.username });
+      expect(row).toMatchObject({ name: 'Former user', username: null, email: null, employee_id: null, avatar: null, password_hash: null, active: false });
       expect(row.deleted_at).toBeInstanceOf(Date);
 
-      await admin.post('/api/v1/users').send({ username: `${user.username}x`, displayName: 'R', email: user.email, password: PASSWORD }).expect(409);
+      // The audit trail keeps its rows and links, without the details that named them.
+      const audit = await db.selectFrom('audit_log').select(['action', 'detail', 'actor_id']).where('entity_id', '=', String(user.id)).where('entity', '=', 'user').execute();
+      expect(audit.map((r) => r.action)).toEqual(expect.arrayContaining(['user.create', 'user.update', 'auth.sign_in', 'user.delete']));
+      const text = JSON.stringify(audit);
+      expect(text).not.toContain(user.username);
+      expect(text).not.toContain(user.email);
+      expect(text).not.toContain('Renamed Person');
+
+      // Identifiers are free again, and several Former users coexist.
+      const again = await admin.post('/api/v1/users').send({ username: user.username, displayName: 'New Owner', email: user.email, password: PASSWORD }).expect(201);
+      await admin.delete(`/api/v1/users/${again.body.id}`).expect(204);
+      const former = await db.selectFrom('users').select('id').where('name', '=', 'Former user').where('id', 'in', [user.id, again.body.id]).execute();
+      expect(former).toHaveLength(2);
     });
   });
 

@@ -28,6 +28,7 @@
   cursor: pointer;
 }
 .row { height: 40px; }
+.clickable .dataRow { cursor: pointer; }
 .dataRow:hover { background: var(--color-surface-hovered); }
 .dataRow:focus-visible { outline-offset: -2px; }
 .selected, .selected:hover { background: var(--color-brand-selected-bg); }

@@ -5,12 +5,14 @@
   height: var(--space-075);
   overflow: hidden;
   border-radius: var(--radius-control);
-  background: var(--color-surface-pressed);
+  background: var(--color-progress-track);
 }
-.done { background: var(--color-status-done-text); }
-.inProgress { background: var(--color-status-in-progress-text); }
-.over { background: var(--color-danger-default); }
-.marker { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--color-text-primary); }
+.done { background: var(--color-progress-done); }
+.inProgress { background: var(--color-progress-in-progress); }
+.over { background: var(--color-progress-over); }
+.marker { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--color-progress-marker); }
+/* Done and in-progress fills are close in lightness, so a 2 px gap separates segments. */
+.segmented > div:not([style*='width: 0%']) { border-right: 2px solid var(--color-surface-default); }
 .text {
   font-size: var(--font-style-small-size);
   line-height: var(--font-style-small-line-height);

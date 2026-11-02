@@ -11,21 +11,32 @@ export type ApiClient = Client<paths>;
 
 /** Wrong sign-in details are also a 401, but mean "try again", not "signed out". */
 const SIGN_IN_PATH = '/api/v1/auth/sign-in';
-let unauthorizedHandler: (() => void) | null = null;
+/** 403 code while the user must choose a new password (P-30). */
+export const PASSWORD_CHANGE_REQUIRED = 'PASSWORD_CHANGE_REQUIRED';
 
-/**
- * Called when any request other than sign-in answers 401, as after the 8 h idle timeout.
- * FE-1 sets it to send the user to sign-in and back (NV-04).
- */
-export function setUnauthorizedHandler(handler: (() => void) | null): void {
-  unauthorizedHandler = handler;
+export interface SessionHandlers {
+  /** Any call but sign-in answered 401, as after the 8 h idle timeout. */
+  onUnauthorized?: () => void;
+  /** The server refused a call until the user sets a new password. */
+  onPasswordChangeRequired?: () => void;
+}
+let handlers: SessionHandlers = {};
+
+/** The shell sets these to send the user to sign-in, or to the new-password step. */
+export function setSessionHandlers(next: SessionHandlers): void {
+  handlers = next;
 }
 
 export function createApiClient(options: ClientOptions = {}): ApiClient {
-  const client = createClient<paths>({ credentials: 'same-origin', ...options });
+  // Looks fetch up per call, so tests and tools can replace it after this module loads.
+  const client = createClient<paths>({ baseUrl: globalThis.location?.origin ?? '', credentials: 'same-origin', fetch: (request) => globalThis.fetch(request), ...options });
   client.use({
-    onResponse({ response, schemaPath }) {
-      if (response.status === 401 && schemaPath !== SIGN_IN_PATH) unauthorizedHandler?.();
+    async onResponse({ response, schemaPath }) {
+      if (response.status === 401 && schemaPath !== SIGN_IN_PATH) handlers.onUnauthorized?.();
+      if (response.status === 403 && handlers.onPasswordChangeRequired) {
+        const body: unknown = await response.clone().json().catch(() => null);
+        if (isErrorResponse(body) && body.code === PASSWORD_CHANGE_REQUIRED) handlers.onPasswordChangeRequired();
+      }
       return undefined;
     },
   });

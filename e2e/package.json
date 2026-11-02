@@ -1,0 +1,17 @@
+{
+  "name": "@ijira/e2e",
+  "private": true,
+  "type": "module",
+  "description": "QA harness: API and Playwright tests against a built server and a dedicated _test database (QA-0).",
+  "scripts": {
+    "build:server": "node scripts/build-server.mjs",
+    "prepare:db": "node scripts/prepare-db.mjs",
+    "test": "npm run build:server && npm run prepare:db && playwright test",
+    "test:api": "npm run build:server && npm run prepare:db && playwright test --project=api",
+    "test:ui": "npm run build:server && npm run prepare:db && playwright test --project=ui",
+    "report": "playwright show-report .run/report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.64.1"
+  }
+}

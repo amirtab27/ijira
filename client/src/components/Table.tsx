@@ -16,6 +16,8 @@ export interface TableColumn<Row> {
   sortable?: boolean;
   /** Any CSS width. */
   width?: string;
+  /** Applied to the header and every cell, such as to hide the column on narrow screens. */
+  className?: string;
 }
 
 export interface TableSort {
@@ -35,7 +37,9 @@ export interface TableProps<Row> {
   /** Passing this adds the checkbox column. Shift-click selects a range; Ctrl/Cmd-click toggles a row. */
   selectedIds?: ReadonlySet<string>;
   onSelectionChange?: (ids: Set<string>) => void;
+  /** Enter or double-click opens a row; with `openOnClick`, a single click does too. */
   onRowOpen?: (row: Row) => void;
+  openOnClick?: boolean;
   loading?: boolean;
   skeletonRows?: number;
   /** Load failed; shows the message and Retry. */
@@ -50,7 +54,7 @@ const IGNORE_ROW_KEYS = 'input, textarea, select, [contenteditable="true"], [rol
 /** Rows 40 px, sticky header. J and K move between rows (N-KEYS), never inside a text input. */
 export function Table<Row>({
   'aria-label': ariaLabel, columns, rows, getRowId, getRowLabel, sort, onSortChange, selectedIds, onSelectionChange,
-  onRowOpen, loading, skeletonRows = 5, error, onRetry, empty,
+  onRowOpen, openOnClick, loading, skeletonRows = 5, error, onRetry, empty,
 }: TableProps<Row>) {
   const [activeId, setActiveId] = useState<string | null>(null);
   const anchor = useRef<string | null>(null);
@@ -94,8 +98,12 @@ export function Table<Row>({
       onRowOpen(rows[current]);
     }
   };
-  const onRowClick = (e: MouseEvent, id: string) => {
+  const onRowClick = (e: MouseEvent, id: string, row: Row) => {
     setActiveId(id);
+    if (openOnClick && onRowOpen && !selectable && !(e.target as HTMLElement).closest('a, button, input')) {
+      onRowOpen(row);
+      return;
+    }
     if (!selectable) return;
     if (e.shiftKey) {
       e.preventDefault();
@@ -139,7 +147,7 @@ export function Table<Row>({
           tabIndex={id === rovingId ? 0 : -1}
           aria-selected={selectable ? Boolean(selected) : undefined}
           className={cx(styles.row, styles.dataRow, selected && styles.selected)}
-          onClick={(e) => onRowClick(e, id)}
+          onClick={(e) => onRowClick(e, id, row)}
           onDoubleClick={onRowOpen && (() => onRowOpen(row))}
         >
           {selectable && (
@@ -156,7 +164,7 @@ export function Table<Row>({
               />
             </td>
           )}
-          {columns.map((col) => <td key={col.id} className={styles.cell}>{col.render(row)}</td>)}
+          {columns.map((col) => <td key={col.id} className={cx(styles.cell, col.className)}>{col.render(row)}</td>)}
         </tr>
       );
     });
@@ -164,7 +172,7 @@ export function Table<Row>({
 
   return (
     <div className={styles.wrap}>
-      <table className={styles.table} aria-label={ariaLabel} aria-busy={loading || undefined}>
+      <table className={cx(styles.table, openOnClick && styles.clickable)} aria-label={ariaLabel} aria-busy={loading || undefined}>
         <thead>
           <tr>
             {selectable && (
@@ -179,7 +187,7 @@ export function Table<Row>({
             {columns.map((col) => {
               const sorted = sort?.columnId === col.id ? sort.direction : undefined;
               return (
-                <th key={col.id} scope="col" className={styles.head} style={{ width: col.width }} aria-sort={col.sortable ? sorted ?? 'none' : undefined}>
+                <th key={col.id} scope="col" className={cx(styles.head, col.className)} style={{ width: col.width }} aria-sort={col.sortable ? sorted ?? 'none' : undefined}>
                   {col.sortable ? (
                     <button
                       type="button"

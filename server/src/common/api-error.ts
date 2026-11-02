@@ -22,8 +22,8 @@ export class ApiError extends HttpException {
   static unauthenticated() {
     return new ApiError(HttpStatus.UNAUTHORIZED, 'UNAUTHENTICATED', 'Sign in to continue.');
   }
-  static forbidden(message = 'You do not have permission to do this.') {
-    return new ApiError(HttpStatus.FORBIDDEN, 'FORBIDDEN', message);
+  static forbidden(message = 'You do not have permission to do this.', code = 'FORBIDDEN') {
+    return new ApiError(HttpStatus.FORBIDDEN, code, message);
   }
   /** Also the answer for anything the caller may not know exists (section 6.1 of the plan). */
   static notFound(message = 'Not found.') {

@@ -9,7 +9,21 @@ import { ApiError } from '../common/api-error';
 import { decodeCursor, encodeCursor } from '../common/pagination';
 import { DATABASE, Database } from '../db/database.module';
 import type { Users } from '../db/types';
-import { CreateUserDto, ListUsersQueryDto, UpdateProfileDto, UpdateUserDto, UserDto, UserListDto } from './users.dto';
+import {
+  CreateUserDto,
+  ListUsersQueryDto,
+  PasswordChangeReason,
+  PREFERENCE_KEY,
+  PREFERENCE_MAX_BYTES,
+  PreferenceDto,
+  UpdateProfileDto,
+  UpdateUserDto,
+  UserDto,
+  UserListDto,
+  UserLookupQueryDto,
+  UserSummaryDto,
+  UserSummaryListDto,
+} from './users.dto';
 
 type UserRow = Selectable<Users>;
 
@@ -27,12 +41,15 @@ const USER_COLUMNS = [
   'weekly_capacity_hours',
   'site_role',
   'active',
+  'password_change_reason',
   'last_sign_in_at',
   'created_at',
   'updated_at',
 ] as const;
 
 type PublicRow = Pick<UserRow, (typeof USER_COLUMNS)[number]>;
+
+export const FORMER_USER = 'Former user';
 
 export function initialsOf(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean);
@@ -41,12 +58,13 @@ export function initialsOf(name: string): string {
   return (first + last).toUpperCase();
 }
 
+/** Deleted users never reach this: every query that feeds it excludes them. */
 function toDto(row: PublicRow): UserDto {
   return {
     id: row.id,
-    username: row.username,
+    username: row.username as string,
     displayName: row.name,
-    email: row.email,
+    email: row.email as string,
     employeeId: row.employee_id,
     avatarUrl: row.avatar,
     initials: initialsOf(row.name),
@@ -54,10 +72,27 @@ function toDto(row: PublicRow): UserDto {
     weeklyCapacityHours: Number(row.weekly_capacity_hours),
     siteRole: row.site_role as UserDto['siteRole'],
     active: row.active,
+    passwordChangeRequired: row.password_change_reason as PasswordChangeReason | null,
     lastSignInAt: row.last_sign_in_at ? (row.last_sign_in_at as Date).toISOString() : null,
     createdAt: (row.created_at as Date).toISOString(),
     updatedAt: (row.updated_at as Date).toISOString(),
   };
+}
+
+export type SummaryRow = { id: number; username: string | null; name: string; avatar: string | null; active: boolean };
+export const SUMMARY_COLUMNS = ['id', 'username', 'name', 'avatar', 'active'] as const;
+
+export function toSummary(row: SummaryRow): UserSummaryDto {
+  return { id: row.id, username: row.username, displayName: row.name, avatarUrl: row.avatar, initials: initialsOf(row.name), active: row.active };
+}
+
+// Keys in audit details that name or identify a person, cleared when they are anonymised (P-29, P-38).
+const PERSONAL_KEYS = new Set(['username', 'email', 'name', 'displayName', 'employee_id', 'avatar', 'ip']);
+
+function scrub(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(scrub);
+  if (value === null || typeof value !== 'object') return value;
+  return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, PERSONAL_KEYS.has(k) ? '[removed]' : scrub(v)]));
 }
 
 function toColumns(dto: UpdateUserDto): Updateable<Users> {
@@ -139,6 +174,7 @@ export class UsersService {
             name: displayName,
             email,
             password_hash: passwordHash,
+            password_change_reason: 'new_account',
             created_by: actorId,
           })
           .returning(USER_COLUMNS)
@@ -180,24 +216,35 @@ export class UsersService {
     }
   }
 
-  /** US-02. Other sessions end, in case the password changed because someone else had it. This one carries on. */
-  async changeOwnPassword(id: number, currentPassword: string, newPassword: string, currentToken: string | null): Promise<void> {
+  /**
+   * US-02. Other sessions end, in case the password changed because someone else had it; this one carries on.
+   * While a change is required (P-30) the current password isn't asked for: the user has just signed in with it.
+   */
+  async changeOwnPassword(id: number, currentPassword: string | undefined, newPassword: string, currentToken: string | null): Promise<void> {
     const key = `password-change:${id}`;
     if (this.limiter.isBlocked(key, MAX_PASSWORD_CHANGE_FAILURES)) throw tooManyAttempts();
-    const user = await this.db.selectFrom('users').select('password_hash').where('id', '=', id).executeTakeFirstOrThrow();
-    if (!(await verifyPassword(user.password_hash, currentPassword))) {
-      this.limiter.recordFailure(key);
-      // Not 401: the session is fine, and the client must not treat this as being signed out.
-      throw new ApiError(HttpStatus.BAD_REQUEST, 'WRONG_PASSWORD', 'The current password is incorrect.', [
-        { field: 'currentPassword', message: 'The current password is incorrect.' },
+    const user = await this.db.selectFrom('users').select(['password_hash', 'password_change_reason']).where('id', '=', id).executeTakeFirstOrThrow();
+    if (user.password_change_reason === null) {
+      if (currentPassword === undefined) throw ApiError.validation([{ field: 'currentPassword', message: 'currentPassword is required' }]);
+      if (!(await verifyPassword(user.password_hash, currentPassword))) {
+        this.limiter.recordFailure(key);
+        // Not 401: the session is fine, and the client must not treat this as being signed out.
+        throw new ApiError(HttpStatus.BAD_REQUEST, 'WRONG_PASSWORD', 'The current password is incorrect.', [
+          { field: 'currentPassword', message: 'The current password is incorrect.' },
+        ]);
+      }
+      this.limiter.clear(key);
+    }
+    if (user.password_hash && (await verifyPassword(user.password_hash, newPassword))) {
+      throw new ApiError(HttpStatus.BAD_REQUEST, 'SAME_PASSWORD', 'Choose a password different from the current one.', [
+        { field: 'newPassword', message: 'Choose a password different from the current one.' },
       ]);
     }
-    this.limiter.clear(key);
     const passwordHash = await hashPassword(newPassword);
     await this.db.transaction().execute(async (trx) => {
-      await trx.updateTable('users').set({ password_hash: passwordHash }).where('id', '=', id).execute();
+      await trx.updateTable('users').set({ password_hash: passwordHash, password_change_reason: null }).where('id', '=', id).execute();
       await this.sessions.revokeAllForUser(id, trx, currentToken);
-      await this.audit.record({ actorId: id, action: 'user.password_change', entity: 'user', entityId: id }, trx);
+      await this.audit.record({ actorId: id, action: 'user.password_change', entity: 'user', entityId: id, detail: { required: user.password_change_reason } }, trx);
     });
   }
 
@@ -206,7 +253,7 @@ export class UsersService {
     const passwordHash = await hashPassword(newPassword);
     await this.db.transaction().execute(async (trx) => {
       await this.lockUser(trx, id);
-      await trx.updateTable('users').set({ password_hash: passwordHash }).where('id', '=', id).execute();
+      await trx.updateTable('users').set({ password_hash: passwordHash, password_change_reason: 'reset' }).where('id', '=', id).execute();
       await this.sessions.revokeAllForUser(id, trx);
       await this.audit.record({ actorId, action: 'user.password_reset', entity: 'user', entityId: id }, trx);
     });
@@ -235,7 +282,10 @@ export class UsersService {
     });
   }
 
-  /** The row stays so work items, comments and history still name the person. Their credentials go. */
+  /**
+   * P-29, P-38: the row stays, so work, comments and history still link to someone, but everything identifying goes:
+   * the person shows as "Former user", and their username and email are free for reuse. Text others wrote is untouched.
+   */
   async delete(id: number, actorId: number): Promise<void> {
     await this.db.transaction().execute(async (trx) => {
       const admins = await this.lockActiveAdmins(trx);
@@ -243,12 +293,78 @@ export class UsersService {
       this.assertNotLastAdmin(admins, id);
       await trx
         .updateTable('users')
-        .set({ deleted_at: sql`now()`, active: false, password_hash: null, sso_id: null })
+        .set({
+          deleted_at: sql`now()`,
+          active: false,
+          name: FORMER_USER,
+          username: null,
+          email: null,
+          employee_id: null,
+          avatar: null,
+          password_hash: null,
+          sso_id: null,
+          password_change_reason: null,
+        })
         .where('id', '=', id)
         .execute();
       await this.sessions.revokeAllForUser(id, trx);
-      await this.audit.record({ actorId, action: 'user.delete', entity: 'user', entityId: id }, trx);
+      // Access and personal settings serve no one now.
+      for (const table of ['space_members', 'user_preferences', 'watchers', 'stars', 'recent_items', 'recent_spaces', 'user_group_members', 'board_admins'] as const) {
+        await trx.deleteFrom(table).where('user_id', '=', id).execute();
+      }
+      // The audit trail keeps what happened and the link to the row; details that named the person are cleared.
+      const rows = await trx.selectFrom('audit_log').select(['id', 'detail']).where('entity', '=', 'user').where('entity_id', '=', String(id)).where('detail', 'is not', null).execute();
+      for (const row of rows) {
+        await trx.updateTable('audit_log').set({ detail: JSON.stringify(scrub(row.detail)) }).where('id', '=', row.id).execute();
+      }
+      await this.audit.record({ actorId, action: 'user.delete', entity: 'user', entityId: id, detail: { anonymised: true } }, trx);
     });
+  }
+
+  /** Pickers (assignee, lead, people): active people only, as deactivated ones can't be given work (US-02). No emails. */
+  async lookup(query: UserLookupQueryDto, spaceId: number | null): Promise<UserSummaryListDto> {
+    let q = this.db.selectFrom('users').select(SUMMARY_COLUMNS).where('deleted_at', 'is', null).where('active', '=', true);
+    if (spaceId !== null) q = q.where('id', 'in', (eb) => eb.selectFrom('space_members').select('user_id').where('space_id', '=', spaceId));
+    if (query.search) {
+      const pattern = `%${query.search.replace(/[\\%_]/g, '\\$&')}%`;
+      q = q.where((eb) => eb.or([eb('name', 'ilike', pattern), eb('username', 'ilike', pattern), eb('email', 'ilike', pattern)]));
+    }
+    if (query.cursor) {
+      const { name, id } = this.readCursor(query.cursor);
+      q = q.where(sql<boolean>`(lower(name), id) > (lower(${name}), ${id}::int)`);
+    }
+    const rows = await q.orderBy(sql`lower(name)`).orderBy('id').limit(query.limit + 1).execute();
+    const page = rows.slice(0, query.limit);
+    const last = page[page.length - 1];
+    return { items: page.map(toSummary), nextCursor: rows.length > query.limit ? encodeCursor({ name: last.name, id: last.id }) : null };
+  }
+
+  async preferences(userId: number): Promise<PreferenceDto[]> {
+    const rows = await this.db.selectFrom('user_preferences').selectAll().where('user_id', '=', userId).orderBy('key').execute();
+    return rows.map((r) => ({ key: r.key, value: r.value as Record<string, unknown>, updatedAt: (r.updated_at as Date).toISOString() }));
+  }
+
+  async preference(userId: number, key: string): Promise<PreferenceDto> {
+    const row = await this.db.selectFrom('user_preferences').selectAll().where('user_id', '=', userId).where('key', '=', key).executeTakeFirst();
+    if (!row) throw ApiError.notFound();
+    return { key: row.key, value: row.value as Record<string, unknown>, updatedAt: (row.updated_at as Date).toISOString() };
+  }
+
+  async putPreference(userId: number, key: string, value: Record<string, unknown>): Promise<PreferenceDto> {
+    if (!PREFERENCE_KEY.test(key)) throw ApiError.validation([{ field: 'key', message: 'key must be a lowercase name, optionally with a suffix after a colon, such as tabs:PTB' }]);
+    const json = JSON.stringify(value);
+    if (Buffer.byteLength(json) > PREFERENCE_MAX_BYTES) throw ApiError.validation([{ field: 'value', message: `value must be at most ${PREFERENCE_MAX_BYTES / 1024} KB` }]);
+    const row = await this.db
+      .insertInto('user_preferences')
+      .values({ user_id: userId, key, value: json })
+      .onConflict((oc) => oc.columns(['user_id', 'key']).doUpdateSet({ value: json, updated_at: sql`now()` }))
+      .returningAll()
+      .executeTakeFirstOrThrow();
+    return { key: row.key, value: row.value as Record<string, unknown>, updatedAt: (row.updated_at as Date).toISOString() };
+  }
+
+  async deletePreference(userId: number, key: string): Promise<void> {
+    await this.db.deleteFrom('user_preferences').where('user_id', '=', userId).where('key', '=', key).execute();
   }
 
   private async lockUser(trx: Database, id: number): Promise<PublicRow> {

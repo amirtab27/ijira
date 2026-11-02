@@ -114,7 +114,7 @@ export interface Comments {
 export interface Components {
   created_at: Generated<Timestamp>;
   created_by: number | null;
-  default_assignee_id: number | null;
+  default_assignee: Generated<string>;
   deleted_at: Timestamp | null;
   description: string | null;
   id: Generated<number>;
@@ -297,6 +297,7 @@ export interface Spaces {
   created_at: Generated<Timestamp>;
   created_by: number | null;
   default_assignee: Generated<string>;
+  default_priority_id: number | null;
   deleted_at: Timestamp | null;
   description: string | null;
   icon: Generated<string>;
@@ -349,7 +350,7 @@ export interface Statuses {
   created_by: number | null;
   deleted_at: Timestamp | null;
   id: Generated<number>;
-  is_final: boolean;
+  is_final: Generated<boolean>;
   name: string;
   updated_at: Generated<Timestamp>;
 }
@@ -382,17 +383,18 @@ export interface Users {
   created_at: Generated<Timestamp>;
   created_by: number | null;
   deleted_at: Timestamp | null;
-  email: string;
+  email: string | null;
   employee_id: string | null;
   id: Generated<number>;
   last_sign_in_at: Timestamp | null;
   name: string;
+  password_change_reason: string | null;
   password_hash: string | null;
   site_role: Generated<string>;
   sso_id: string | null;
   time_zone: Generated<string>;
   updated_at: Generated<Timestamp>;
-  username: string;
+  username: string | null;
   weekly_capacity_hours: Generated<Numeric>;
 }
 
@@ -419,14 +421,22 @@ export interface Workflows {
   created_at: Generated<Timestamp>;
   created_by: number | null;
   deleted_at: Timestamp | null;
+  description: string | null;
+  draft: Json | null;
+  draft_base_version: number | null;
+  draft_updated_at: Timestamp | null;
+  draft_updated_by: number | null;
   id: Generated<number>;
+  is_template: Generated<boolean>;
   name: string;
   updated_at: Generated<Timestamp>;
+  version: Generated<number>;
 }
 
 export interface WorkflowStatuses {
-  allow_all: Generated<boolean>;
   is_initial: Generated<boolean>;
+  layout_x: number | null;
+  layout_y: number | null;
   position: Generated<number>;
   status_id: number;
   workflow_id: number;
@@ -436,7 +446,7 @@ export interface WorkflowTransitions {
   conditions: Generated<Json>;
   created_at: Generated<Timestamp>;
   created_by: number | null;
-  from_status_id: number;
+  from_status_id: number | null;
   id: Generated<number>;
   name: string;
   post_functions: Generated<Json>;
@@ -502,6 +512,7 @@ export interface WorkTypeFields {
 }
 
 export interface WorkTypes {
+  color: Generated<string>;
   created_at: Generated<Timestamp>;
   created_by: number | null;
   deleted_at: Timestamp | null;

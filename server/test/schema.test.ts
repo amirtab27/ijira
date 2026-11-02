@@ -35,17 +35,24 @@ describe('baseline schema', () => {
     expect(columns).toContain('boards.type');
   });
 
-  it('leaves the final-status mark without behaviour while P-21 is open', async () => {
-    const def = await pool.query(
-      `SELECT column_default FROM information_schema.columns WHERE table_name = 'statuses' AND column_name = 'is_final'`,
+  it('seeds exactly the three default statuses, only Done final, with final off by default (P-21, P-22, P-23)', async () => {
+    const seeded = await pool.query(`SELECT name, category, is_final FROM statuses WHERE created_by IS NULL ORDER BY id`);
+    expect(seeded.rows).toEqual([
+      { name: 'To Do', category: 'todo', is_final: false },
+      { name: 'In Progress', category: 'in_progress', is_final: false },
+      { name: 'Done', category: 'done', is_final: true },
+    ]);
+    const def = await pool.query(`SELECT column_default FROM information_schema.columns WHERE table_name = 'statuses' AND column_name = 'is_final'`);
+    expect(def.rows[0].column_default).toBe('false');
+    const template = await pool.query(
+      `SELECT t.from_status_id, s.name FROM workflow_transitions t JOIN workflows w ON w.id = t.workflow_id JOIN statuses s ON s.id = t.to_status_id WHERE w.is_template ORDER BY t.id`,
     );
-    expect(def.rows[0].column_default).toBeNull();
-    const triggers = await pool.query(
-      `SELECT tgname FROM pg_trigger WHERE tgrelid IN ('statuses'::regclass, 'work_items'::regclass) AND NOT tgisinternal AND tgname <> 'set_updated_at'`,
-    );
-    expect(triggers.rows).toEqual([]);
-    const statuses = await pool.query('SELECT count(*) FROM statuses');
-    expect(statuses.rows[0].count).toBe(0);
+    // Any to any (P-22): one allow-all transition into each status.
+    expect(template.rows).toEqual([
+      { from_status_id: null, name: 'To Do' },
+      { from_status_id: null, name: 'In Progress' },
+      { from_status_id: null, name: 'Done' },
+    ]);
   });
 
   it('allows the numeric custom estimation statistic only with a field (SC-20)', async () => {

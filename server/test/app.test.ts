@@ -119,7 +119,7 @@ describe('API', () => {
   describe('product name and audit log', () => {
     it('starts as iJIRA, readable without signing in', async () => {
       const res = await http().get('/api/v1/settings/public').expect(200);
-      expect(res.body).toEqual({ productName: 'iJIRA' });
+      expect(res.body).toMatchObject({ productName: 'iJIRA' });
     });
 
     it('changes in one place and leaves an audit row', async () => {

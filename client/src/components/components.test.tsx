@@ -558,7 +558,7 @@ describe('SidePanel', () => {
     const onRetry = vi.fn();
     render(<Demo error onRetry={onRetry} />);
     await user.click(screen.getByRole('button', { name: 'Card' }));
-    await user.click(screen.getByRole('button', { name: 'Retry' }));
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
     expect(onRetry).toHaveBeenCalled();
   });
 });
@@ -750,7 +750,7 @@ describe('Table', () => {
     const { rerender } = render(<Table {...base} rows={[]} loading />);
     expect(screen.getByRole('table')).toHaveAttribute('aria-busy', 'true');
     rerender(<Table {...base} rows={[]} error onRetry={onRetry} />);
-    await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(onRetry).toHaveBeenCalled();
     rerender(<Table {...base} rows={[]} />);
     expect(screen.getByText('Nothing to show.')).toBeInTheDocument();

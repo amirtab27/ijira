@@ -1,10 +1,11 @@
 {
   "product": {
-    "tabTitle": "{page} – {productName}"
+    "tabTitle": "{page} – {productName}",
+    "defaultName": "iJIRA"
   },
   "topBar": {
     "search": "Search",
-    "create": "+ Create",
+    "create": "Create",
     "notifications": "Notifications, {count} unread",
     "notificationsNone": "Notifications",
     "settings": "Settings"
@@ -28,7 +29,7 @@
     "close": "Close",
     "edit": "Edit",
     "done": "Done",
-    "retry": "Retry",
+    "retry": "Try again",
     "moreActions": "More actions",
     "more": "More",
     "loading": "Loading",
@@ -36,7 +37,7 @@
     "assignToMe": "Assign to me",
     "add": "Add…",
     "clearFilters": "Clear filters",
-    "inlineCreate": "+ Create",
+    "inlineCreate": "Create",
     "createAnother": "Create another"
   },
   "field": {
@@ -63,7 +64,10 @@
     "unassigned": "Unassigned",
     "deactivated": "{name} (Deactivated)",
     "moreCount": "+{count}",
-    "moreLabel": { "one": "{count} more person", "other": "{count} more people" }
+    "moreLabel": {
+      "one": "{count} more person",
+      "other": "{count} more people"
+    }
   },
   "tag": {
     "remove": "Remove {label}"
@@ -121,13 +125,12 @@
     "empty": "Nothing to show."
   },
   "empty": {
-    "columnTitle": "No work items",
     "column": "No work items. Create a work item to get started.",
     "noResultsTitle": "No results",
     "noResults": "Try changing or clearing your filters."
   },
   "toast": {
-    "region": "Notifications",
+    "region": "Messages",
     "dismiss": "Dismiss"
   },
   "progress": {
@@ -164,7 +167,10 @@
     "dateRange": "{start} – {end}"
   },
   "workItem": {
-    "count": { "one": "{count} work item", "other": "{count} work items" },
+    "count": {
+      "one": "{count} work item",
+      "other": "{count} work items"
+    },
     "created": "{key} has been created",
     "moveFailed": "Couldn't move {key}. Try again.",
     "movedLive": "{key} moved to {status}",
@@ -181,10 +187,101 @@
     "summaryRequired": "Enter a summary",
     "signInFailed": "Incorrect username, email or password.",
     "permissionDenied": "You don't have permission to view this. Ask a space admin for access.",
-    "notFound": "This work item doesn't exist, or you don't have access to it."
+    "notFound": "This work item doesn't exist, or you don't have access to it.",
+    "permissionDeniedSite": "You don't have permission to view this. Ask a site admin for access."
   },
-  "app": {
-    "placeholderTitle": "Nothing here yet",
-    "placeholderBody": "Screens arrive with the next work package."
+  "shell": {
+    "skipLink": "Skip to main content",
+    "mainNav": "Main",
+    "home": "{productName} home",
+    "profileMenu": "Your profile and settings",
+    "signOut": "Sign out",
+    "signOutFailed": "Couldn't sign out. Try again.",
+    "customize": "Customize sidebar",
+    "collapse": "Collapse sidebar",
+    "expand": "Expand sidebar",
+    "resize": "Resize sidebar",
+    "notFoundTitle": "Page not found",
+    "notFoundBody": "This page doesn't exist, or you don't have access to it.",
+    "deniedTitle": "You don't have access",
+    "deniedBody": "You don't have permission to view this. Ask a space admin for access.",
+    "errorTitle": "Something went wrong",
+    "errorBody": "This page didn't load. Try again.",
+    "goForYou": "Go to For you",
+    "loading": "Loading",
+    "deniedBodySite": "You don't have permission to view this. Ask a site admin for access."
+  },
+  "signIn": {
+    "page": "Sign in",
+    "title": "Sign in to {productName}",
+    "logoAlt": "Integra",
+    "identifier": "Username or email",
+    "password": "Password",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "submit": "Sign in",
+    "help": "Forgot your password? Ask a site admin to reset it.",
+    "identifierRequired": "Enter your username or email",
+    "passwordRequired": "Enter your password",
+    "wrong": "Incorrect username, email or password.",
+    "tooMany": "Too many attempts. Wait a few minutes and try again.",
+    "server": "Couldn't sign in. Check your connection and try again.",
+    "expired": "Your session has ended. Sign in again to continue."
+  },
+  "newPassword": {
+    "page": "Set a new password",
+    "title": "Set a new password",
+    "reasonReset": "A site admin reset your password. Choose a new one to continue.",
+    "reasonNewAccount": "Welcome. Choose your own password to continue.",
+    "reasonUnknown": "Choose a new password to continue.",
+    "newLabel": "New password",
+    "confirmLabel": "Confirm new password",
+    "lengthHelp": "Use 8 to 128 characters.",
+    "save": "Save password",
+    "signOut": "Sign out",
+    "newRequired": "Enter a new password",
+    "confirmRequired": "Confirm your new password",
+    "length": "Use 8 to 128 characters.",
+    "mismatch": "These passwords don't match.",
+    "same": "Choose a password different from the one your admin set.",
+    "server": "Couldn't save your password. Try again.",
+    "changed": "Your password has been changed."
+  },
+  "forYou": {
+    "page": "For you",
+    "title": "For you",
+    "tabsLabel": "For you",
+    "tabAssigned": "Assigned to me",
+    "tabRecent": "Recent",
+    "tabStarred": "Starred",
+    "tabWatching": "Watching",
+    "colKey": "Key",
+    "colSummary": "Summary",
+    "colSpace": "Space",
+    "colStatus": "Status",
+    "colPriority": "Priority",
+    "colAssignee": "Assignee",
+    "colDue": "Due",
+    "colViewed": "Viewed",
+    "colUpdated": "Updated",
+    "groupBoards": "Boards",
+    "groupSpaces": "Spaces",
+    "star": "Star",
+    "removeStar": "Remove star",
+    "overdue": "Overdue, due {date}",
+    "noDue": "No due date",
+    "loadMore": "Load more",
+    "emptyAssignedTitle": "Nothing assigned to you",
+    "emptyAssigned": "Work items assigned to you show up here.",
+    "emptyRecentTitle": "Nothing viewed yet",
+    "emptyRecent": "Work items you open show up here.",
+    "emptyStarredTitle": "Nothing starred yet",
+    "emptyStarred": "Star a space or board to find it here.",
+    "viewSpaces": "View spaces",
+    "emptyWatchingTitle": "Nothing watched yet",
+    "emptyWatching": "Watch a work item to follow its changes here.",
+    "error": "Couldn't load this list.",
+    "starFailed": "Couldn't change the star. Try again.",
+    "loadMoreFailed": "Couldn't load more. Try again."
   }
 }

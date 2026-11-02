@@ -92,7 +92,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponseDto'
-      summary: The signed-in user, including their site role
+      summary: The signed-in user, including site role and passwordChangeRequired
       tags:
         - me
     patch:
@@ -123,17 +123,20 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponseDto'
-        '409':
-          description: Conflict with current state
+        '403':
+          description: Signed in but not permitted
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponseDto'
-      summary: Edit your own profile (US-03)
+      summary: Edit your own display name, avatar and time zone (US-03, P-31)
       tags:
         - me
   /api/v1/me/password:
     post:
+      description: >-
+        currentPassword is required unless passwordChangeRequired is set (P-30). 400 SAME_PASSWORD if the new one
+        matches the current one.
       operationId: changeMyPassword
       parameters: []
       requestBody:
@@ -144,7 +147,7 @@ paths:
               $ref: '#/components/schemas/ChangePasswordDto'
       responses:
         '204':
-          description: Changed
+          description: Changed; passwordChangeRequired is now null
         '400':
           description: Invalid request
           content:
@@ -166,6 +169,206 @@ paths:
       summary: Change your own password (US-02). Ends your other sessions
       tags:
         - me
+  /api/v1/me/preferences:
+    get:
+      operationId: listMyPreferences
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PreferenceListDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: 'All your saved preferences: sidebar, tab order, last board (NV-02, SP-05)'
+      tags:
+        - me
+  /api/v1/me/preferences/{key}:
+    get:
+      operationId: getMyPreference
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PreferenceDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: One saved preference
+      tags:
+        - me
+    put:
+      description: >-
+        Keys are a lowercase name with an optional suffix, such as sidebar, tabs:PTB or board:PTB. Values are JSON
+        objects up to 16 KB.
+      operationId: putMyPreference
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PutPreferenceDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PreferenceDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Save a preference, replacing any earlier value
+      tags:
+        - me
+    delete:
+      operationId: deleteMyPreference
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Removed
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Go back to the default. Safe to repeat
+      tags:
+        - me
+  /api/v1/user-lookup:
+    get:
+      description: No emails. With spaceKey, members of that space only, as for an assignee picker.
+      operationId: lookupUsers
+      parameters:
+        - name: cursor
+          required: false
+          in: query
+          description: Opaque; pass back nextCursor from the previous page.
+          schema:
+            type: string
+        - name: limit
+          required: false
+          in: query
+          schema:
+            minimum: 1
+            maximum: 200
+            default: 50
+            type: number
+        - name: search
+          required: false
+          in: query
+          description: Matches part of the display name, username or email.
+          schema:
+            maxLength: 100
+            type: string
+        - name: spaceKey
+          required: false
+          in: query
+          description: Only members of this space, such as for an assignee picker. 404 if the caller cannot see it.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserSummaryListDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Find active people for pickers. Any signed-in user
+      tags:
+        - users
   /api/v1/users:
     get:
       operationId: listUsers
@@ -269,7 +472,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponseDto'
-      summary: Create an account (A-01). Site admins only
+      summary: Create an account (A-01). They must change the password at first sign-in (P-30). Site admins only
       tags:
         - users
   /api/v1/users/{id}:
@@ -360,11 +563,13 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponseDto'
-      summary: Edit a profile, username or site role (US-05). Site admins only
+      summary: Edit a profile, including email, employee ID, capacity, username and site role (P-31, US-05). Site admins only
       tags:
         - users
     delete:
-      description: They can no longer sign in and leave the list. Their history remains, and their username and email stay taken.
+      description: >-
+        Shown as "Former user" everywhere; username, email, employee ID, avatar and credentials are cleared, so the
+        username and email can be reused. No restore.
       operationId: deleteUser
       parameters:
         - name: id
@@ -399,7 +604,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponseDto'
-      summary: Delete a user (US-02). Site admins only
+      summary: Delete a user, anonymising them (US-02, P-29, P-38). Site admins only
       tags:
         - users
   /api/v1/users/{id}/password:
@@ -444,7 +649,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponseDto'
-      summary: Reset a password (US-02, A-02). Ends all their sessions. Site admins only
+      summary: >-
+        Reset a password (US-02, A-02). Ends their sessions; they must change it at next sign-in (P-30). Site admins
+        only
       tags:
         - users
   /api/v1/users/{id}/deactivate:
@@ -559,7 +766,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PublicSettingsDto'
+                $ref: '#/components/schemas/ProductNameDto'
         '400':
           description: Invalid request
           content:
@@ -581,6 +788,2936 @@ paths:
       summary: Change the product name. Site admins only
       tags:
         - settings
+  /api/v1/statuses:
+    get:
+      operationId: listStatuses
+      parameters:
+        - name: cursor
+          required: false
+          in: query
+          description: Opaque; pass back nextCursor from the previous page.
+          schema:
+            type: string
+        - name: limit
+          required: false
+          in: query
+          schema:
+            minimum: 1
+            maximum: 200
+            default: 50
+            type: number
+        - name: search
+          required: false
+          in: query
+          schema:
+            maxLength: 100
+            type: string
+        - name: category
+          required: false
+          in: query
+          schema:
+            $ref: '#/components/schemas/StatusCategory'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatusListDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Site-wide statuses (WF-02), by category then name. Any signed-in user; usage for site admins
+      tags:
+        - statuses
+    post:
+      operationId: createStatus
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateStatusDto'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatusDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Create a status. Not final unless asked (P-21). Site admins only
+      tags:
+        - statuses
+  /api/v1/statuses/{id}/usage:
+    get:
+      operationId: getStatusUsage
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatusUsageDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: What uses a status, for the confirmations before a flag change or delete. Site admins only
+      tags:
+        - statuses
+  /api/v1/statuses/{id}:
+    patch:
+      description: >-
+        Changing isFinal recalculates at once: items in the status gain or lose resolution, dated now, with history
+        (P-24). Only a Done-category status can be final; moving a final one out of Done is 409 FINAL_STATUS_CATEGORY
+        (provisional rule).
+      operationId: updateStatus
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateStatusDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatusDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Rename, recategorise or change the final flag. Site admins only
+      tags:
+        - statuses
+    delete:
+      operationId: deleteStatus
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      responses:
+        '204':
+          description: Deleted
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Delete a status no workflow or item uses (409 STATUS_IN_USE otherwise). Site admins only
+      tags:
+        - statuses
+  /api/v1/resolutions:
+    get:
+      operationId: listResolutions
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResolutionListDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Resolution values (A-09). Any signed-in user
+      tags:
+        - statuses
+  /api/v1/workflows:
+    get:
+      operationId: listWorkflows
+      parameters:
+        - name: cursor
+          required: false
+          in: query
+          description: Opaque; pass back nextCursor from the previous page.
+          schema:
+            type: string
+        - name: limit
+          required: false
+          in: query
+          schema:
+            minimum: 1
+            maximum: 200
+            default: 50
+            type: number
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowListDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: All workflows, A to Z. Any signed-in user; editing is for site admins
+      tags:
+        - workflows
+    post:
+      operationId: createWorkflow
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateWorkflowDto'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: 'Create a workflow: unpublished, with a draft holding the start status. Site admins only'
+      tags:
+        - workflows
+  /api/v1/workflows/{id}:
+    get:
+      operationId: getWorkflow
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: 'A workflow: published version, shared draft and uses (WF-03)'
+      tags:
+        - workflows
+    patch:
+      operationId: updateWorkflow
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateWorkflowDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Rename or describe. Applies at once, outside the draft. Site admins only
+      tags:
+        - workflows
+    delete:
+      operationId: deleteWorkflow
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      responses:
+        '204':
+          description: Deleted
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Delete a workflow no work type uses. Site admins only
+      tags:
+        - workflows
+  /api/v1/workflows/{id}/copy:
+    post:
+      operationId: copyWorkflow
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CopyWorkflowDto'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Copy a workflow, the locked default included. The copy is published at once. Site admins only
+      tags:
+        - workflows
+  /api/v1/workflows/{id}/draft:
+    put:
+      description: >-
+        Items keep using the published version. 409 WORKFLOW_CHANGED if baseVersion is no longer the published version.
+        409 WORKFLOW_LOCKED on the default.
+      operationId: saveWorkflowDraft
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveDraftDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Save the shared draft. Site admins only
+      tags:
+        - workflows
+    delete:
+      operationId: discardWorkflowDraft
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      responses:
+        '204':
+          description: Discarded
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Discard the draft. Site admins only
+      tags:
+        - workflows
+  /api/v1/workflows/{id}/draft/impact:
+    post:
+      operationId: getWorkflowDraftImpact
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MigrationImpactDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Which items publishing the draft would need to move. Changes nothing. Site admins only
+      tags:
+        - workflows
+  /api/v1/workflows/{id}/publish:
+    post:
+      description: >-
+        400 WORKFLOW_INVALID: no start status, an unreachable status, or a set-resolution rule into a non-final status.
+        409: WORKFLOW_CHANGED, NO_DRAFT, MIGRATION_REQUIRED (unmapped rows in fieldErrors) or MIGRATION_COUNTS_CHANGED.
+      operationId: publishWorkflow
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublishWorkflowDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Publish the draft, moving items per the mappings (WF-06). All or nothing. Site admins only
+      tags:
+        - workflows
+  /api/v1/spaces/{key}/work-types/{id}/workflow/impact:
+    post:
+      operationId: getWorkTypeWorkflowImpact
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkTypeWorkflowImpactDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MigrationImpactDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Which items changing this work type's workflow would need to move. Changes nothing. Administer space
+      tags:
+        - workflows
+  /api/v1/spaces/{key}/work-types/{id}/workflow:
+    put:
+      operationId: setWorkTypeWorkflow
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetWorkTypeWorkflowDto'
+      responses:
+        '204':
+          description: Changed
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Choose the workflow a work type uses, moving its items (WF-06). Administer space
+      tags:
+        - workflows
+  /api/v1/work-items/{key}/transitions:
+    get:
+      operationId: listTransitions
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AvailableTransitionListDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Moves open to the caller from where this item is, for menus and drop zones (WF-04, WF-09)
+      tags:
+        - work-items
+    post:
+      description: >-
+        409 TRANSITION_NOT_ALLOWED: not available from here. 403 FORBIDDEN: no Transition permission; 403
+        TRANSITION_CONDITION_FAILED. 400 TRANSITION_VALIDATION_FAILED: a required field or comment is missing, per
+        field. 409 SPACE_ARCHIVED, ITEM_ARCHIVED. Resolution follows P-21.
+      operationId: transitionItem
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExecuteTransitionDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransitionResultDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Move an item along a transition
+      tags:
+        - work-items
+  /api/v1/spaces:
+    get:
+      description: state=archived and state=trash are for site admins, with item counts, for the Spaces admin page.
+      operationId: listSpaces
+      parameters:
+        - name: cursor
+          required: false
+          in: query
+          description: Opaque; pass back nextCursor from the previous page.
+          schema:
+            type: string
+        - name: limit
+          required: false
+          in: query
+          schema:
+            minimum: 1
+            maximum: 200
+            default: 50
+            type: number
+        - name: search
+          required: false
+          in: query
+          description: Part of the name or key, ignoring case.
+          schema:
+            maxLength: 100
+            type: string
+        - name: category
+          required: false
+          in: query
+          schema:
+            type: string
+        - name: leadId
+          required: false
+          in: query
+          schema:
+            type: number
+        - name: sort
+          required: false
+          in: query
+          schema:
+            default: name
+            type: string
+            enum:
+              - name
+              - key
+              - lead
+        - name: dir
+          required: false
+          in: query
+          schema:
+            default: asc
+            type: string
+            enum:
+              - asc
+              - desc
+        - name: state
+          required: false
+          in: query
+          description: 'Archived and trash: site admins only.'
+          schema:
+            default: active
+            type: string
+            enum:
+              - active
+              - archived
+              - trash
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpaceListDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: 'Space directory (U-DIR): the caller''s spaces; all for site admins (P-14)'
+      tags:
+        - spaces
+    post:
+      operationId: createSpace
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSpaceDto'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpaceDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Create a space from the Kanban template (SP-01, SP-02, A-03). Site admins only
+      tags:
+        - spaces
+  /api/v1/spaces/filter-options:
+    get:
+      operationId: getSpaceFilterOptions
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpaceFilterOptionsDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Categories and leads for the directory filters, from visible spaces only (P-14)
+      tags:
+        - spaces
+  /api/v1/spaces/trash/{key}/restore:
+    post:
+      operationId: restoreSpace
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpaceDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Restore a space from the trash within 60 days (SP-03). Site admins only
+      tags:
+        - spaces
+  /api/v1/spaces/{key}:
+    get:
+      operationId: getSpace
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpaceDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: A space, with its boards and the caller's permissions in it
+      tags:
+        - spaces
+    patch:
+      operationId: updateSpace
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateSpaceDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpaceDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Details page. Administer space; the key only while there are no items (409 SPACE_KEY_LOCKED)
+      tags:
+        - spaces
+    delete:
+      operationId: deleteSpace
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '204':
+          description: In the trash
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Move a space to the trash; purged after 60 days (SP-03). Site admins only
+      tags:
+        - spaces
+  /api/v1/spaces/{key}/archive:
+    post:
+      operationId: archiveSpace
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpaceDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: 'Archive: hidden from members until restored, nothing deleted (SP-03, Q5). Site admins only'
+      tags:
+        - spaces
+  /api/v1/spaces/{key}/unarchive:
+    post:
+      operationId: unarchiveSpace
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpaceDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Restore an archived space. Site admins only
+      tags:
+        - spaces
+  /api/v1/spaces/{key}/settings-summary:
+    get:
+      operationId: getSpaceSettingsSummary
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpaceSettingsSummaryDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Summary page of space settings. Administer space
+      tags:
+        - space-settings
+  /api/v1/spaces/{key}/roles:
+    get:
+      operationId: listSpaceRoles
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleListDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Space roles (US-06). Browse space
+      tags:
+        - space-settings
+    post:
+      operationId: createSpaceRole
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleNameDto'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Add a custom role, with no permissions to start. Administer space
+      tags:
+        - space-settings
+  /api/v1/spaces/{key}/roles/{id}:
+    patch:
+      operationId: renameSpaceRole
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleNameDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Rename a custom role (409 ROLE_PROTECTED for the defaults). Administer space
+      tags:
+        - space-settings
+    delete:
+      operationId: deleteSpaceRole
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+        - name: moveMembersTo
+          required: false
+          in: query
+          description: 'Required if the role has members: the role they move to.'
+          schema:
+            type: number
+      responses:
+        '204':
+          description: Deleted
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Delete a custom role, moving its people (409 ROLE_IN_USE without moveMembersTo). Administer space
+      tags:
+        - space-settings
+  /api/v1/spaces/{key}/members:
+    get:
+      operationId: listSpaceMembers
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: cursor
+          required: false
+          in: query
+          description: Opaque; pass back nextCursor from the previous page.
+          schema:
+            type: string
+        - name: limit
+          required: false
+          in: query
+          schema:
+            minimum: 1
+            maximum: 200
+            default: 50
+            type: number
+        - name: search
+          required: false
+          in: query
+          schema:
+            maxLength: 100
+            type: string
+        - name: roleId
+          required: false
+          in: query
+          schema:
+            type: number
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberListDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: People page, with emails. Administer space. Pickers use /user-lookup?spaceKey= instead
+      tags:
+        - space-settings
+    post:
+      operationId: addSpaceMembers
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddMembersDto'
+      responses:
+        '204':
+          description: Added
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Add people with a role, Member by default. Administer space
+      tags:
+        - space-settings
+  /api/v1/spaces/{key}/members/{userId}:
+    patch:
+      operationId: changeSpaceMemberRole
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: userId
+          required: true
+          in: path
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangeMemberRoleDto'
+      responses:
+        '204':
+          description: Changed
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Change a person's role. 409 LAST_SPACE_ADMIN, unless a site admin does it. Administer space
+      tags:
+        - space-settings
+    delete:
+      operationId: removeSpaceMember
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: userId
+          required: true
+          in: path
+          schema:
+            type: number
+      responses:
+        '204':
+          description: Removed
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Remove a person. 409 LAST_SPACE_ADMIN, unless a site admin does it. Administer space
+      tags:
+        - space-settings
+  /api/v1/spaces/{key}/permissions:
+    get:
+      operationId: getSpacePermissions
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PermissionSchemeDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: The space's permission scheme (US-07). Administer space
+      tags:
+        - space-settings
+    put:
+      operationId: updateSpacePermissions
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdatePermissionsDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PermissionSchemeDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Replace the matrix. Administrator keeps Administer space. Administer space
+      tags:
+        - space-settings
+  /api/v1/spaces/{key}/priorities:
+    get:
+      operationId: listPriorities
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriorityListDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Priorities in order, with the default. Browse space
+      tags:
+        - space-settings
+    post:
+      operationId: createPriority
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePriorityDto'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriorityDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Add a priority at the bottom. Administer space
+      tags:
+        - space-settings
+  /api/v1/spaces/{key}/priorities/order:
+    put:
+      operationId: reorderPriorities
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReorderDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriorityListDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Set the order. Administer space
+      tags:
+        - space-settings
+  /api/v1/spaces/{key}/priorities/{id}:
+    patch:
+      operationId: updatePriority
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdatePriorityDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriorityDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Rename, change icon, or make the default. Administer space
+      tags:
+        - space-settings
+    delete:
+      description: 409 PRIORITY_IN_USE without moveItemsTo when items use it; LAST_PRIORITY; PRIORITY_IS_DEFAULT.
+      operationId: deletePriority
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+        - name: moveItemsTo
+          required: false
+          in: query
+          description: 'Required if work items use it: where they go instead.'
+          schema:
+            type: number
+      responses:
+        '204':
+          description: Removed
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Remove a priority. Administer space
+      tags:
+        - space-settings
+  /api/v1/spaces/{key}/work-types:
+    get:
+      operationId: listWorkTypes
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkTypeListDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Work types with their workflow (the space's scheme, WF-06). Browse space
+      tags:
+        - space-settings
+    post:
+      operationId: createWorkType
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateWorkTypeDto'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkTypeDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Add a level-0 work type on the default workflow (WI-01). Administer space
+      tags:
+        - space-settings
+  /api/v1/spaces/{key}/work-types/{id}:
+    patch:
+      operationId: updateWorkType
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateWorkTypeDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkTypeDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Rename, icon, colour, description template. Administer space
+      tags:
+        - space-settings
+  /api/v1/spaces/{key}/work-types/{id}/remove/impact:
+    post:
+      operationId: getRemoveWorkTypeImpact
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RemoveImpactDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MigrationImpactDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Which items moving to that type would need status mapping. Changes nothing. Administer space
+      tags:
+        - space-settings
+  /api/v1/spaces/{key}/work-types/{id}/remove:
+    post:
+      description: >-
+        409 WORK_TYPE_PROTECTED (Epic, Sub-task), LAST_WORK_TYPE, WORK_TYPE_IN_USE without moveItemsTo, and the mapping
+        errors of publishWorkflow.
+      operationId: removeWorkType
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RemoveWorkTypeDto'
+      responses:
+        '204':
+          description: Removed
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Remove a work type, moving its items to another level-0 type. Administer space
+      tags:
+        - space-settings
+  /api/v1/spaces/{key}/work-types/{id}/fields:
+    get:
+      operationId: getWorkTypeFields
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FieldConfigListDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: 'A work type''s screen: shown fields in order, required flags (U-SET). Browse space'
+      tags:
+        - space-settings
+    put:
+      operationId: updateWorkTypeFields
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateFieldsDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FieldConfigListDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Set which fields show, their order and which are required. Administer space
+      tags:
+        - space-settings
+  /api/v1/spaces/{key}/versions:
+    get:
+      operationId: listVersions
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VersionListDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Versions with item counts. Browse space
+      tags:
+        - space-settings
+    post:
+      operationId: createVersion
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateVersionDto'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VersionDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Add a version. Administer space
+      tags:
+        - space-settings
+  /api/v1/spaces/{key}/versions/{id}:
+    patch:
+      operationId: updateVersion
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateVersionDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VersionDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Edit, release, unrelease, archive. Administer space
+      tags:
+        - space-settings
+    delete:
+      operationId: deleteVersion
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      responses:
+        '204':
+          description: Deleted
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Delete a version; items lose it, with history. Administer space
+      tags:
+        - space-settings
+  /api/v1/spaces/{key}/components:
+    get:
+      operationId: listComponents
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ComponentListDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Components with item counts. Browse space
+      tags:
+        - space-settings
+    post:
+      operationId: createComponent
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateComponentDto'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ComponentDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Add a component. Administer space
+      tags:
+        - space-settings
+  /api/v1/spaces/{key}/components/{id}:
+    patch:
+      operationId: updateComponent
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateComponentDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ComponentDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Edit a component. Administer space
+      tags:
+        - space-settings
+    delete:
+      operationId: deleteComponent
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      responses:
+        '204':
+          description: Deleted
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Delete a component; items lose it, with history. Administer space
+      tags:
+        - space-settings
+  /api/v1/role-names:
+    get:
+      operationId: listRoleNames
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleNamesDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: 'Role names for transition conditions: defaults plus any a space uses. Site admins only'
+      tags:
+        - space-settings
 info:
   title: iJIRA API
   description: >-
@@ -676,6 +3813,14 @@ components:
       enum:
         - admin
         - user
+    PasswordChangeReason:
+      type: string
+      enum:
+        - new_account
+        - reset
+      description: >-
+        Set while the user must choose a new password (P-30), saying why. Until it clears, only GET /me, POST
+        /me/password and sign-out are allowed.
     UserDto:
       type: object
       properties:
@@ -719,6 +3864,14 @@ components:
         active:
           type: boolean
           description: False once deactivated.
+        passwordChangeRequired:
+          anyOf:
+            - description: >-
+                Set while the user must choose a new password (P-30), saying why. Until it clears, only GET /me, POST
+                /me/password and sign-out are allowed.
+              allOf:
+                - $ref: '#/components/schemas/PasswordChangeReason'
+            - type: 'null'
         lastSignInAt:
           type:
             - string
@@ -743,6 +3896,7 @@ components:
         - weeklyCapacityHours
         - siteRole
         - active
+        - passwordChangeRequired
         - lastSignInAt
         - createdAt
         - updatedAt
@@ -754,32 +3908,16 @@ components:
           example: Asha Rao
           minLength: 1
           maxLength: 120
-        email:
-          type: string
-          example: asha.rao@example.com
-          maxLength: 254
-        employeeId:
-          type:
-            - string
-            - 'null'
-          example: E1042
-          minLength: 1
-          maxLength: 64
         avatarUrl:
           type:
             - string
             - 'null'
-          description: An https image URL, or null to go back to initials.
+          description: An https image URL, or null to go back to initials. Upload arrives with BE-5 (P-32).
           maxLength: 2048
         timeZone:
           type: string
           example: Asia/Kolkata
           description: IANA name.
-        weeklyCapacityHours:
-          type: number
-          example: 40
-          minimum: 0
-          maximum: 168
     ChangePasswordDto:
       type: object
       properties:
@@ -792,9 +3930,89 @@ components:
           type: string
           format: password
           maxLength: 128
+          description: 'Required, except while passwordChangeRequired is set: the user has just signed in with the temporary one.'
       required:
         - newPassword
-        - currentPassword
+    PreferenceDto:
+      type: object
+      properties:
+        key:
+          type: string
+          example: tabs:PTB
+        value:
+          type: object
+          additionalProperties: true
+          description: Whatever the client stores.
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - key
+        - value
+        - updatedAt
+    PreferenceListDto:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PreferenceDto'
+      required:
+        - items
+    PutPreferenceDto:
+      type: object
+      properties:
+        value:
+          type: object
+          additionalProperties: true
+          description: A JSON object, up to 16 KB.
+      required:
+        - value
+    UserSummaryDto:
+      type: object
+      properties:
+        id:
+          type: number
+        username:
+          type:
+            - string
+            - 'null'
+          description: Null for a deleted user.
+        displayName:
+          type: string
+          example: Asha Rao
+        avatarUrl:
+          type:
+            - string
+            - 'null'
+        initials:
+          type: string
+          example: AR
+        active:
+          type: boolean
+          description: 'False when deactivated or deleted: show the greyed avatar.'
+      required:
+        - id
+        - username
+        - displayName
+        - avatarUrl
+        - initials
+        - active
+    UserSummaryListDto:
+      type: object
+      properties:
+        nextCursor:
+          type:
+            - string
+            - 'null'
+          description: Null on the last page.
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserSummaryDto'
+      required:
+        - nextCursor
+        - items
     UserListDto:
       type: object
       properties:
@@ -813,6 +4031,16 @@ components:
     CreateUserDto:
       type: object
       properties:
+        avatarUrl:
+          type:
+            - string
+            - 'null'
+          description: An https image URL, or null to go back to initials. Upload arrives with BE-5 (P-32).
+          maxLength: 2048
+        timeZone:
+          type: string
+          example: Asia/Kolkata
+          description: IANA name.
         employeeId:
           type:
             - string
@@ -820,21 +4048,14 @@ components:
           example: E1042
           minLength: 1
           maxLength: 64
-        avatarUrl:
-          type:
-            - string
-            - 'null'
-          description: An https image URL, or null to go back to initials.
-          maxLength: 2048
-        timeZone:
-          type: string
-          example: Asia/Kolkata
-          description: IANA name.
         weeklyCapacityHours:
           type: number
           example: 40
           minimum: 0
           maximum: 168
+        siteRole:
+          allOf:
+            - $ref: '#/components/schemas/SiteRole'
         username:
           type: string
           example: asha.rao
@@ -851,12 +4072,9 @@ components:
         password:
           type: string
           format: password
+          description: 'Temporary: they must change it at first sign-in.'
           minLength: 8
           maxLength: 128
-        siteRole:
-          default: user
-          allOf:
-            - $ref: '#/components/schemas/SiteRole'
       required:
         - username
         - displayName
@@ -870,6 +4088,20 @@ components:
           example: Asha Rao
           minLength: 1
           maxLength: 120
+        avatarUrl:
+          type:
+            - string
+            - 'null'
+          description: An https image URL, or null to go back to initials. Upload arrives with BE-5 (P-32).
+          maxLength: 2048
+        timeZone:
+          type: string
+          example: Asia/Kolkata
+          description: IANA name.
+        username:
+          type: string
+          example: asha.rao
+          pattern: ^[A-Za-z0-9._-]{2,64}$
         email:
           type: string
           example: asha.rao@example.com
@@ -881,25 +4113,11 @@ components:
           example: E1042
           minLength: 1
           maxLength: 64
-        avatarUrl:
-          type:
-            - string
-            - 'null'
-          description: An https image URL, or null to go back to initials.
-          maxLength: 2048
-        timeZone:
-          type: string
-          example: Asia/Kolkata
-          description: IANA name.
         weeklyCapacityHours:
           type: number
           example: 40
           minimum: 0
           maximum: 168
-        username:
-          type: string
-          example: asha.rao
-          pattern: ^[A-Za-z0-9._-]{2,64}$
         siteRole:
           allOf:
             - $ref: '#/components/schemas/SiteRole'
@@ -920,8 +4138,17 @@ components:
           type: string
           example: iJIRA
           description: Shown in the top bar, the tab title and on sign-in (BR-01).
+        passwordMinLength:
+          type: number
+          example: 8
+          description: Password length rule (P-30), for client-side checks.
+        passwordMaxLength:
+          type: number
+          example: 128
       required:
         - productName
+        - passwordMinLength
+        - passwordMaxLength
     UpdateProductNameDto:
       type: object
       properties:
@@ -932,6 +4159,1711 @@ components:
           maxLength: 60
       required:
         - productName
+    ProductNameDto:
+      type: object
+      properties:
+        productName:
+          type: string
+          example: iJIRA
+      required:
+        - productName
+    StatusCategory:
+      type: string
+      enum:
+        - todo
+        - in_progress
+        - done
+    StatusUsageDto:
+      type: object
+      properties:
+        itemCount:
+          type: number
+          description: 'Items in this status, across the site: what a final flag change touches (P-24).'
+        workflowCount:
+          type: number
+        workflowNames:
+          description: Names of the workflows using it.
+          type: array
+          items:
+            type: string
+        transitionsSettingResolution:
+          type: number
+          description: Published transitions into it with a set-resolution post-function.
+      required:
+        - itemCount
+        - workflowCount
+        - workflowNames
+        - transitionsSettingResolution
+    StatusAdminRowDto:
+      type: object
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+          example: In Progress
+        category:
+          description: Drives progress and colours only (P-07).
+          allOf:
+            - $ref: '#/components/schemas/StatusCategory'
+        isFinal:
+          type: boolean
+          description: Entering this status sets the resolution; leaving it clears it (P-21).
+        usage:
+          description: Site admins only; null for others.
+          type:
+            - object
+            - 'null'
+          allOf:
+            - $ref: '#/components/schemas/StatusUsageDto'
+      required:
+        - id
+        - name
+        - category
+        - isFinal
+        - usage
+    StatusListDto:
+      type: object
+      properties:
+        nextCursor:
+          type:
+            - string
+            - 'null'
+          description: Null on the last page.
+        items:
+          description: Ordered by category (To Do, In Progress, Done), then name.
+          type: array
+          items:
+            $ref: '#/components/schemas/StatusAdminRowDto'
+      required:
+        - nextCursor
+        - items
+    CreateStatusDto:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        category:
+          allOf:
+            - $ref: '#/components/schemas/StatusCategory'
+        isFinal:
+          type: boolean
+          default: false
+          description: Done category only (provisional rule).
+      required:
+        - name
+        - category
+    StatusDto:
+      type: object
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+          example: In Progress
+        category:
+          description: Drives progress and colours only (P-07).
+          allOf:
+            - $ref: '#/components/schemas/StatusCategory'
+        isFinal:
+          type: boolean
+          description: Entering this status sets the resolution; leaving it clears it (P-21).
+      required:
+        - id
+        - name
+        - category
+        - isFinal
+    UpdateStatusDto:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+          description: Renaming changes neither category nor flag (WF-01).
+        category:
+          description: 'A final status must stay in Done: remove final first.'
+          allOf:
+            - $ref: '#/components/schemas/StatusCategory'
+        isFinal:
+          type: boolean
+          description: 'Takes effect at once on items in this status: they gain or lose resolution, dated now, with history (P-24).'
+    ResolutionDto:
+      type: object
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+          example: Won't Do
+      required:
+        - id
+        - name
+    ResolutionListDto:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResolutionDto'
+      required:
+        - items
+    WorkflowSummaryDto:
+      type: object
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+        description:
+          type:
+            - string
+            - 'null'
+        isTemplate:
+          type: boolean
+          description: The locked default new spaces use (provisional rule). Copy it to change it.
+        version:
+          type: number
+          description: 'Publishes so far. 0: never published, so no work type can use it yet.'
+        hasDraft:
+          type: boolean
+        statusCount:
+          type: number
+          description: In the published version.
+        spaceCount:
+          type: number
+          description: Spaces using it, among those the caller can see.
+        workTypeCount:
+          type: number
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - description
+        - isTemplate
+        - version
+        - hasDraft
+        - statusCount
+        - spaceCount
+        - workTypeCount
+        - updatedAt
+    WorkflowListDto:
+      type: object
+      properties:
+        nextCursor:
+          type:
+            - string
+            - 'null'
+          description: Null on the last page.
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkflowSummaryDto'
+      required:
+        - nextCursor
+        - items
+    CreateWorkflowDto:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        description:
+          type:
+            - string
+            - 'null'
+          maxLength: 1000
+      required:
+        - name
+    WorkflowStatusDto:
+      type: object
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+          example: In Progress
+        category:
+          description: Drives progress and colours only (P-07).
+          allOf:
+            - $ref: '#/components/schemas/StatusCategory'
+        isFinal:
+          type: boolean
+          description: Entering this status sets the resolution; leaving it clears it (P-21).
+        isInitial:
+          type: boolean
+        layoutX:
+          type:
+            - number
+            - 'null'
+        layoutY:
+          type:
+            - number
+            - 'null'
+      required:
+        - id
+        - name
+        - category
+        - isFinal
+        - isInitial
+        - layoutX
+        - layoutY
+    ConditionsDto:
+      type: object
+      properties:
+        roles:
+          description: Only people holding one of these space roles, matched by name in the item's space.
+          type: array
+          items:
+            type: string
+        assigneeOnly:
+          type: boolean
+          description: Only the current assignee.
+    ValidatorsDto:
+      type: object
+      properties:
+        requiredFields:
+          type: array
+          description: These fields must have a value on the item.
+          items:
+            type: string
+            enum:
+              - description
+              - assignee
+              - priority
+              - due_date
+              - start_date
+              - story_points
+              - original_estimate
+              - labels
+              - components
+              - fix_versions
+              - affects_versions
+        requireComment:
+          type: boolean
+          description: The move must carry a comment.
+    PostFunctionsDto:
+      type: object
+      properties:
+        setResolutionId:
+          type:
+            - number
+            - 'null'
+          description: Allowed only into a final status (P-21); does nothing if the flag is later removed.
+        assignToReporter:
+          type: boolean
+        clearAssignee:
+          type: boolean
+    TransitionDto:
+      type: object
+      properties:
+        id:
+          type:
+            - number
+            - 'null'
+          description: Null in a draft for a transition not yet published.
+        fromStatusId:
+          type:
+            - number
+            - 'null'
+          description: 'Null: from any status (WF-05).'
+        toStatusId:
+          type: number
+        name:
+          type: string
+        conditions:
+          $ref: '#/components/schemas/ConditionsDto'
+        validators:
+          $ref: '#/components/schemas/ValidatorsDto'
+        postFunctions:
+          $ref: '#/components/schemas/PostFunctionsDto'
+      required:
+        - id
+        - fromStatusId
+        - toStatusId
+        - name
+        - conditions
+        - validators
+        - postFunctions
+    DefinitionDto:
+      type: object
+      properties:
+        statuses:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkflowStatusDto'
+        transitions:
+          type: array
+          items:
+            $ref: '#/components/schemas/TransitionDto'
+      required:
+        - statuses
+        - transitions
+    DraftDto:
+      type: object
+      properties:
+        statuses:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkflowStatusDto'
+        transitions:
+          type: array
+          items:
+            $ref: '#/components/schemas/TransitionDto'
+        baseVersion:
+          type: number
+        stale:
+          type: boolean
+          description: 'Someone published since this draft began: "This workflow changed. Reload to see the latest."'
+        updatedAt:
+          type: string
+          format: date-time
+        updatedBy:
+          type:
+            - object
+            - 'null'
+          allOf:
+            - $ref: '#/components/schemas/UserSummaryDto'
+      required:
+        - statuses
+        - transitions
+        - baseVersion
+        - stale
+        - updatedAt
+        - updatedBy
+    WorkflowUseDto:
+      type: object
+      properties:
+        spaceKey:
+          type: string
+        spaceName:
+          type: string
+        workTypeId:
+          type: number
+        workTypeName:
+          type: string
+      required:
+        - spaceKey
+        - spaceName
+        - workTypeId
+        - workTypeName
+    WorkflowDto:
+      type: object
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+        description:
+          type:
+            - string
+            - 'null'
+        isTemplate:
+          type: boolean
+          description: The locked default new spaces use (provisional rule). Copy it to change it.
+        version:
+          type: number
+          description: 'Publishes so far. 0: never published, so no work type can use it yet.'
+        hasDraft:
+          type: boolean
+        statusCount:
+          type: number
+          description: In the published version.
+        spaceCount:
+          type: number
+          description: Spaces using it, among those the caller can see.
+        workTypeCount:
+          type: number
+        updatedAt:
+          type: string
+          format: date-time
+        published:
+          description: What items use now.
+          allOf:
+            - $ref: '#/components/schemas/DefinitionDto'
+        draft:
+          type:
+            - object
+            - 'null'
+          allOf:
+            - $ref: '#/components/schemas/DraftDto'
+        usedBy:
+          description: Only uses in spaces the caller can see.
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkflowUseDto'
+        canEdit:
+          type: boolean
+          description: Site admins, except on the locked default (provisional rule).
+      required:
+        - id
+        - name
+        - description
+        - isTemplate
+        - version
+        - hasDraft
+        - statusCount
+        - spaceCount
+        - workTypeCount
+        - updatedAt
+        - published
+        - draft
+        - usedBy
+        - canEdit
+    CopyWorkflowDto:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+          example: Copy of Default workflow
+      required:
+        - name
+    UpdateWorkflowDto:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        description:
+          type:
+            - string
+            - 'null'
+          maxLength: 1000
+    WorkflowStatusInputDto:
+      type: object
+      properties:
+        statusId:
+          type: number
+        isInitial:
+          type: boolean
+          description: The start status. Publishing needs exactly one.
+        layoutX:
+          type:
+            - number
+            - 'null'
+          description: Position in the diagram.
+        layoutY:
+          type:
+            - number
+            - 'null'
+      required:
+        - statusId
+    TransitionInputDto:
+      type: object
+      properties:
+        id:
+          type: number
+          description: Keep the id of a published transition being edited, so it keeps its identity.
+        fromStatusId:
+          type:
+            - number
+            - 'null'
+          description: 'Null: from any status, which is "Allow all" on the target (WF-05).'
+        toStatusId:
+          type: number
+        name:
+          type: string
+          description: Button or menu text.
+          minLength: 1
+          maxLength: 80
+        conditions:
+          $ref: '#/components/schemas/ConditionsDto'
+        validators:
+          $ref: '#/components/schemas/ValidatorsDto'
+        postFunctions:
+          $ref: '#/components/schemas/PostFunctionsDto'
+      required:
+        - fromStatusId
+        - toStatusId
+        - name
+    SaveDraftDto:
+      type: object
+      properties:
+        statuses:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkflowStatusInputDto'
+        transitions:
+          type: array
+          items:
+            $ref: '#/components/schemas/TransitionInputDto'
+        baseVersion:
+          type: number
+          description: The published version this draft builds on. 409 WORKFLOW_CHANGED if someone has published since.
+      required:
+        - statuses
+        - transitions
+        - baseVersion
+    RequiredMappingDto:
+      type: object
+      properties:
+        statusId:
+          type: number
+        statusName:
+          type: string
+        statusIsFinal:
+          type: boolean
+        workTypeId:
+          type: number
+        workTypeName:
+          type: string
+        spaceKey:
+          type: string
+        itemCount:
+          type: number
+          description: 'Archived and deleted items count too: restoring one must not bring back a status that has gone.'
+      required:
+        - statusId
+        - statusName
+        - statusIsFinal
+        - workTypeId
+        - workTypeName
+        - spaceKey
+        - itemCount
+    BoardColumnsDto:
+      type: object
+      properties:
+        spaceKey:
+          type: string
+        boardId:
+          type: number
+        boardName:
+          type: string
+        statusIds:
+          description: Statuses placed in its columns. A target not here leaves the board (WF-07).
+          type: array
+          items:
+            type: number
+      required:
+        - spaceKey
+        - boardId
+        - boardName
+        - statusIds
+    MigrationImpactDto:
+      type: object
+      properties:
+        requiredMappings:
+          description: One row per status, work type and space. Empty means no mapping is needed.
+          type: array
+          items:
+            $ref: '#/components/schemas/RequiredMappingDto'
+        boards:
+          description: Boards in the affected spaces.
+          type: array
+          items:
+            $ref: '#/components/schemas/BoardColumnsDto'
+      required:
+        - requiredMappings
+        - boards
+    StatusMappingDto:
+      type: object
+      properties:
+        fromStatusId:
+          type: number
+          description: The status the items are leaving.
+        workTypeId:
+          type: number
+        toStatusId:
+          type: number
+          description: A status in the new workflow.
+        itemCount:
+          type: number
+          description: The count the person saw. A different count now means 409 MIGRATION_COUNTS_CHANGED.
+      required:
+        - fromStatusId
+        - workTypeId
+        - toStatusId
+        - itemCount
+    PublishWorkflowDto:
+      type: object
+      properties:
+        mappings:
+          description: One per row of the impact, if it has any (WF-06).
+          type: array
+          items:
+            $ref: '#/components/schemas/StatusMappingDto'
+    WorkTypeWorkflowImpactDto:
+      type: object
+      properties:
+        workflowId:
+          type: number
+      required:
+        - workflowId
+    SetWorkTypeWorkflowDto:
+      type: object
+      properties:
+        mappings:
+          description: One per row of the impact, if it has any (WF-06).
+          type: array
+          items:
+            $ref: '#/components/schemas/StatusMappingDto'
+        workflowId:
+          type: number
+          description: A published workflow.
+      required:
+        - workflowId
+    AvailableTransitionDto:
+      type: object
+      properties:
+        transitionId:
+          type: number
+        name:
+          type: string
+          description: Button or menu text.
+        fromAny:
+          type: boolean
+          description: An allow-all transition (WF-05).
+        toStatusId:
+          type: number
+        toStatusName:
+          type: string
+        toCategory:
+          allOf:
+            - $ref: '#/components/schemas/StatusCategory'
+        toFinal:
+          type: boolean
+          description: Moving there sets a resolution; offer the choice unless resolutionFixed.
+        resolutionFixed:
+          type: boolean
+          description: A post-function sets the resolution, so any choice sent is ignored.
+        requiresComment:
+          type: boolean
+        missingFields:
+          type: array
+          description: 'Required fields the item has no value for: the move will be refused until they are filled.'
+          items:
+            type: string
+            enum:
+              - description
+              - assignee
+              - priority
+              - due_date
+              - start_date
+              - story_points
+              - original_estimate
+              - labels
+              - components
+              - fix_versions
+              - affects_versions
+      required:
+        - transitionId
+        - name
+        - fromAny
+        - toStatusId
+        - toStatusName
+        - toCategory
+        - toFinal
+        - resolutionFixed
+        - requiresComment
+        - missingFields
+    AvailableTransitionListDto:
+      type: object
+      properties:
+        items:
+          description: Only moves whose conditions the caller meets (WF-04); empty without the Transition permission.
+          type: array
+          items:
+            $ref: '#/components/schemas/AvailableTransitionDto'
+      required:
+        - items
+    ExecuteTransitionDto:
+      type: object
+      properties:
+        transitionId:
+          type: number
+        resolutionId:
+          type: number
+          description: 'Only into a final status: Won''t Do, for example (A-09). Otherwise Done.'
+        comment:
+          type: string
+          maxLength: 32000
+      required:
+        - transitionId
+    TransitionResultDto:
+      type: object
+      properties:
+        key:
+          type: string
+          example: PTB-12
+        statusId:
+          type: number
+        resolutionId:
+          type:
+            - number
+            - 'null'
+        resolvedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        assigneeId:
+          type:
+            - number
+            - 'null'
+      required:
+        - key
+        - statusId
+        - resolutionId
+        - resolvedAt
+        - assigneeId
+    SpaceIcon:
+      type: string
+      enum:
+        - folder-kanban
+        - rocket
+        - code
+        - wrench
+        - bug
+        - users
+        - briefcase
+        - package
+        - database
+        - globe
+        - shield
+        - target
+    SpaceDefaultAssignee:
+      type: string
+      enum:
+        - unassigned
+        - lead
+    SpacePermission:
+      type: string
+      enum:
+        - browse_space
+        - create_items
+        - edit_items
+        - assign_items
+        - transition_items
+        - delete_items
+        - manage_own_comments
+        - log_work
+        - edit_all_worklogs
+        - manage_sprints
+        - administer_space
+    BoardType:
+      type: string
+      enum:
+        - scrum
+        - kanban
+    BoardRefDto:
+      type: object
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+          example: PTB board
+        type:
+          allOf:
+            - $ref: '#/components/schemas/BoardType'
+      required:
+        - id
+        - name
+        - type
+    SpaceDto:
+      type: object
+      properties:
+        id:
+          type: number
+        key:
+          type: string
+          example: PTB
+        name:
+          type: string
+        description:
+          type:
+            - string
+            - 'null'
+        category:
+          type:
+            - string
+            - 'null'
+        icon:
+          allOf:
+            - $ref: '#/components/schemas/SpaceIcon'
+        lead:
+          type:
+            - object
+            - 'null'
+          allOf:
+            - $ref: '#/components/schemas/UserSummaryDto'
+        defaultAssignee:
+          allOf:
+            - $ref: '#/components/schemas/SpaceDefaultAssignee'
+        defaultPriorityId:
+          type:
+            - number
+            - 'null'
+          description: Preselected in the create dialog.
+        keyEditable:
+          type: boolean
+          description: 'False once the space has work items: the key is then read-only.'
+        archivedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        deletedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+          description: Set only in the trash list.
+        purgeAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+          description: 'Trash only: deletedAt plus 60 days (SP-03).'
+        itemCount:
+          type:
+            - number
+            - 'null'
+          description: Site admins only.
+        starred:
+          type: boolean
+        canAdminister:
+          type: boolean
+          description: 'Holds Administer space: show Space settings.'
+        myRole:
+          type:
+            - string
+            - 'null'
+          description: The caller's role here; null for a site admin who isn't a member.
+        myPermissions:
+          type: array
+          items:
+            $ref: '#/components/schemas/SpacePermission'
+        boards:
+          type: array
+          items:
+            $ref: '#/components/schemas/BoardRefDto'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - key
+        - name
+        - description
+        - category
+        - icon
+        - lead
+        - defaultAssignee
+        - defaultPriorityId
+        - keyEditable
+        - archivedAt
+        - deletedAt
+        - purgeAt
+        - itemCount
+        - starred
+        - canAdminister
+        - myRole
+        - myPermissions
+        - boards
+        - createdAt
+        - updatedAt
+    SpaceListDto:
+      type: object
+      properties:
+        nextCursor:
+          type:
+            - string
+            - 'null'
+          description: Null on the last page.
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SpaceDto'
+      required:
+        - nextCursor
+        - items
+    SpaceFilterOptionsDto:
+      type: object
+      properties:
+        categories:
+          description: Categories of spaces the caller can see (P-14).
+          type: array
+          items:
+            type: string
+        leads:
+          description: Leads of spaces the caller can see.
+          type: array
+          items:
+            $ref: '#/components/schemas/UserSummaryDto'
+      required:
+        - categories
+        - leads
+    CreateSpaceDto:
+      type: object
+      properties:
+        template:
+          type: string
+          enum:
+            - kanban
+          description: Kanban only until Scrum arrives in BE-11 (P-03).
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        key:
+          type: string
+          pattern: ^[A-Z]{2,10}$
+          example: PTB
+          description: Unique. Keys of archived and trashed spaces stay taken.
+        leadId:
+          type: number
+          description: An active user; defaults to the creator. Becomes an Administrator of the space.
+        category:
+          type:
+            - string
+            - 'null'
+          maxLength: 80
+        description:
+          type:
+            - string
+            - 'null'
+          maxLength: 4000
+        icon:
+          default: folder-kanban
+          allOf:
+            - $ref: '#/components/schemas/SpaceIcon'
+      required:
+        - template
+        - name
+        - key
+    UpdateSpaceDto:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        key:
+          type: string
+          pattern: ^[A-Z]{2,10}$
+          description: Only while the space has no work items.
+        leadId:
+          type: number
+          description: An active user. Made an Administrator of the space if not yet a member.
+        category:
+          type:
+            - string
+            - 'null'
+          maxLength: 80
+        description:
+          type:
+            - string
+            - 'null'
+          maxLength: 4000
+        icon:
+          allOf:
+            - $ref: '#/components/schemas/SpaceIcon'
+        defaultAssignee:
+          allOf:
+            - $ref: '#/components/schemas/SpaceDefaultAssignee'
+    SummaryWorkTypeDto:
+      type: object
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+        icon:
+          type: string
+        color:
+          type: string
+        workflowName:
+          type: string
+        fieldCount:
+          type: number
+      required:
+        - id
+        - name
+        - icon
+        - color
+        - workflowName
+        - fieldCount
+    PriorityIcon:
+      type: string
+      enum:
+        - chevrons-up
+        - chevron-up
+        - equal
+        - chevron-down
+        - chevrons-down
+    PriorityDto:
+      type: object
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+        icon:
+          allOf:
+            - $ref: '#/components/schemas/PriorityIcon'
+        isDefault:
+          type: boolean
+      required:
+        - id
+        - name
+        - icon
+        - isDefault
+    RoleDto:
+      type: object
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+        isDefault:
+          type: boolean
+          description: 'Administrator, Member or Viewer: cannot be renamed or deleted.'
+        memberCount:
+          type: number
+      required:
+        - id
+        - name
+        - isDefault
+        - memberCount
+    SpaceSettingsSummaryDto:
+      type: object
+      properties:
+        workTypes:
+          type: array
+          items:
+            $ref: '#/components/schemas/SummaryWorkTypeDto'
+        priorities:
+          type: array
+          items:
+            $ref: '#/components/schemas/PriorityDto'
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoleDto'
+        unreleasedVersionCount:
+          type: number
+        nextReleaseDate:
+          type:
+            - string
+            - 'null'
+          format: date
+        componentCount:
+          type: number
+      required:
+        - workTypes
+        - priorities
+        - roles
+        - unreleasedVersionCount
+        - nextReleaseDate
+        - componentCount
+    RoleListDto:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoleDto'
+      required:
+        - items
+    RoleNameDto:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+          example: Developer
+      required:
+        - name
+    MemberDto:
+      type: object
+      properties:
+        user:
+          $ref: '#/components/schemas/UserSummaryDto'
+        email:
+          type:
+            - string
+            - 'null'
+          description: Shown on the People page, to its administrators.
+        roleId:
+          type: number
+        roleName:
+          type: string
+      required:
+        - user
+        - email
+        - roleId
+        - roleName
+    MemberListDto:
+      type: object
+      properties:
+        nextCursor:
+          type:
+            - string
+            - 'null'
+          description: Null on the last page.
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MemberDto'
+      required:
+        - nextCursor
+        - items
+    AddMembersDto:
+      type: object
+      properties:
+        userIds:
+          description: Active users who aren't members yet.
+          type: array
+          items:
+            type: number
+        roleId:
+          type: number
+          description: Defaults to Member.
+      required:
+        - userIds
+    ChangeMemberRoleDto:
+      type: object
+      properties:
+        roleId:
+          type: number
+      required:
+        - roleId
+    PermissionGrantDto:
+      type: object
+      properties:
+        permission:
+          allOf:
+            - $ref: '#/components/schemas/SpacePermission'
+        roleIds:
+          type: array
+          items:
+            type: number
+      required:
+        - permission
+        - roleIds
+    PermissionSchemeDto:
+      type: object
+      properties:
+        permissions:
+          type: array
+          description: The 11 of US-07, in spec order.
+          items:
+            $ref: '#/components/schemas/SpacePermission'
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoleDto'
+        grants:
+          type: array
+          items:
+            $ref: '#/components/schemas/PermissionGrantDto'
+        defaults:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+          description: Default role names per permission, for "Reset to default".
+      required:
+        - permissions
+        - roles
+        - grants
+        - defaults
+    UpdatePermissionsDto:
+      type: object
+      properties:
+        grants:
+          description: The whole matrix. Administer space must include Administrator.
+          type: array
+          items:
+            $ref: '#/components/schemas/PermissionGrantDto'
+      required:
+        - grants
+    PriorityListDto:
+      type: object
+      properties:
+        items:
+          description: In order, highest first.
+          type: array
+          items:
+            $ref: '#/components/schemas/PriorityDto'
+      required:
+        - items
+    CreatePriorityDto:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        icon:
+          allOf:
+            - $ref: '#/components/schemas/PriorityIcon'
+      required:
+        - name
+        - icon
+    ReorderDto:
+      type: object
+      properties:
+        ids:
+          description: Every id, in the new order.
+          type: array
+          items:
+            type: number
+      required:
+        - ids
+    UpdatePriorityDto:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        icon:
+          allOf:
+            - $ref: '#/components/schemas/PriorityIcon'
+        isDefault:
+          type: boolean
+          description: true makes this the default. To change the default, set it on another.
+    WorkTypeIcon:
+      type: string
+      enum:
+        - zap
+        - bookmark
+        - check
+        - bug
+        - list-tree
+        - code
+        - bug-play
+        - siren
+        - flag
+        - file-text
+        - wrench
+        - star
+    WorkTypeColor:
+      type: string
+      enum:
+        - epic
+        - story
+        - task
+        - bug
+        - subTask
+        - devTask
+        - uatBug
+        - prodBug
+      description: A key of color.workType.
+    WorkTypeDto:
+      type: object
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+        icon:
+          allOf:
+            - $ref: '#/components/schemas/WorkTypeIcon'
+        color:
+          description: A key of color.workType.
+          allOf:
+            - $ref: '#/components/schemas/WorkTypeColor'
+        level:
+          type: number
+          enum:
+            - 1
+            - 0
+            - -1
+          description: 1 epic, 0 standard, -1 sub-task (WI-01).
+        workflowId:
+          type: number
+        workflowName:
+          type: string
+        descriptionTemplate:
+          type:
+            - string
+            - 'null'
+          description: Rich text, used by the create dialog.
+        fieldCount:
+          type: number
+        isProtected:
+          type: boolean
+          description: 'Epic and Sub-task levels: cannot be removed.'
+      required:
+        - id
+        - name
+        - icon
+        - color
+        - level
+        - workflowId
+        - workflowName
+        - descriptionTemplate
+        - fieldCount
+        - isProtected
+    WorkTypeListDto:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkTypeDto'
+      required:
+        - items
+    CreateWorkTypeDto:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+          example: Dev Task
+        icon:
+          allOf:
+            - $ref: '#/components/schemas/WorkTypeIcon'
+        color:
+          allOf:
+            - $ref: '#/components/schemas/WorkTypeColor'
+        descriptionTemplate:
+          type:
+            - string
+            - 'null'
+          maxLength: 20000
+      required:
+        - name
+        - icon
+        - color
+    UpdateWorkTypeDto:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        icon:
+          allOf:
+            - $ref: '#/components/schemas/WorkTypeIcon'
+        color:
+          allOf:
+            - $ref: '#/components/schemas/WorkTypeColor'
+        descriptionTemplate:
+          type:
+            - string
+            - 'null'
+          maxLength: 20000
+    RemoveImpactDto:
+      type: object
+      properties:
+        moveItemsTo:
+          type: number
+          description: The level-0 type the items would move to.
+      required:
+        - moveItemsTo
+    RetypeMappingDto:
+      type: object
+      properties:
+        fromStatusId:
+          type: number
+        toStatusId:
+          type: number
+          description: A status in the target type's workflow.
+        itemCount:
+          type: number
+          description: The count the person saw.
+      required:
+        - fromStatusId
+        - toStatusId
+        - itemCount
+    RemoveWorkTypeDto:
+      type: object
+      properties:
+        moveItemsTo:
+          type: number
+          description: 'Required if items use the type: a level-0 type in the space.'
+        mappings:
+          description: For items in statuses the target type's workflow lacks (migration-mapping.md).
+          type: array
+          items:
+            $ref: '#/components/schemas/RetypeMappingDto'
+    StandardField:
+      type: string
+      enum:
+        - summary
+        - work_type
+        - status
+        - description
+        - priority
+        - assignee
+        - reporter
+        - parent
+        - labels
+        - components
+        - fix_versions
+        - affects_versions
+        - due_date
+        - start_date
+        - story_points
+        - original_estimate
+        - resolution
+    FieldConfigDto:
+      type: object
+      properties:
+        field:
+          allOf:
+            - $ref: '#/components/schemas/StandardField'
+        shown:
+          type: boolean
+        required:
+          type: boolean
+        locked:
+          type: boolean
+          description: 'Summary, Work type, Status: always shown and required.'
+        canRequire:
+          type: boolean
+          description: False for Status and Resolution, which the system sets.
+      required:
+        - field
+        - shown
+        - required
+        - locked
+        - canRequire
+    FieldConfigListDto:
+      type: object
+      properties:
+        items:
+          description: Shown fields in order, then the rest.
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldConfigDto'
+      required:
+        - items
+    FieldSettingDto:
+      type: object
+      properties:
+        field:
+          allOf:
+            - $ref: '#/components/schemas/StandardField'
+        required:
+          type: boolean
+      required:
+        - field
+        - required
+    UpdateFieldsDto:
+      type: object
+      properties:
+        fields:
+          description: The shown fields, in order. Summary, Work type and Status must be there.
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldSettingDto'
+      required:
+        - fields
+    VersionStatus:
+      type: string
+      enum:
+        - unreleased
+        - released
+        - archived
+    VersionDto:
+      type: object
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+        description:
+          type:
+            - string
+            - 'null'
+        status:
+          allOf:
+            - $ref: '#/components/schemas/VersionStatus'
+        startDate:
+          type:
+            - string
+            - 'null'
+          format: date
+        releaseDate:
+          type:
+            - string
+            - 'null'
+          format: date
+        itemCount:
+          type: number
+      required:
+        - id
+        - name
+        - description
+        - status
+        - startDate
+        - releaseDate
+        - itemCount
+    VersionListDto:
+      type: object
+      properties:
+        items:
+          description: Unreleased first, then by release date.
+          type: array
+          items:
+            $ref: '#/components/schemas/VersionDto'
+      required:
+        - items
+    CreateVersionDto:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        description:
+          type:
+            - string
+            - 'null'
+          maxLength: 4000
+        startDate:
+          type:
+            - string
+            - 'null'
+          format: date
+        releaseDate:
+          type:
+            - string
+            - 'null'
+          format: date
+      required:
+        - name
+    UpdateVersionDto:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        description:
+          type:
+            - string
+            - 'null'
+          maxLength: 4000
+        startDate:
+          type:
+            - string
+            - 'null'
+          format: date
+        releaseDate:
+          type:
+            - string
+            - 'null'
+          format: date
+        status:
+          allOf:
+            - $ref: '#/components/schemas/VersionStatus'
+    ComponentDefaultAssignee:
+      type: string
+      enum:
+        - component_lead
+        - space_default
+        - unassigned
+    ComponentDto:
+      type: object
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+        description:
+          type:
+            - string
+            - 'null'
+        lead:
+          type:
+            - object
+            - 'null'
+          allOf:
+            - $ref: '#/components/schemas/UserSummaryDto'
+        defaultAssignee:
+          allOf:
+            - $ref: '#/components/schemas/ComponentDefaultAssignee'
+        itemCount:
+          type: number
+      required:
+        - id
+        - name
+        - description
+        - lead
+        - defaultAssignee
+        - itemCount
+    ComponentListDto:
+      type: object
+      properties:
+        items:
+          description: A to Z.
+          type: array
+          items:
+            $ref: '#/components/schemas/ComponentDto'
+      required:
+        - items
+    CreateComponentDto:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        description:
+          type:
+            - string
+            - 'null'
+          maxLength: 4000
+        leadId:
+          type:
+            - number
+            - 'null'
+          description: An active user.
+        defaultAssignee:
+          default: space_default
+          allOf:
+            - $ref: '#/components/schemas/ComponentDefaultAssignee'
+      required:
+        - name
+    UpdateComponentDto:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        description:
+          type:
+            - string
+            - 'null'
+          maxLength: 4000
+        leadId:
+          type:
+            - number
+            - 'null'
+        defaultAssignee:
+          allOf:
+            - $ref: '#/components/schemas/ComponentDefaultAssignee'
+    RoleNamesDto:
+      type: object
+      properties:
+        items:
+          description: Default role names plus every name used by a space, for transition conditions.
+          type: array
+          items:
+            type: string
+      required:
+        - items
     PageInfoDto:
       type: object
       properties:

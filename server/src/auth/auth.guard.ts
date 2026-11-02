@@ -1,7 +1,7 @@
 import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { ApiError } from '../common/api-error';
-import { IS_PUBLIC, REQUIRED_SITE_ROLE } from './auth.decorators';
+import { ALLOWED_DURING_PASSWORD_CHANGE, IS_PUBLIC, REQUIRED_SITE_ROLE } from './auth.decorators';
 import type { AuthedRequest, SiteRole } from './auth.types';
 import { SessionResolver } from './session-resolver';
 
@@ -21,6 +21,10 @@ export class AuthGuard implements CanActivate {
     const user = await this.sessions.resolve(req);
     if (!user) throw ApiError.unauthenticated();
     req.user = user;
+
+    if (user.passwordChangeRequired && !this.reflector.getAllAndOverride<boolean>(ALLOWED_DURING_PASSWORD_CHANGE, targets)) {
+      throw ApiError.forbidden('Choose a new password to continue.', 'PASSWORD_CHANGE_REQUIRED');
+    }
 
     const role = this.reflector.getAllAndOverride<SiteRole | undefined>(REQUIRED_SITE_ROLE, targets);
     if (role && user.siteRole !== role) throw ApiError.forbidden();

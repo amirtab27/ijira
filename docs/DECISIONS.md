@@ -14,6 +14,7 @@ The Product Owner (PO) makes all product decisions. The project manager records 
 | D-04 | 2026-11-01 | Setting a due date does not add a ticket to a sprint automatically. It stays manual, as in Jira. | Closes the third open question in spec section 16. |
 | D-05 | 2026-11-01 | The team's internal dashboard (Resource, Exception, RAG status) is out of this build and is logged as a planned future phase. | See BACKLOG.md. |
 | D-06 | 2026-11-01 | Jira in Practice is the use case. It drives seed data and realistic scenarios. | See PLAN.md section 7. |
+| D-07 | 2026-11-02 | Agent work moves to five project agents on Sonnet, defined in `.claude/agents/`, to cut usage. The earlier Opus agents are retired. | New agents start from the docs; see HANDOFF.md. |
 | P-01 | 2026-11-01 | **Visual reference: spec and public documentation only.** No screenshots or recording are coming. The PO accepts more correction rounds. | Token values and layout are best effort from public docs. This limits the side-by-side review (U-SBS). The spec's "confirm against a live Jira screen" cannot be done. |
 | P-02 | 2026-11-01 | **Hide items with nothing behind them.** Build Summary now and List in Phase 2. Timeline, Calendar, Forms go to backlog. Reports, Development, Dashboards, Plans, app switcher and help are hidden. Improve and feedback are omitted. | Also hidden: the Notifications, Automation and Development tools settings pages, the item's Automation panel, and insights toggles (accepted per-item list). |
 | P-03 | 2026-11-01 | **One space can hold both board types.** Tabs follow the selected board. | Board type belongs to the board. The Scrum template becomes available in Phase 2, when Scrum boards exist. |
@@ -57,6 +58,11 @@ The Product Owner (PO) makes all product decisions. The project manager records 
 | P-41 | 2026-11-02 | **Only site admins edit workflows; space admins choose a workflow per work type.** (Designer Q7, option A.) | Resolves the US-05 / US-07 conflict: "Administer space" covers choosing, not editing. |
 | P-42 | 2026-11-02 | **The seeded default workflow is read-only; copy it to change it.** (Designer Q8, option A.) | Refines P-22. |
 | P-43 | 2026-11-02 | **Archiving an item needs Delete permission. It is restored from a banner on the item, and Share copies the link.** (Designer Q9, option A.) | Refines the item menu. |
+| P-44 | 2026-11-02 | **Kanban custom filters are hidden in Phase 1.** They return in Phase 2 with board quick filters (SC-19) and the query language. (Designer DS-6 Q1, option A.) | Refines KB-02; the Phase 1 check no longer expects them. Applies P-02. |
+| P-45 | 2026-11-02 | **People found by global search open a small profile card** (name, email, time zone). There is no profile page for other users. (Designer DS-6 Q2.) | Refines SE-01. |
+| P-46 | 2026-11-02 | **Only holders of Administer space can Release** on a Kanban board. (Designer DS-6 Q3.) | Refines KB-06. Releasing creates versions, which only they manage. |
+| P-47 | 2026-11-02 | **Deleted boards have no restore screen.** Their items stay in the space. | Refines P-37. |
+| P-48 | 2026-11-02 | **The Summary tab's due-soon count excludes final-status items.** | Refines the Space Summary tab; consistent with P-17 and P-20. |
 | P-G | 2026-11-01 | **Local git approved, no remote.** The orchestrator commits per work package. Agents run sequentially where they touch the same files. | |
 
 ### Reference only: status categories from P-06
@@ -71,7 +77,7 @@ The Product Owner (PO) makes all product decisions. The project manager records 
 
 ## Pending PO decisions
 
-None. P-01 to P-43 are closed.
+None. P-01 to P-48 are closed. P-44 to P-48 are not yet reflected in PLAN.md (see HANDOFF.md).
 
 ## Outstanding inputs and actions (not decisions)
 - **A named reviewer for the side-by-side review.** With no reference (P-01), the review rests on that person's knowledge of Jira. Needed by QA-2.

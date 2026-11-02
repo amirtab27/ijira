@@ -46,6 +46,7 @@ export class SessionService extends SessionResolver {
       .select([
         'u.id',
         'u.site_role',
+        'u.password_change_reason',
         sql<boolean>`s.last_seen_at < now() - make_interval(secs => ${TOUCH_INTERVAL_SECONDS})`.as('stale'),
       ])
       .where('s.token_hash', '=', tokenHash)
@@ -59,7 +60,7 @@ export class SessionService extends SessionResolver {
       await this.db.updateTable('sessions').set({ last_seen_at: sql`now()` }).where('token_hash', '=', tokenHash).execute();
       if (req.res) this.setCookie(req.res, token);
     }
-    return { id: row.id, siteRole: row.site_role as SiteRole };
+    return { id: row.id, siteRole: row.site_role as SiteRole, passwordChangeRequired: row.password_change_reason !== null };
   }
 
   /** Runs in the caller's transaction. Also clears out expired rows, so the table needs no scheduled job. */

@@ -2,7 +2,7 @@
   z-index: var(--z-index-tooltip);
   max-width: 280px;
   padding: var(--space-050) var(--space-100);
-  background: var(--color-text-primary);
+  background: var(--color-tooltip-bg);
   color: var(--color-text-inverse);
   border-radius: var(--radius-control);
   font-size: var(--font-style-small-size);

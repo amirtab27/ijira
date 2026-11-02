@@ -80,6 +80,6 @@ describe('migrator', () => {
 
   it('applies the real migrations to a clean schema', async () => {
     await pool.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
-    expect(await migrate(pool, MIGRATIONS_DIR)).toEqual(['0001_baseline.sql', '0002_product_name.sql']);
+    expect(await migrate(pool, MIGRATIONS_DIR)).toEqual(['0001_baseline.sql', '0002_product_name.sql', '0003_users_rework.sql', '0004_spaces_workflows.sql']);
   });
 });

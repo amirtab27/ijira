@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ApiError, NETWORK_ERROR, UNEXPECTED_RESPONSE, api, createApiClient, setUnauthorizedHandler, unwrap } from './client';
+import { ApiError, NETWORK_ERROR, UNEXPECTED_RESPONSE, api, createApiClient, setSessionHandlers, unwrap } from './client';
 import { shouldRetry } from './queryClient';
 
 const json = (status: number, body: unknown) =>
@@ -53,19 +53,31 @@ describe('signed-out handling', () => {
   const unauthorized = () => json(401, { code: 'UNAUTHENTICATED', message: 'Sign in.', fieldErrors: [] });
   it('reports a 401 from any call, such as after the idle timeout', async () => {
     const handler = vi.fn();
-    setUnauthorizedHandler(handler);
+    setSessionHandlers({ onUnauthorized: handler });
     await unwrap(clientReturning(unauthorized()).GET('/api/v1/me')).catch(() => {});
     expect(handler).toHaveBeenCalledTimes(1);
-    setUnauthorizedHandler(null);
+    setSessionHandlers({});
   });
   it('does not treat wrong sign-in details as signed out', async () => {
     const handler = vi.fn();
-    setUnauthorizedHandler(handler);
+    setSessionHandlers({ onUnauthorized: handler });
     const client = clientReturning(json(401, { code: 'INVALID_CREDENTIALS', message: 'x', fieldErrors: [] }));
     await expect(unwrap(client.POST('/api/v1/auth/sign-in', { body: { identifier: 'a', password: 'b' } }))).rejects.toMatchObject({ code: 'INVALID_CREDENTIALS' });
     expect(handler).not.toHaveBeenCalled();
-    setUnauthorizedHandler(null);
+    setSessionHandlers({});
   });
+});
+
+it('reports the forced password change, read from the error body', async () => {
+  const handler = vi.fn();
+  setSessionHandlers({ onPasswordChangeRequired: handler });
+  const client = clientReturning(json(403, { code: 'PASSWORD_CHANGE_REQUIRED', message: 'x', fieldErrors: [] }));
+  await expect(unwrap(client.GET('/api/v1/users'))).rejects.toMatchObject({ status: 403, code: 'PASSWORD_CHANGE_REQUIRED' });
+  expect(handler).toHaveBeenCalledTimes(1);
+  const other = clientReturning(json(403, { code: 'FORBIDDEN', message: 'x', fieldErrors: [] }));
+  await unwrap(other.GET('/api/v1/users')).catch(() => {});
+  expect(handler).toHaveBeenCalledTimes(1);
+  setSessionHandlers({});
 });
 
 describe('query retry', () => {

@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 import { useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from 'react';
 import { useReturnFocus } from '../lib/portal';
 import { t } from '../i18n';
+import { cx } from '../lib/cx';
 import { Button } from './Button';
 import { MessageBanner } from './MessageBanner';
 import styles from './SidePanel.module.css';
@@ -23,14 +24,17 @@ export interface SidePanelProps {
   onRetry?: () => void;
   /** Off for panels that stay open while the page behind is used, such as the board's item panel. */
   closeOnOutsideClick?: boolean;
+  /** Defaults match layout.itemPanelMinWidth and itemPanelMaxWidth. */
   minWidth?: number;
   maxWidth?: number;
+  /** Item panels resize between the itemPanel tokens; the notification panel is fixed. */
+  variant?: 'item' | 'notification';
   /** Where focus goes on close, such as the card. Defaults to what had focus on open. */
   returnFocusRef?: RefObject<HTMLElement>;
 }
 
 /** Item view from boards, notification panel. Focus moves in; Esc closes and returns focus. */
-export function SidePanel({ open, onOpenChange, title, children, loading, error, onRetry, closeOnOutsideClick = true, minWidth = 400, maxWidth = 800, returnFocusRef }: SidePanelProps) {
+export function SidePanel({ open, onOpenChange, title, children, loading, error, onRetry, closeOnOutsideClick = true, minWidth = 400, maxWidth = 800, returnFocusRef, variant = 'item' }: SidePanelProps) {
   const returnFocus = useReturnFocus(open, returnFocusRef);
   const [width, setWidth] = useState<number | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -60,13 +64,13 @@ export function SidePanel({ open, onOpenChange, title, children, loading, error,
       <RD.Portal>
         <RD.Content
           ref={panelRef}
-          className={styles.panel}
+          className={cx(styles.panel, variant === 'notification' && styles.fixed)}
           aria-describedby={undefined}
           onCloseAutoFocus={returnFocus}
           style={width ? { width } : undefined}
           onInteractOutside={(e) => { if (!closeOnOutsideClick) e.preventDefault(); }}
         >
-          <div
+          {variant === 'item' && <div
             role="separator"
             tabIndex={0}
             aria-orientation="vertical"
@@ -77,7 +81,7 @@ export function SidePanel({ open, onOpenChange, title, children, loading, error,
             className={styles.handle}
             onPointerDown={startResize}
             onKeyDown={resizeKeys}
-          />
+          />}
           <header className={styles.header}>
             <RD.Title className={styles.title}>{title}</RD.Title>
             <RD.Close asChild>

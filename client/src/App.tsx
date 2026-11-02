@@ -1,34 +1,32 @@
-import { Construction } from 'lucide-react';
 import { lazy, Suspense } from 'react';
-import { Route, Routes } from 'react-router-dom';
-import { EmptyState, Spinner } from './components';
-import { t } from './i18n';
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { Spinner } from './components';
+import { NewPassword } from './pages/NewPassword';
+import { SignIn } from './pages/SignIn';
+import { ForYou } from './pages/forYou/ForYou';
+import { PageState } from './shell/PageState';
+import { SignedInShell } from './shell/Shell';
 
 // import.meta.env.DEV is false in production builds, so the preview and its chunk are left out.
 const ComponentPreview = import.meta.env.DEV ? lazy(() => import('./dev/ComponentPreview')) : null;
 
-/** Routes arrive with FE-1. The preview route exists in development only. */
-export function App() {
+/** Routes from shell.md section 6 that exist so far. Others join with their packages. */
+export function AppRoutes() {
   return (
     <Routes>
+      <Route path="/signin" element={<SignIn />} />
+      <Route path="/signin/new-password" element={<NewPassword />} />
       {ComponentPreview && (
-        <Route
-          path="/dev/components"
-          element={
-            <Suspense fallback={<Spinner size={24} />}>
-              <ComponentPreview />
-            </Suspense>
-          }
-        />
+        <Route path="/dev/components" element={<Suspense fallback={<Spinner size={24} />}><ComponentPreview /></Suspense>} />
       )}
-      <Route
-        path="*"
-        element={
-          <main>
-            <EmptyState icon={Construction} title={t('app.placeholderTitle')} description={t('app.placeholderBody')} />
-          </main>
-        }
-      />
+      <Route element={<SignedInShell />}>
+        <Route index element={<Navigate to="/for-you" replace />} />
+        <Route path="/for-you" element={<ForYou />} />
+        <Route path="/for-you/:tab" element={<ForYou />} />
+        <Route path="*" element={<PageState kind="notFound" />} />
+      </Route>
     </Routes>
   );
 }
+
+export const App = AppRoutes;

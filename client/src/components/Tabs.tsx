@@ -1,7 +1,7 @@
 import * as RT from '@radix-ui/react-tabs';
 import { ChevronDown } from 'lucide-react';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { t } from '../i18n';
 import { Button } from './Button';
 import { DropdownMenu } from './DropdownMenu';
@@ -46,10 +46,12 @@ export interface PageTab {
 export interface PageTabsProps {
   tabs: PageTab[];
   'aria-label': string;
+  /** Marks a tab current when its URL alone can't, as /for-you showing Assigned to me. */
+  activeId?: string;
 }
 
 /** Links with URLs in a nav (NV-04); those that don't fit move into a "More" menu (SP-05). */
-export function PageTabs({ tabs, 'aria-label': ariaLabel }: PageTabsProps) {
+export function PageTabs({ tabs, 'aria-label': ariaLabel, activeId }: PageTabsProps) {
   const navRef = useRef<HTMLElement>(null);
   const measureRef = useRef<HTMLDivElement>(null);
   const [fit, setFit] = useState(tabs.length);
@@ -87,7 +89,7 @@ export function PageTabs({ tabs, 'aria-label': ariaLabel }: PageTabsProps) {
 
   const visible = tabs.slice(0, fit);
   const overflow = tabs.slice(fit);
-  const overflowActive = overflow.some((tab) => tab.to === pathname);
+  const overflowActive = overflow.some((tab) => (activeId === undefined ? tab.to === pathname : tab.id === activeId));
 
   return (
     <nav ref={navRef} aria-label={ariaLabel} className={styles.pageNav}>
@@ -98,7 +100,11 @@ export function PageTabs({ tabs, 'aria-label': ariaLabel }: PageTabsProps) {
       <ul className={styles.list}>
         {visible.map((tab) => (
           <li key={tab.id}>
-            <NavLink to={tab.to} className={styles.tab} end>{tab.label}</NavLink>
+            {activeId === undefined ? (
+              <NavLink to={tab.to} className={styles.tab} end>{tab.label}</NavLink>
+            ) : (
+              <Link to={tab.to} className={styles.tab} aria-current={tab.id === activeId ? 'page' : undefined}>{tab.label}</Link>
+            )}
           </li>
         ))}
         {overflow.length > 0 && (

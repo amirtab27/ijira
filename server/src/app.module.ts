@@ -7,10 +7,13 @@ import { createValidationPipe } from './common/validation';
 import { DatabaseModule } from './db/database.module';
 import { HealthController } from './health/health.controller';
 import { SettingsModule } from './settings/settings.module';
+import { SpaceAccessModule } from './spaces/space-access.service';
+import { SpacesModule } from './spaces/spaces.module';
 import { UsersModule } from './users/users.module';
+import { WorkflowsModule } from './workflows/workflows.module';
 
 @Module({
-  imports: [DatabaseModule, AuditModule, AuthModule, UsersModule, SettingsModule],
+  imports: [DatabaseModule, AuditModule, AuthModule, SpaceAccessModule, UsersModule, SettingsModule, WorkflowsModule, SpacesModule],
   controllers: [HealthController],
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },

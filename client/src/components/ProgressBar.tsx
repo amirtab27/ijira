@@ -37,7 +37,7 @@ export function SegmentedProgress({ todo, inProgress, done, className }: Segment
   const text = t('progress.segmented', { todo, inProgress, done });
   return (
     <div className={cx(styles.root, className)}>
-      <div role="progressbar" aria-label={text} aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} className={styles.track}>
+      <div role="progressbar" aria-label={text} aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} className={cx(styles.track, styles.segmented)}>
         <div className={styles.done} style={{ width: `${percent(done, total)}%` }} />
         <div className={styles.inProgress} style={{ width: `${percent(inProgress, total)}%` }} />
       </div>

@@ -22,10 +22,12 @@ type InputAttrs = Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChang
 export interface TextFieldProps extends Common, InputAttrs {
   /** `search` adds a leading icon and clear button; Esc clears when there is text. */
   variant?: 'text' | 'search';
+  /** A control after the input, such as a show-password button. */
+  trailing?: ReactNode;
 }
 
 export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function TextField(
-  { label, hideLabel, helper, error, required, value, onValueChange, className, variant = 'text', onKeyDown, id, ...rest },
+  { label, hideLabel, helper, error, required, value, onValueChange, className, variant = 'text', trailing, onKeyDown, id, ...rest },
   ref,
 ) {
   const search = variant === 'search';
@@ -51,6 +53,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
             {...control}
             {...rest}
           />
+          {trailing}
           {search && value && (
             <button type="button" className={styles.clear} aria-label={t('field.clearSearch')} onClick={() => onValueChange('')}>
               <X size={16} aria-hidden="true" />

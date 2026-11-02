@@ -33,6 +33,8 @@ export interface DropdownMenuProps {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   align?: 'start' | 'center' | 'end';
+  /** Non-interactive content above the items, such as the signed-in user. */
+  header?: ReactNode;
 }
 
 function Entries({ items }: { items: MenuEntry[] }) {
@@ -91,12 +93,13 @@ function Entries({ items }: { items: MenuEntry[] }) {
 }
 
 /** WAI-ARIA menu: arrows, Home, End, typing to jump; Esc returns focus to the trigger. */
-export function DropdownMenu({ trigger, items, loading, emptyLabel, open, onOpenChange, align = 'start' }: DropdownMenuProps) {
+export function DropdownMenu({ trigger, items, loading, emptyLabel, open, onOpenChange, align = 'start', header }: DropdownMenuProps) {
   return (
     <RM.Root open={open} onOpenChange={onOpenChange}>
       <RM.Trigger asChild>{trigger}</RM.Trigger>
       <RM.Portal>
         <RM.Content className={styles.menu} align={align} sideOffset={4} collisionPadding={8} aria-busy={loading || undefined}>
+          {header && <RM.Label className={styles.header}>{header}</RM.Label>}
           {loading ? (
             <div className={styles.loading}>
               <Skeleton /><Skeleton /><Skeleton />

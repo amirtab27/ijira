@@ -38,3 +38,4 @@
 }
 .body { flex: 1; min-height: 0; padding: 0 var(--space-300) var(--space-300); overflow: auto; }
 .skeletons { display: flex; flex-direction: column; gap: var(--space-150); }
+.fixed { width: var(--layout-notification-panel-width); }
