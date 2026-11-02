@@ -28,6 +28,13 @@ Phase 2 must record what these need: sprint membership history, status change hi
 - Space settings pages and panels hidden until now: Notifications, Automation, Development tools, the item's Automation panel, the Development tab (P-02)
 - AU-03 "close the parent when all sub-tasks are done" will need a definition of done under P-07
 
+## Team setup: confirm and load real statuses and workflows (P-22, P-23)
+Not a development item; it uses this build's admin screens.
+1. The team confirms its statuses and categories, workflows and transitions, whether bugs differ, and column layout. WF-02's team list and Hold return here.
+2. A site admin loads them through the status admin, workflow editor and board settings. Deployed and Closed are marked final (P-07).
+
+Starting references, both unconfirmed: the P-06 list in DECISIONS.md, and `docs/design/workflow-proposal.md`. Timing against the pilot: P-25.
+
 ## Planned future phase: team dashboard (D-05)
 The team's internal dashboard, from JIP pages 3 and 4, is out of this build.
 - Resource: hours per person against capacity, with pass, warning and fail flags

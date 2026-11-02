@@ -1,6 +1,6 @@
 # Workflow proposal for PO approval (DS-5P)
 
-Status: **Proposal. Nothing here is decided.** It needs the PO's approval before the BE-8 seed (P-08). Prepared by the designer, 2026-11-01.
+Status: **Rejected for now by the PO (P-22). Unapproved reference only: do not build or seed from it.** The team confirms its real setup later (P-23). Prepared by the designer, 2026-11-01.
 
 ## 1. What you're being asked to approve
 

@@ -19,10 +19,10 @@ The Product Owner (PO) makes all product decisions. The project manager records 
 | P-03 | 2026-11-01 | **One space can hold both board types.** Tabs follow the selected board. | Board type belongs to the board. The Scrum template becomes available in Phase 2, when Scrum boards exist. |
 | P-04 | 2026-11-01 | **Scope split accepted.** In: TT-08 timesheet (last in Phase 2), IN-03 linked pages (Phase 2), Print. Backlog: US-08, SE-05, US-01 SSO for now, item export to Word and XML. Phase 3: RP-04, Excel export. CSV ships in Phase 2. | |
 | P-05 | 2026-11-01 | **NT-01 in-app notifications are in this build.** Email and Teams stay in Phase 4. | Built at the end of Phase 1. |
-| P-06 | 2026-11-01 | **Status categories, spec list with changes, subject to team confirmation.** QA Pass, UAT Pass, Bug Fixing, QA Fail, UAT Fail and SME Analysis move to In Progress; the rest as spec. | See the resulting list below. |
-| P-07 | 2026-11-01 | **Meaning of done (PO's modified answer).** The last column decides sprint completion and the green tick. Status category decides progress and colors only. Resolution is set only when a ticket enters a final status (Done, Deployed or Closed), not every Done-category status, so tickets at QA Pass or UAT Pass are not marked resolved. | **Deviates from the spec:** changes the "Resolution" field note in section 6 and narrows WF-01. Needs a final-status concept in schema and workflow. Leaves P-17 to P-21 open. |
-| P-08 | 2026-11-01 | **Workflow and columns: the designer proposes real transitions and column mapping from JIP's flow; the PO approves before the BE-8 seed.** New spaces default to a simple allow-all workflow. Whether bugs follow a different workflow goes in the designer's proposal for PO approval. | New package DS-5P. |
-| P-09 | 2026-11-01 | **Open sub-tasks block sprint completion only under a parent in the last column.** Otherwise sub-tasks move with their parent. | **Deviates from SC-16 and its spec acceptance test**; test reworded in PLAN.md. See P-19. |
+| P-06 | 2026-11-01 | **SUPERSEDED as a seed input by P-22 and P-23; kept as a reference for the later admin setup.** Status categories, spec list with changes, subject to team confirmation. QA Pass, UAT Pass, Bug Fixing, QA Fail, UAT Fail and SME Analysis move to In Progress; the rest as spec. | See the reference list below. |
+| P-07 | 2026-11-01 | **Meaning of done (PO's modified answer).** The last column decides sprint completion and the green tick. Status category decides progress and colors only. Resolution is set only when a ticket enters a final status (Done, Deployed or Closed), not every Done-category status, so tickets at QA Pass or UAT Pass are not marked resolved. | **Deviates from the spec:** changes the "Resolution" field note in section 6 and narrows WF-01. Needs a final-status concept in schema and workflow. Detailed by P-17 to P-21. Until the team's statuses are loaded, only Done is final (P-23). |
+| P-08 | 2026-11-01 | **SUPERSEDED by P-22, except that new spaces default to a simple allow-all workflow, which still holds.** Workflow and columns: the designer proposes real transitions and column mapping from JIP's flow; the PO approves before the BE-8 seed.** New spaces default to a simple allow-all workflow. Whether bugs follow a different workflow goes in the designer's proposal for PO approval. | New package DS-5P. |
+| P-09 | 2026-11-01 | **Open sub-tasks block sprint completion only under a parent in the last column.** Otherwise sub-tasks move with their parent. | **Deviates from SC-16 and its spec acceptance test**; test reworded in PLAN.md. Open defined by P-19. |
 | P-10 | 2026-11-01 | **Pilot alongside Jira, no sync.** | Closes the second open question in spec section 16. Cut-over follows Phase 4. |
 | P-11 | 2026-11-01 | **Containerised, with password sign-in. Hosting and SSO are decided before the pilot.** | The first open question in spec section 16 is deferred, not closed. |
 | P-12 | 2026-11-01 | **NFRs.** Apply now: security (minus SSO), audit logging, time zones, resource-file strings, keyboard shortcuts, WCAG 2.1 AA, browsers and tablet, live updates within 5 s, response-time targets tested at 100,000 items. Deferred: proof at full scale, backups, 3-year retention. | |
@@ -30,9 +30,21 @@ The Product Owner (PO) makes all product decisions. The project manager records 
 | P-14 | 2026-11-01 | **Spaces are visible to members only; site admins see all.** | Also confirms assumption A-04. |
 | P-15 | 2026-11-01 | **Fictional seed data.** | Field names stay as in WI-03; option values are placeholders. |
 | P-16 | 2026-11-01 | **Keep the iJIRA name in one setting. No legal review needed (PO's modified answer).** | |
+| P-17 | 2026-11-01 | **A final status turns off the overdue warning.** | Settles A-08. |
+| P-18 | 2026-11-01 | **A final status strikes through the key in SC-04.** The PO chose this over the recommended Done category. | |
+| P-19 | 2026-11-01 | **A sub-task is open if it is not in the board's last column.** | Applies the P-09 rule. |
+| P-20 | 2026-11-01 | **A final status counts as completed for the Summary counter and the KB-06 sub-filter, dated by resolved time.** | |
+| P-21 | 2026-11-01 | **Final status mechanics.** A site-wide flag on a status. Admins can mark others; default is not final. Leaving a final status clears the resolution. A move between final statuses (Deployed to Closed) keeps the first resolved time. The set-resolution post-function works only on final statuses. | See P-24. |
+| P-22 | 2026-11-01 | **DS-5P rejected for now.** The board is Jira's default: three columns (To Do, In Progress, Done), each holding the status of the same name. The workflow is Jira's default: To Do, In Progress, Done, any status to any other, for all work types including bugs. No team statuses, mappings or workflows are pre-loaded, because the order of steps is inferred, not confirmed. No Hold status for now. | `docs/design/workflow-proposal.md` stays as an unapproved reference only. |
+| P-23 | 2026-11-01 | **The team's real statuses, workflows and column layout are added later by an admin**, through board settings and the workflow editor, once the team confirms them. Only Done is seeded as final. | **Deviates from WF-02** ("must be created at setup"). The admin paths become critical (PLAN.md section 5.6). |
+| P-26 | 2026-11-01 | **Accepted from the designer's list.** Cards show a status lozenge when a column holds several statuses (addition to SC-12). No role restrictions on moves at the start. No required comment on Fail moves. | The WF-04 rule types are still built and tested; none is seeded. |
+| P-27 | 2026-11-01 | **The product name is changed by API, for admins only; no screen.** | Refines P-16. |
+| P-28 | 2026-11-01 | **A bare number in a duration, such as 3, means hours.** | Refines TT-02. |
 | P-G | 2026-11-01 | **Local git approved, no remote.** The orchestrator commits per work package. Agents run sequentially where they touch the same files. | |
 
-### Status categories after P-06 (subject to team confirmation)
+### Reference only: status categories from P-06
+
+**Not seeded (P-23).** For the admin setup, once the team confirms it. Deployed and Closed would then be marked final, per P-07. Hold is included as the team's status; it does not exist in iJIRA for now (P-22).
 
 | Category | Statuses |
 |----------|----------|
@@ -42,30 +54,17 @@ The Product Owner (PO) makes all product decisions. The project manager records 
 
 ## Pending PO decisions
 
-P-01 to P-16 are closed. The items below are new: they are what the P-07 and P-09 answers leave undefined. The recommendations are the PM's only; nothing is decided, and work stops at the named package until each is answered.
+P-01 to P-21 are closed. These two are new, and arise from P-21 and P-23. The recommendations are the PM's only; nothing is decided.
 
 | ID | Question | Needed before | Options | PM recommendation |
 |----|----------|---------------|---------|-------------------|
-| P-17 | **What switches off the overdue warning?** It was "Done category" (A-08), but category now decides progress and colors only. | FE-7 (card design in DS-6) | A: ticket is in a final status. B: ticket is in the last column. C: Done category. | A |
-| P-18 | **What strikes through a "done" key (SC-04)?** The spec says "done items", and a strike-through may not count as a color. | DS-7 | A: final status. B: Done category. C: last column. | B |
-| P-19 | **What makes a sub-task "open" under P-09?** Last-column status is defined per board, and a sub-task may have no column on it. | BE-11 | A: not in the board's last column. B: not in a final status. C: not in Done category. | A |
-| P-20 | **What counts as "completed" outside sprint completion?** Applies to the Summary tab's "work completed" counter and the KB-06 sub-filter's "completed items", and later to reports. Note that the sub-filter also needs a date to count N days from. | BE-6, BE-7 | A: final status, dated by the resolved time. B: last column of the board. C: Done category. | A |
-| P-21 | **How does the final-status concept work?** See the sub-questions below. | BE-3 | See below. | See below |
-
-### P-21 sub-questions
-1. Is "final" a site-wide mark on a status, or per workflow? *Recommended: site-wide, as statuses are.*
-2. Are the three fixed, or can site admins mark others? New statuses default to? *Recommended: admins can mark; default not final.*
-3. The spec clears resolution on moving out of Done. Does moving out of a final status clear it? *Recommended: yes.*
-4. Moving between final statuses (Deployed to Closed): keep the first resolved time or update it? *Recommended: keep.*
-5. WF-04's "set resolution" post-function could set it elsewhere. Should it be limited to final statuses? *Recommended: yes, so P-07's "only" holds.*
-
-Worth knowing: after P-06, the Done category and the final statuses are the same three statuses. They differ only if the team's confirmation changes P-06 or an admin adds a status later. The PO asked for the concept, so it is planned, but this also means P-17, P-18 and P-20 give identical results today between "final status" and "Done category".
+| P-24 | **What happens to items already in a status when an admin changes its final flag?** P-21 sets and clears resolution on entering and leaving a status, so changing the flag moves no ticket. This now matters because the team's setup is loaded later, on top of live data. | BE-3 | A: recalculate: items gain or lose resolution at once, dated at the change, with history logged. B: items stay as they are until they next move. | A |
+| P-25 | **Must the team's real setup be loaded before the pilot starts?** The pilot (P-10) could otherwise run on To Do, In Progress and Done, unlike the team's Jira. | Pilot planning; blocks nothing now | A: yes, it's a pilot precondition. B: no, start on the default and load it during the pilot. | A |
 
 ## Outstanding inputs and actions (not decisions)
-- **Team confirmation of P-06.** Who confirms, and by when? Needed before BE-8 seed.
-- **PO approval of the DS-5P workflow proposal.** Needed before BE-8 seed.
-- **A named reviewer for the side-by-side review.** With no reference (P-01), the review rests on that person's knowledge of Jira.
+- **A named reviewer for the side-by-side review.** With no reference (P-01), the review rests on that person's knowledge of Jira. Needed by QA-2.
 - **Integra logo in vector or high resolution.** Not answered; the cropped version stays in use.
-- *Jira: Overview*, a spec source. The recording is confirmed as not coming; this document was not mentioned.
+- *Jira: Overview*, a spec source, not supplied.
 - **Hosting and SSO** return before the pilot (P-11).
-- **Assumptions in PLAN.md section 8** were not vetoed and stand as the baseline, except A-08, which waits on P-17.
+- **The team's confirmation of its statuses, workflows and columns** comes back when the team is ready (P-23, BACKLOG.md).
+- **Assumptions in PLAN.md section 8** stand as the baseline.
