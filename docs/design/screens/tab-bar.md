@@ -4,7 +4,7 @@ Status: **Ready**. Requirements: SP-05, KB-01, KB-04, NV-04, P-02, P-03. Mockup:
 
 **Best effort (P-01).** Structure follows the spec page 4 mockup, except that the tabs it shows but P-02 hides are left out. Measurements and † items are designer assumptions.
 
-**PO-pending, non-blocking until Phase 2:** whether Scrum boards show Releases. Scrum boards don't exist in Phase 1. The table below shows it as provisional.
+**PO decisions:** Releases shows on both board types (P-35). Boards can be deleted by space admins, but never a space's last board (P-37 as relayed by the PM; screens in DS-6).
 
 ## 1. Header
 
@@ -31,17 +31,17 @@ The same header shows on every tab, so switching tabs doesn't move anything. **T
 | Board | `board` | **Kanban board** or **Active sprints** | none: `/spaces/KEY/boards/ID` | Yes, "Kanban board" | Yes, "Kanban board" | Yes, "Active sprints" | Phase 1 (FE-7); Scrum, Phase 2 (FE-11) |
 | List | `list` | List | `/list` | Yes | Yes | Yes | Phase 2 (FE-13) |
 | Components | `components` | Components | `/components` | Yes | Yes | Yes | Phase 1 |
-| Releases | `releases` | Releases | `/releases` | Yes | Yes | **Provisional: yes** | Phase 1 |
+| Releases | `releases` | Releases | `/releases` | Yes | Yes | Yes (P-35) | Phase 1 |
 
 The table's order is the default order, and follows SP-05.
 
 **Nothing else is rendered (P-02).** Timeline, Calendar and Forms are backlog; Reports and Development are hidden. The same rule from `shell.md` section 2 applies between packages: a tab exists only once its view does. So the first Phase 1 build shows only the tabs whose packages have landed.
 
-**Space with no boards.** Summary, List (Phase 2) and Components, under `/spaces/KEY/summary` and so on. The title is the space name alone, and there is no star. Summary is the default. Its body carries a compact Message banner: "This space has no boards yet."
+**Space with no boards.** Can't arise in normal use, as creation makes a board (SP-02) and the last board can't be deleted (P-37). Kept as a fallback for bad data: Summary, List (Phase 2) and Components, under `/spaces/KEY/summary` and so on. The title is the space name alone, and there is no star. Summary is the default. Its body carries a compact Message banner: "This space has no boards yet."
 
 **Selecting a board** in the sidebar always opens its main view, not the tab you were on, because not every tab exists on every board.
 
-**Summary, List, Components and Releases hold space data,** not board-filtered data; their contents are in DS-6 and DS-10. Their URLs keep the board only so that the tabs stay right.
+**Summary, List, Components and Releases hold space data,** not board-filtered data; their contents are in DS-6 (Summary, Releases), DS-10 (List) and `space-settings.md` section 10 (Components). Their URLs keep the board only so that the tabs stay right.
 
 ### URL rules
 

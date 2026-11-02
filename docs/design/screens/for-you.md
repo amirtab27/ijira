@@ -4,7 +4,7 @@ Status: **Ready**. Requirements: NV-03, NV-04, N-KEYS, A-08, P-14, P-17. Mockup:
 
 **Best effort (P-01).** The spec lists the contents, not the layout. Tabbed layout, columns, sort orders and † wording are designer assumptions from general knowledge of Jira Cloud.
 
-**PO-pending, non-blocking:** whether Assigned to me leaves out items in a final status. The rule below is the provisional default, and changing it means changing one filter.
+**PO decision P-34:** Assigned to me leaves out items in a final status.
 
 **Route:** `/for-you`, the home page, shows Assigned to me. Each tab has a URL. **Tab title:** `For you – {productName}`.
 
@@ -49,7 +49,7 @@ Table component: 40 px rows, sticky header in `label`. Paged by cursor, 25 † r
 
 | Tab | Includes | Order |
 |-----|----------|-------|
-| Assigned to me | Assigned to the user, **not in a final status** (provisional; see top) | Due date soonest first, undated last; then most recently updated |
+| Assigned to me | Assigned to the user, **not in a final status** (P-34) | Due date soonest first, undated last; then most recently updated |
 | Recent | Viewed by the user, any status. Up to 50 † | Most recently viewed first |
 | Watching | Watched by the user, any status | Most recently updated first |
 

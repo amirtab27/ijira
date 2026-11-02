@@ -1,10 +1,10 @@
 # Sign-in (DS-2)
 
-Status: **Ready**. Requirements: US-01, BR-01, BR-02, BR-03, NV-04, N-A11Y, N-SEC; A-01, A-02, P-11. Mockup: `docs/design/mockups/ds2.html#signin`.
+Status: **Ready**. Requirements: US-01, US-02, BR-01, BR-02, BR-03, NV-04, N-A11Y, N-SEC; A-01, A-02, P-11; PO's choice of a forced password change after an admin reset. Mockup: `docs/design/mockups/ds2.html#signin`.
 
 **Best effort (P-01).** Layout and † wording are designer assumptions, not checked against a live screen.
 
-**PO-pending, non-blocking:** forced password change after an admin reset (reported to the PM). This spec has no such step. If the PO wants one, a state is added here and in DS-3; nothing below changes.
+**PO decision P-30:** a password change is forced at next sign-in after an admin reset, and for new admin-created accounts. Passwords are 8 to 128 characters, length rule only. See "Set a new password". Not yet in `openapi.yaml`.
 
 **Route:** `/signin`. **Tab title:** `Sign in – {productName}`. No shell.
 
@@ -51,10 +51,45 @@ Loading has no skeleton: the page is static. There is no permission-denied state
 - **`next` is kept** across failed attempts. `reason` isn't.
 - Signing out goes to plain `/signin`.
 
+## Set a new password
+
+**Route:** `/signin/new-password`, with `next` carried over. **Tab title:** `Set a new password – {productName}`. No shell. Same page background and card as sign-in.
+
+**Trigger.** Sign-in succeeds and the user's "must change password" flag is on. Instead of going to `next`, replace the URL with this route. The flag is checked on the server, not only here: until it clears, **every route in the app redirects here**, and the API refuses other calls.
+
+| Element | Spec |
+|---------|------|
+| Logo | As sign-in |
+| Title | `h1`, `dialogTitle`: "Set a new password" |
+| Sentence | `body`, centred, 8 px below. After a reset: "A site admin reset your password. Choose a new one to continue." For a new account: "Welcome. Choose your own password to continue." BE says which applies; if it doesn't, use "Choose a new password to continue." |
+| New password | Text field, 24 px below. `autocomplete="new-password"`. Show or hide button as sign-in. Focused on load. Helper text: "Use 8 to 128 characters." |
+| Confirm new password | Text field, 16 px below. `autocomplete="new-password"`. Same show or hide button |
+| Save password | Primary button, full width, 24 px below |
+| Sign out | Subtle button, full width, 8 px below. Ends the session; goes to plain `/signin` |
+
+The temporary password isn't asked for again: the user has just typed it.
+
+| State | Trigger | Treatment |
+|-------|---------|-----------|
+| Field empty | Submit with a blank | "Enter a new password"; "Confirm your new password" |
+| Wrong length | Under 8 or over 128 | Under the field: "Use 8 to 128 characters." |
+| No match | Fields differ | Under Confirm: "These passwords don't match." |
+| Same as temporary | Server refuses | Under New password: "Choose a password different from the one your admin set." |
+| Submitting | | Button Loading, fields read-only |
+| Server failure | Network or 5xx | Error banner: "Couldn't save your password. Try again." Fields kept |
+| Session ended | 401 here | `/signin?reason=expired`, keeping `next`. The temporary password still works, and this step comes back |
+| Reset again by admin | Session ends with the reset | As session ended, then sign in with the newest password |
+| Success | | Go to `next` if valid, else `/for-you`, using replace. Toast: "Your password has been changed." |
+| Direct visit, flag off or signed out | | Flag off: redirect to `next` or `/for-you`. Signed out: `/signin` |
+
+The user can't skip this step: no Cancel, no link into the app, and Back returns here.
+
 ## Accessibility
 
 Labels stay visible above the fields; placeholders aren't used. Errors link through `aria-describedby`. Tab order: username, password, show password, Sign in. The eye button has `aria-pressed`. Text on sunken and card surfaces meets the ratios in `foundations.md`.
 
 ## Data
 
-Sign-in, sign-out and current-user calls come from BE-1, not yet in `openapi.yaml`. FE-1 needs the contract's error shape to tell 401, 429 and others apart. BE is asked to return the same 401 in all three failure cases.
+`POST /api/v1/auth/sign-in`, `POST /api/v1/auth/sign-out` and `GET /api/v1/me` are in the contract; failures are the same 401 `INVALID_CREDENTIALS` and 429 `TOO_MANY_ATTEMPTS`, matching the states above.
+
+**Needed from BE, not in the contract yet:** a "must change password" flag on the user, set by `POST /api/v1/users/{id}/password` and by `POST /api/v1/users`, and saying which of the two applied; a server guard refusing other calls while it's on; a way to set the new password without the current one in that state (today's `POST /api/v1/me/password` takes the current one, and it should stay required otherwise); refusal of the same password, with an error code. Length is fixed at 8 to 128 (P-30), so the client may hard-code it in validation and copy.

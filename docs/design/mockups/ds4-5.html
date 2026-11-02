@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>iJIRA DS-4 and DS-5 static mockup</title>
+<style>
+/* Static reference only, best effort (P-01). Values from tokens.json; the screen specs win. Fictional data; default statuses only (P-22). */
+*{box-sizing:border-box}body{margin:0;font:14px/20px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#172B4D;background:#fff}
+.v{display:none;padding:24px}.v.on{display:block}
+#nav{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);background:#172B4D;color:#fff;border-radius:8px;padding:4px 8px;font-size:12px;display:flex;gap:8px;z-index:9}#nav a{color:#fff}
+h1{font:600 24px/28px system-ui,sans-serif;margin:0}h2{font:600 16px/20px system-ui,sans-serif;margin:24px 0 8px}
+.small{font-size:12px;line-height:16px;color:#44546F}.label{font:600 12px/16px system-ui,sans-serif;color:#44546F}
+.btn{height:32px;padding:0 12px;border-radius:3px;border:0;background:#F1F2F4;font:inherit;display:inline-flex;align-items:center;gap:4px}
+.btn.p{background:#0C66E4;color:#fff}.btn.s{background:none}.btn.d{background:#C9372C;color:#fff}
+.loz{font:700 11px/16px system-ui,sans-serif;text-transform:uppercase;padding:0 4px;border-radius:3px;display:inline-block;white-space:nowrap}
+.todo{background:#DCDFE4;color:#44546F}.prog{background:#CCE0FF;color:#0055CC}.done{background:#DCFFF1;color:#216E4E}
+.tag{font-size:12px;border:1px solid #DCDFE4;border-radius:3px;padding:0 4px}
+.sbtn{height:32px;padding:0 12px;border-radius:3px;font-weight:500;display:inline-flex;align-items:center;gap:6px}
+table{border-collapse:collapse;width:100%}th{font:600 12px/16px system-ui,sans-serif;color:#44546F;text-align:left;height:32px;padding:0 8px;border-bottom:1px solid #DCDFE4}td{height:40px;padding:0 8px;border-bottom:1px solid #DCDFE4}
+.field{height:32px;border:1px solid #8590A2;border-radius:3px;padding:0 8px;display:flex;align-items:center;color:#626F86}
+.tog{width:32px;height:16px;border-radius:8px;background:#8590A2;display:inline-block;position:relative}.tog.on{background:#0C66E4}.tog:after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#fff}.tog.on:after{left:18px}
+.grid{display:grid;grid-template-columns:1fr 320px;gap:24px}.row{display:grid;grid-template-columns:120px 1fr;min-height:32px;align-items:center}
+.tile{width:16px;height:16px;border-radius:3px;display:inline-block;vertical-align:middle;margin-right:6px}
+.bar{height:8px;border-radius:4px;background:#DCDFE4;overflow:hidden;display:flex}.bar i{background:#216E4E}
+.dlg{width:800px;border-radius:8px;box-shadow:0 8px 12px rgba(9,30,66,.15),0 0 1px rgba(9,30,66,.31);padding:24px}
+.dlg h1{font:600 20px/24px system-ui,sans-serif}.foot{display:flex;justify-content:flex-end;gap:8px;margin-top:24px;align-items:center}
+.f{margin-top:16px;width:560px}.f .label{display:block;margin-bottom:4px}.req{color:#C9372C}
+.cols{display:flex;gap:8px;margin-top:16px}.col{width:220px;background:#F7F8F9;border-radius:8px;padding:8px}.chip{background:#fff;border:1px solid #DCDFE4;border-radius:3px;padding:6px 8px;margin-top:8px;display:flex;gap:6px;align-items:center}
+.warn{background:#FFF7D6;border-radius:3px;padding:8px;font-size:12px;line-height:16px;margin-top:8px}
+.info{background:#E9F2FF;border-radius:3px;padding:8px 12px;margin-top:16px}
+.canvas{background:#F7F8F9;border-radius:8px;height:300px;position:relative}.box{position:absolute;width:160px;height:40px;background:#fff;border-radius:8px;box-shadow:0 1px 1px rgba(9,30,66,.25),0 0 1px rgba(9,30,66,.31);display:flex;align-items:center;justify-content:center}
+.pane{border-left:1px solid #DCDFE4;padding-left:16px}
+</style></head><body>
+<div id="nav">DS-4, DS-5 static mockup, best effort (P-01): <a href="#item">Item</a><a href="#create">Create</a><a href="#statuses">Statuses</a><a href="#workflow">Workflow list</a><a href="#canvas">Diagram</a><a href="#migration">Migration</a><a href="#columns">Columns</a></div>
+
+<section class="v" id="item"><div class="small">Spaces / Pilot Team Board / PTB-40 / PTB-61</div>
+<div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px"><h1 style="font-weight:500">Show the weekly total on the summary page</h1><span><button class="btn s">Watching 3</button> <button class="btn s">Share</button> <button class="btn s">…</button></span></div>
+<div style="margin-top:8px"><button class="btn">Add child</button> <button class="btn">Link</button> <button class="btn">Attach</button></div>
+<div class="grid" style="margin-top:24px"><div>
+<h2>Description</h2><p>Description: add the weekly total under the chart.<br>Expected outcome: totals match the work log.</p>
+<h2>Subtasks</h2><div style="display:flex;gap:8px;align-items:center"><div class="bar" style="flex:1"><i style="width:33%"></i></div><span class="small">1 of 3 done</span></div>
+<table><tr><td><span class="tile" style="background:#44546F"></span>PTB-62</td><td>Query for totals</td><td><span class="loz done">Done</span></td></tr><tr><td><span class="tile" style="background:#44546F"></span>PTB-63</td><td>Render the total</td><td><span class="loz prog">In Progress</span></td></tr><tr><td><span class="tile" style="background:#44546F"></span>PTB-64</td><td>Test rounding</td><td><span class="loz todo">To Do</span></td></tr></table>
+<div class="small" style="padding:8px">+ Create</div>
+<h2>Activity</h2><div style="display:flex;gap:16px;border-bottom:1px solid #DCDFE4"><b style="border-bottom:2px solid #0C66E4;padding:8px">All</b><span style="padding:8px">Comments</span><span style="padding:8px">History</span></div>
+<p class="field" style="margin-top:12px">Add a comment…</p><p><b>Tom Okafor</b> <span class="small">5 minutes ago</span><br>@Priya Nair can you check the rounding?</p>
+</div><div>
+<span class="sbtn prog" style="background:#CCE0FF;color:#0055CC">In Progress ▾</span>
+<h2>Details</h2>
+<div class="row"><span class="label">Assignee</span><span>Priya Nair</span></div><div class="row"><span class="label">Reporter</span><span>Tom Okafor</span></div>
+<div class="row"><span class="label">Priority</span><span>High</span></div><div class="row"><span class="label">Parent</span><span>PTB-40</span></div>
+<div class="row"><span class="label">Labels</span><span class="small">Add…</span></div><div class="row"><span class="label">Due date</span><span>4 Nov</span></div>
+<div class="row"><span class="label">Resolution</span><span>–</span></div><div class="row"><span class="label">Original estimate</span><span>1d</span></div>
+<p class="small">Created 28 Oct · Updated 5 minutes ago <span style="float:right;color:#0C66E4">Configure</span></p></div></div></section>
+
+<section class="v" id="create"><div class="dlg"><h1>Create work item</h1><p class="small">Required fields are marked with an asterisk</p>
+<div class="f"><span class="label">Space <span class="req">*</span></span><div class="field">Pilot Team Board</div></div>
+<div class="f"><span class="label">Work type <span class="req">*</span></span><div class="field">Task</div></div>
+<div class="f"><span class="label">Status</span><span class="loz todo">To Do</span> <span class="small">Set by the workflow.</span></div>
+<div class="f"><span class="label">Summary <span class="req">*</span></span><div class="field"></div></div>
+<div class="f"><span class="label">Assignee</span><div class="field">Unassigned</div><span class="small" style="color:#0C66E4">Assign to me</span></div>
+<div class="foot"><label style="margin-right:auto"><input type="checkbox"> Create another</label><button class="btn s">Cancel</button><button class="btn p">Create</button></div></div></section>
+
+<section class="v" id="statuses"><div style="display:flex;justify-content:space-between"><h1>Statuses</h1><button class="btn p">Create status</button></div>
+<p class="small">Statuses are shared across all spaces. The category sets colour and progress. Only a final status gets a resolution.</p>
+<table><tr><th>Name</th><th>Category</th><th>Final</th><th>Workflows</th><th>Work items</th><th></th></tr>
+<tr><td><span class="loz todo">To Do</span></td><td>To Do</td><td>–</td><td>1</td><td>42</td><td>…</td></tr>
+<tr><td><span class="loz prog">In Progress</span></td><td>In Progress</td><td>–</td><td>1</td><td>17</td><td>…</td></tr>
+<tr><td><span class="loz done">Done</span></td><td>Done</td><td><span class="tog on"></span></td><td>1</td><td>63</td><td>…</td></tr></table>
+<div class="dlg" style="width:400px;margin-top:24px"><h1>Mark Done as final?</h1><p>63 work items in Done get the resolution Done, dated now, and count as completed. This is recorded in their history.</p><div class="foot"><button class="btn s">Cancel</button><button class="btn p">Mark as final</button></div></div></section>
+
+<section class="v" id="workflow"><div class="small">Workflows / Copy of Default workflow</div><div style="display:flex;justify-content:space-between;align-items:center"><h1>Copy of Default workflow <span class="tag">Draft</span></h1><span><button class="btn">Discard draft</button> <button class="btn p">Publish</button></span></div>
+<p><b>List</b> · Diagram &nbsp; <button class="btn">Add status</button> <button class="btn">Add transition</button></p>
+<div class="grid" style="grid-template-columns:1fr 360px"><table><tr><th>Status</th><th>Category</th><th>Transitions out</th><th>Allow all</th></tr>
+<tr><td><span class="loz todo">To Do</span> <span class="tag">Start</span></td><td>To Do</td><td></td><td><span class="tag">Any status</span></td></tr>
+<tr><td><span class="loz prog">In Progress</span></td><td>In Progress</td><td></td><td><span class="tag">Any status</span></td></tr>
+<tr><td><span class="loz done">Done</span> <span class="tag">Final</span></td><td>Done</td><td></td><td><span class="tag">Any status</span></td></tr></table>
+<div class="pane"><h2 style="margin-top:0">Transition</h2><div class="f" style="width:auto"><span class="label">Name *</span><div class="field">Won't do</div></div><p class="small">From: In Progress · To: Done</p>
+<span class="label">Who can do this</span><p>(•) Anyone with the Transition permission</p><span class="label">Required before moving</span><p class="small">None</p>
+<span class="label">After moving</span><p>Set resolution: <span class="field" style="display:inline-flex;width:140px">Won't Do</span></p></div></div></section>
+
+<section class="v" id="canvas"><h1>Copy of Default workflow</h1><p>List · <b>Diagram</b></p><div class="canvas">
+<div class="box" style="left:40px;top:120px;border-left:2px solid #8590A2"><span class="loz todo">To Do</span></div>
+<div class="box" style="left:300px;top:120px;border-left:2px solid #0055CC"><span class="loz prog">In Progress</span></div>
+<div class="box" style="left:560px;top:120px;border-left:2px solid #216E4E"><span class="loz done">Done</span></div>
+<svg width="900" height="300" style="position:absolute;left:0;top:0"><path d="M200 140H300M460 140H560" stroke="#44546F" stroke-width="2" marker-end="url(#a)"/><defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8z" fill="#44546F"/></marker></defs><text x="215" y="132" font-size="12" fill="#44546F">Start work</text><text x="485" y="132" font-size="12" fill="#44546F">Done</text></svg>
+</div></section>
+
+<section class="v" id="migration"><div class="dlg"><h1>Change workflow for Bug: move work items</h1><p>12 work items are in statuses that won't exist. Choose where each group goes. History records the move.</p>
+<table><tr><th>Current status</th><th>Work type</th><th>Items</th><th></th><th>New status</th></tr>
+<tr><td><span class="loz prog">In Progress</span></td><td>Bug</td><td>12</td><td>→</td><td><div class="field">Choose a status</div></td></tr></table>
+<div class="foot"><button class="btn s">Cancel</button><button class="btn p">Move 12 and apply</button></div></div></section>
+
+<section class="v" id="columns"><div class="dlg" style="width:800px"><h1>Configure columns</h1>
+<p>( ) Simplified: one status per column &nbsp; (•) Advanced: several statuses per column</p><p class="small">The last column counts as complete for the board.</p>
+<div class="cols"><div class="col"><b class="label">TO DO</b><div class="chip"><span class="loz todo">To Do</span><span class="small">42</span></div></div>
+<div class="col"><b class="label">IN PROGRESS</b><div class="chip"><span class="loz prog">In Progress</span><span class="small">17</span></div></div>
+<div class="col"><b class="label">DONE</b> <span class="tag">Complete</span><div class="chip"><span class="loz done">Done</span><span class="small">63</span><span class="tag">Final</span></div></div>
+<div><button class="btn">Add column</button></div></div>
+<h2>Hidden statuses</h2><p class="small">Work items in these statuses don't appear on the board.</p><div class="info small">None</div>
+<div class="foot"><button class="btn s">Cancel</button><button class="btn p">Publish</button></div></div></section>
+<script>function s(){var h=(location.hash||'#item').slice(1);document.querySelectorAll('.v').forEach(function(e){e.classList.toggle('on',e.id===h)})}addEventListener('hashchange',s);s()</script>
+</body></html>

@@ -70,7 +70,7 @@ Status: **Ready**. Requirements: U-CMP, N-A11Y, N-KEYS. Uses `tokens.json`, `fou
 ### Avatar and avatar group
 | Aspect | Spec |
 |--------|------|
-| Variants | Image; initials on a colour from `color.avatar.palette`, chosen by hash of the user id (US-03); unassigned (`UserRound` on grey); deactivated (greyed, "(Deactivated)" † in tooltip) |
+| Variants | Image; initials on a colour from `color.avatar.palette`, chosen by hash of the user id (US-03); unassigned (`UserRound` on grey); deactivated (greyed, "(Deactivated)" † in tooltip); deleted (`UserRound` on grey, name "Former user", not a link, P-29) |
 | Sizes | 24, 32, 96 px |
 | Group | Overlapping, with "+N" overflow (SC-01). As a filter, each avatar is a toggle with `aria-pressed` and a selected ring; "+N" opens a list |
 | Keyboard | Group filter: Tab enters each toggle; Enter or Space toggles |

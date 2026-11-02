@@ -185,3 +185,15 @@ All designer wording unless a requirement is named. The screen specs in `screens
 | Empty, Watching | No notifications / Changes to work items you watch show up here. |
 | Error | Couldn't load notifications. / Try again |
 | Failed mark read | Couldn't mark as read. Try again. |
+
+## 9. Screen labels from DS-3 on
+
+From DS-3 on, each screen spec in `screens/` quotes its labels, messages and confirmations in double quotes, and **quoted text there is exact**. FE moves it into `en-US.json` under the screen's name. Rules in sections 1 to 7 still apply. Shared wording these screens add:
+
+| Where | Text |
+|-------|------|
+| Deleted user (P-29) | Former user |
+| Forced password change (P-30) | Set a new password; Use 8 to 128 characters.; Save password |
+| Unsaved changes | Discard your changes? / Keep editing / Discard |
+| Required marker line | Required fields are marked with an asterisk |
+| Copied link | Link copied |

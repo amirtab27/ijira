@@ -42,6 +42,16 @@ The Product Owner (PO) makes all product decisions. The project manager records 
 | P-28 | 2026-11-01 | **A bare number in a duration, such as 3, means hours.** | Refines TT-02. |
 | P-24 | 2026-11-01 | **Changing a status's final flag recalculates at once.** Items in that status gain or lose resolution immediately, dated at the change, with history logged. | Applies in BE-3. |
 | P-25 | 2026-11-01 | **The team's real setup must be loaded before the pilot starts.** | Pilot precondition; see BACKLOG.md team setup item. |
+| P-29 | 2026-11-01 | **Deleting a user anonymises them.** Name and email become "Former user", credentials are cleared, and there is no restore. | Refines US-02. See P-38. |
+| P-30 | 2026-11-01 | **Passwords: 8 to 128 characters, length rule only.** Change is forced at next sign-in after an admin reset, and for new admin-created accounts. | Refines US-01, US-02. |
+| P-31 | 2026-11-01 | **Profile editing.** Email, employee ID and weekly capacity are admin-only. Display name, avatar and time zone are self-editable. | Refines US-03. |
+| P-32 | 2026-11-01 | **Avatar upload added, delivered with file storage in BE-5.** | Addition to US-03. |
+| P-33 | 2026-11-01 | **The last active site admin can't be deactivated, deleted or demoted.** | Addition to US-02, US-05. |
+| P-34 | 2026-11-01 | **For you's Assigned to me excludes final-status items.** | Refines NV-03. |
+| P-35 | 2026-11-01 | **The Releases tab shows on both board types.** | Refines SP-05, KB-01. |
+| P-36 | 2026-11-01 | **The creator and commenters auto-watch; the assignee doesn't automatically.** | Refines the Watchers field. |
+| P-37 | 2026-11-02 | **Boards can be deleted** by holders of Administer space, as a soft delete. Items stay, deletion is blocked during an active sprint, and the space's last board can't be deleted. | Refines SP-04. |
+| P-38 | 2026-11-02 | **Anonymising (P-29) also clears username, employee ID and avatar.** Text others wrote is left as is; history shows "Former user" through the user link. | Refines P-29. |
 | P-G | 2026-11-01 | **Local git approved, no remote.** The orchestrator commits per work package. Agents run sequentially where they touch the same files. | |
 
 ### Reference only: status categories from P-06
@@ -56,7 +66,7 @@ The Product Owner (PO) makes all product decisions. The project manager records 
 
 ## Pending PO decisions
 
-None. P-01 to P-28 are closed.
+None. P-01 to P-38 are closed.
 
 ## Outstanding inputs and actions (not decisions)
 - **A named reviewer for the side-by-side review.** With no reference (P-01), the review rests on that person's knowledge of Jira. Needed by QA-2.

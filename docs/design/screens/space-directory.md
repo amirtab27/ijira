@@ -34,7 +34,7 @@ Inside main, content width up to `layout.contentMaxWidth`, left aligned, padding
 
 Under 1024 px: Lead shows avatar only, in 64 px, with the name in its tooltip and `aria-label`. Key, Name and Category stay.
 
-**"…" menu:** "Space settings" for site admins and that space's Administrators (`/spaces/KEY/settings/details`). DS-3 adds its archive, restore and delete actions, and its route to archived and trashed spaces. They aren't listed here: this directory shows active spaces only.
+**"…" menu:** "Space settings" for site admins and that space's Administrators (`/spaces/KEY/settings/details`). Archive, restore and delete live on `/settings/spaces` and the Details page (`space-settings.md`). This directory shows active spaces only.
 
 ## Behaviour
 

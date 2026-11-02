@@ -1,6 +1,6 @@
 # iJIRA build plan: Phases 1 and 2
 
-Date: 2026-11-01. Owner: project manager. Status: **baseline**, with the PO's answers to P-01 to P-28 applied. No PO decisions are pending.
+Date: 2026-11-01. Owner: project manager. Status: **baseline**, with the PO's answers to P-01 to P-38 applied (P-37 and P-38 on 2026-11-02). No PO decisions are pending.
 
 Roles: **BE** backend, **FE** frontend, **DS** UI/UX designer, **QA** tester, **PM** project manager, **PO** product owner.
 
@@ -45,7 +45,7 @@ Spec section 1 defines "must" as version 1 and "should" as movable to a later ph
 | BR-01 to 03, NV-01 to 04, tokens, components | Not named in any phase | Phase 1 (inferred) |
 | NV-01 | App switcher and help have no target; bell had no phase | Switcher and help hidden (P-02); bell in, for in-app only (P-05) |
 | NV-02 | Plans never specified; Dashboards is RP-04; Filters is Phase 2 | Plans and Dashboards hidden (P-02); Filters in Phase 2 |
-| SP-05 | Tabs named but not described, or in later phases | Build: Summary, Kanban board, Releases, Components (Phase 1); Backlog, Active sprints, List (Phase 2). Backlog: Timeline, Calendar, Forms. Hidden: Reports, Development (P-02) |
+| SP-05 | Tabs named but not described, or in later phases | Build: Summary, Kanban board, Releases on both board types (P-35), Components, and Backlog for Kanban with KB-04 (Phase 1); Backlog for Scrum, Active sprints, List (Phase 2). Backlog: Timeline, Calendar, Forms. Hidden: Reports, Development (P-02) |
 | U-SUM Summary tab | Described, no ID, overlaps RP-01 counters | Phase 1 (P-02). "Completed" means final status, dated by resolved time (P-20) |
 | U-SET settings pages | Notifications, Automation and Development tools configure Phase 4 features | Those three hidden (P-02) |
 | WI-04 | Phase 1 dialog includes estimate and required custom fields | Estimate field in Phase 1; custom fields added in Phase 2 |
@@ -83,11 +83,11 @@ Order within a role is the build order. A package is ready when its dependencies
 | DS-0 | Tokens, type, density, Lucide icon map, copy conventions | Spec section 2 |
 | DS-1 | Component inventory and states | DS-0 |
 | DS-2 | Shell, top bar, sidebar, sign-in, For you, space directory, tab bar, notification panel | DS-1 |
-| DS-3 | User admin, profile, create space, space settings | DS-2 |
+| DS-3 | User admin, profile with admin-only fields and avatar upload (P-31, P-32), forced password change screen (P-30), create space, space settings | DS-2 |
 | DS-4 | Work item view, create dialog, activity, item menu | DS-2 |
 | DS-5P | **Closed, rejected for now (P-22).** `docs/design/workflow-proposal.md` stays as an unapproved reference. Nothing may be built or seeded from it | |
 | DS-5 | **Critical (5.6).** Site status admin (create, category, final flag), workflow editor and list view, migration mapping, configure columns dialog, card status lozenge in multi-status columns | DS-2 |
-| DS-6 | Kanban board, drag states, WIP, Release, Summary tab, global search | DS-4, DS-5 |
+| DS-6 | Kanban board, drag states, WIP, Release, Kanban backlog tab (KB-04), creating and deleting a board (P-37), Summary tab, global search | DS-4, DS-5 |
 | DS-7 | Backlog, sprint header and menu, Start and Complete sprint dialogs | DS-6 |
 | DS-8 | Active sprints, swimlanes, board settings | DS-7 |
 | DS-9 | Time tracking bar, Log work dialog, work log tab, timesheet | DS-4 |
@@ -97,13 +97,14 @@ Order within a role is the build order. A package is ready when its dependencies
 | WP | Content | Needs |
 |----|---------|-------|
 | BE-0 | NestJS project replacing the Express draft; migrations; baseline schema review (section 5.3); error format; OpenAPI pipeline; audit log; auth guard skeleton; product name setting by API only (P-16, P-27) | |
-| BE-1 | Sign-in, sessions, users, profile, site roles | BE-0 |
+| BE-1 | Sign-in, sessions, users, profile, site roles. **Delivered; see BE-1R** | BE-0 |
+| BE-1R | **Rework for P-29 to P-31:** anonymise on delete, also clearing username, employee ID and avatar (P-38), with the unique username and email rules adjusted so that several "Former user" rows can exist; forced password change; admin-only profile fields refused on `/me`. **User preferences API** over the existing `user_preferences` table: sidebar, tab order and hide, last selected board. Breaking changes noted for FE-1 and FE-2 | BE-1 |
 | BE-2 | Spaces, Kanban template (Scrum in BE-11), roles, permission checks with members-only visibility, settings data, versions, components, trash | BE-1 |
 | BE-3 | **Critical (5.6).** Statuses with site-wide final flag (P-21), default workflow, workflow editing, per-type scheme, transitions, conditions, validators, post-functions (set resolution on final statuses only), recalculation when a final flag changes (P-24), migration on change | BE-2 |
 | BE-4 | Work items: hierarchy, keys, fields, transitions, resolution on final status, history, move, clone, convert, archive | BE-3 |
-| BE-5 | Comments, mentions, attachments, links, watchers, stars, recents, in-app notifications | BE-4 |
-| BE-6 | Boards (type per board), columns, WIP, Kanban rules, release, sub-filter, live updates, minimal board filter | BE-4 |
-| BE-7 | Global search, For you, Summary counts | BE-5 |
+| BE-5 | File storage, attachments, avatar upload (P-32), comments, mentions, links, watchers with auto-watch (P-36), stars, recents, in-app notifications | BE-4 |
+| BE-6 | Boards (type per board), creating and soft-deleting a board (P-37), columns, WIP, Kanban rules, Kanban backlog with rank (reused by BE-11), release, sub-filter, live updates, minimal board filter | BE-4 |
+| BE-7 | Global search, For you, Summary counts. Publishes the For you contract ahead of implementation, for FE-1's mocks | BE-5 |
 | BE-8 | Phase 1 seed on the default statuses and workflow (P-22), kept apart from test fixtures, hardening, fixes | BE-7 |
 | BE-9 | Query language (IQL) parser and compiler, user groups, saved filters, sharing, full board filters | Gate 1 |
 | BE-10 | Custom fields: definitions, contexts, values, IQL fields, seeded team fields | BE-9 |
@@ -117,16 +118,16 @@ Order within a role is the build order. A package is ready when its dependencies
 | WP | Content | Needs |
 |----|---------|-------|
 | FE-0 | Scaffold, tokens as CSS variables, resource-file strings, generated API client, component library | DS-0, DS-1, BE-0 |
-| FE-1 | Shell, sign-in, routes, For you, keyboard shortcut framework | DS-2, BE-1 |
-| FE-2 | User admin, profile | DS-3, BE-1 |
+| FE-1 | Shell, sign-in, forced password change, routes, keyboard shortcut framework, For you built against mocks of the contract. Mocks stay in dev and tests. Each For you section appears in the real app when its package lands, per `docs/design/screens/shell.md` section 2: absent until then, not disabled | DS-2, BE-1, BE-1R |
+| FE-2 | User admin, profile; avatar upload switches on with FE-6 | DS-3, BE-1R |
 | FE-3 | Space directory, create space, space settings | DS-3, BE-2 |
 | FE-4 | **Critical (5.6).** Site status admin, workflow editor and list view, migration mapping | DS-5, BE-3 |
 | FE-5 | Work item view (page, panel, modal), create dialog, inline create | DS-4, BE-4 |
-| FE-6 | Comments, attachments, links, activity tabs, notification panel | FE-5, BE-5 |
-| FE-7 | Kanban board, configure columns, drag and keyboard drag, live updates | DS-6, BE-6, FE-5 |
-| FE-8 | Global search, Summary tab | DS-6, BE-7 |
+| FE-6 | Comments, attachments, links, activity tabs, notification panel, avatar upload | FE-5, BE-5 |
+| FE-7 | Kanban board, Kanban backlog tab, creating and deleting a board, configure columns, drag and keyboard drag, live updates | DS-6, BE-6, FE-5 |
+| FE-8 | Global search, Summary tab, For you switched on with real data | DS-6, BE-7 |
 | FE-9 | Custom fields: admin and rendering on item, create dialog | DS-10, BE-10 |
-| FE-10 | Backlog, sprint controls and dialogs | DS-7, BE-11 |
+| FE-10 | Scrum backlog (extends FE-7's Kanban backlog), sprint controls and dialogs | DS-7, BE-11 |
 | FE-11 | Active sprints, swimlanes, board settings | DS-8, BE-12, FE-7 |
 | FE-12 | Time tracking bar, Log work, work log tab, timesheet | DS-9, BE-13 |
 | FE-13 | Search page, query editor with autocomplete, filters, bulk edit, List tab, linked pages, user groups admin | DS-10, BE-9, BE-14 |
@@ -168,17 +169,17 @@ Spec IDs are as printed. **U- IDs are issued by the PM** for section-level requi
 | U-CMP | Required components (section 2) | 1(i) | DS, FE | DS-1, FE-0 | U-TOK | Every listed component exists with its states and keyboard behaviour |
 | NV-01 | Top bar | 1(i) | FE | DS-2, FE-1, FE-6 | | Logo, search, Create, bell, settings and profile work; settings shows for admins only; app switcher and help absent (P-02) |
 | NV-02 | Sidebar | 1(i); Filters 2 | FE | DS-2, FE-1, FE-3 | | For you, Recent, Starred, Filters, Spaces, More spaces, Customize; Dashboards and Plans absent (P-02); spaces expand to boards; collapses; resizes; state persists |
-| NV-03 | For you home | 1(i) | BE, FE | BE-7, FE-1 | BE-5 | Shows assigned, recent, starred, watched items for the signed-in user |
+| NV-03 | For you home | 1(i) | BE, FE | FE-1 (mocks), BE-7, FE-8 | BE-5 | Shows assigned, recent, starred, watched items for the signed-in user, on real data at Gate 1; Assigned to me excludes final-status items (P-34) |
 | NV-04 | Stable URLs | 1(i) | FE | FE-1 onward | | The three URL forms open the right view directly when signed in; a signed-out user returns there after sign-in |
 
 ### 4.2 Users, roles, permissions
 | ID | Requirement | Ph | Owner | Sequence | Depends on | Acceptance check |
 |----|-------------|----|-------|----------|------------|------------------|
-| US-01 | Password sign-in; SSO (should) | 1; SSO out (P-11) | BE, FE | BE-1, FE-1 | BE-0 | Username or email both work; wrong password gets a generic error |
-| US-02 | Change, reset, deactivate, delete | 1 | BE, FE | BE-1, FE-2 | US-01 | Deactivated user cannot sign in or be assigned, and their history remains |
-| US-03 | Profile | 1 | BE, FE | BE-1, FE-2 | | All fields editable; initials avatar by default; capacity defaults to 40 |
+| US-01 | Password sign-in; SSO (should) | 1; SSO out (P-11) | BE, FE | BE-1, FE-1 | BE-0 | Username or email both work; wrong password gets a generic error; passwords under 8 or over 128 refused, no other rule (P-30); after an admin reset or on a new admin-created account, nothing else is usable until the password is changed (P-30) |
+| US-02 | Change, reset, deactivate, delete | 1 | BE, FE | BE-1, BE-1R, FE-2 | US-01 | Deactivated user cannot sign in or be assigned, and their history remains. Deleted user shows as "Former user" everywhere, with credentials, username, employee ID and avatar cleared and text others wrote untouched (P-38), no restore path, and two deleted users can coexist (P-29). Last active site admin can't be deactivated or deleted (P-33) |
+| US-03 | Profile | 1 | BE, FE | BE-1, BE-1R, BE-5, FE-2, FE-6 | | Self-edit: display name, avatar, time zone. Admin only: email, employee ID, weekly capacity, refused at API level for others (P-31). Avatar upload works; initials by default (P-32). Capacity defaults to 40 |
 | US-04 | Last sign-in | 1 | BE, FE | BE-1, FE-2 | | Updated on sign-in; visible in admin list |
-| US-05 | Site roles | 1 | BE | BE-1 | | A User gets 403 on each site admin API |
+| US-05 | Site roles | 1 | BE | BE-1 | | A User gets 403 on each site admin API; last active site admin can't be demoted (P-33) |
 | US-06 | Space roles, custom roles | 1 | BE, FE | BE-2, FE-3 | US-05 | Default three exist; Developer, QA, SME can be added; People page assigns them |
 | US-07 | Permission scheme | 1 | BE, QA | BE-2, FE-3, QA-1 | US-06 | Matrix test: each of the 11 permissions, each default role, against the spec table, at API level |
 | U-GRP | Minimal user groups (P-13) | 2 | BE, FE | BE-9, FE-13 | US-05 | Site admins create groups and add users; others refused; `membersOf()` and filter sharing use them |
@@ -191,7 +192,8 @@ Spec IDs are as printed. **U- IDs are issued by the PM** for section-level requi
 | SP-02 | Creation defaults | 1 | BE | BE-2, BE-3, BE-6 | WF-03 | New space has a board, default workflow, work types, permission scheme |
 | SP-03 | Archive, restore, trash | 1 | BE, FE | BE-2, FE-3 | | Archive and restore work; deleted space restorable for 60 days, purged after |
 | SP-04 | Multiple boards with filters | 1; full 2 | BE, FE | BE-6, BE-9, BE-11 | P-03 | Two boards in one space show different items by filter. From Phase 2, one space holds a Scrum and a Kanban board |
-| SP-05 | Tab bar | 1, 2 | FE | FE-3, FE-13 | | Tabs follow the selected board (P-03) and the list in section 2.4; a user's hide and reorder persists and affects only that user |
+| U-BRD | Creating and deleting boards (SP-04, P-37) | 1; Scrum 2 | BE, FE, DS | DS-6, BE-6, FE-7, BE-11 | US-07 | Holder of Administer space adds a board with name, type and filter, or deletes one; others refused. Delete is soft: items remain in the space; refused during an active sprint and for the space's last board (P-37) |
+| SP-05 | Tab bar | 1, 2 | FE | BE-1R, FE-3, FE-13 | | Tabs follow the selected board (P-03) and the list in section 2.4; Releases shows on both board types (P-35); a user's hide and reorder persists and affects only that user |
 | U-DIR | More spaces directory | 1 | BE, FE | BE-2, FE-3 | | Search and filters by category and lead; lists only the user's spaces, all for site admins (P-14) |
 | U-SET | Settings pages: Details, Summary, Work types, Workflows, Fields, Priorities, People, Permissions, Versions, Components | 1 | BE, FE | BE-2, BE-3, FE-3 | | Each page edits its data; non-admin blocked; key read-only once items exist |
 | U-SUM | Summary tab | 1 | BE, FE | BE-7, FE-8 | | Counts match a hand count on seed data; "completed" counts final statuses by resolved time (P-20); breakdowns and workload correct |
@@ -210,6 +212,7 @@ Spec IDs are as printed. **U- IDs are issued by the PM** for section-level requi
 | WI-06 | Inline create | 1; 2 for sprint, backlog | FE | FE-5, FE-7, FE-10 | | Summary alone creates an item in each listed location |
 | WI-07 | Comments | 1 | BE, FE | BE-5, FE-6 | NT-01 | Rich text; edit and delete own; "edited" mark; a mention creates an in-app notification (P-05) |
 | WI-08 | Attachments | 1 | BE, FE | BE-5, FE-6 | | Drag and drop; over 10 MB rejected with a message; image previews |
+| U-WAT | Watchers (P-36) | 1 | BE, FE | BE-4, BE-5, FE-6 | | Creator and anyone who comments become watchers; being assigned doesn't add one; a user can stop watching |
 | WI-09 | Links | 1 | BE, FE | BE-5, FE-6 | | All four types; both items show the link with the right wording |
 | WI-10 | History | 1 | BE | BE-4, FE-6 | | Each field change records who, when, old, new |
 | WI-11 | Bulk edit | 2(i) | BE, FE | BE-14, FE-13 | SE-02, sprints | Each operation works on 1,000 items; permissions are checked per item |
@@ -235,7 +238,7 @@ Spec IDs are as printed. **U- IDs are issued by the PM** for section-level requi
 | KB-01 | Tabs | 1 | FE | FE-7 | | With a Kanban board selected, Kanban board and Releases tabs show in place of Backlog and Active sprints (P-03) |
 | KB-02 | Toolbar | 1 | FE, BE | FE-7, BE-6 | Group, quick filters | Search, avatars, Filter, Custom filters, Group all change the board |
 | KB-03 | Default columns, empty state | 1 | FE, DS | DS-6, FE-7 | | Three defaults; empty column shows the exact text and inline create; no Atlassian art |
-| KB-04 | Kanban backlog | 1 | BE, FE | BE-6, FE-7 | | Setting moves the first column to a Backlog tab |
+| KB-04 | Kanban backlog | 1 | BE, FE, DS | DS-6, BE-6, FE-7 | | Setting moves the first column to a Backlog tab, usable in Phase 1 with drag ranking and no sprint controls |
 | KB-05 | WIP limits | 1 | | With WF-10 | WF-10 | As WF-10 on a Kanban board |
 | KB-06 | Release, sub-filter | 1 | BE, FE | BE-6, FE-7 | Versions | Release moves last-column items to a released version, off board, listed under Releases. Sub-filter hides completed items after N days (default 14), "completed" meaning final status, counted from resolved time (P-20) |
 | KB-07 | No estimation settings | 1 | FE | FE-7, FE-12 | | Settings absent on Kanban boards; work can still be logged on items in Phase 2 |
@@ -334,7 +337,7 @@ Phase 1 Kanban boards need filters, but IQL is Phase 2. BE-6 stores board filter
 - No notifications table (P-05).
 - No linked pages (IN-03).
 - No product name setting (P-16).
-- No user tab or sidebar preferences (SP-05, NV-02).
+- User preferences: table added in BE-0; API in BE-1R (SP-05, NV-02).
 - No board administrators (SC-18), swimlane config, card colours and card layout (SC-19), working days (SC-21), or linked sprints (SC-07).
 - Numeric custom field missing from `estimation_statistic` (SC-20).
 - No archive marker on work items (item menu).
@@ -442,7 +445,7 @@ The PO did not overrule these, so they stand as the baseline. They can still be 
 | ID | Assumption |
 |----|------------|
 | A-01 | Accounts are created by site admins; no self sign-up. |
-| A-02 | No "forgot password" by email in this build, as email is Phase 4. An admin resets it. |
+| A-02 | No "forgot password" by email in this build, as email is Phase 4. An admin resets it, which forces a change at next sign-in (P-30). |
 | A-03 | Only site admins create spaces. The spec doesn't say. |
 | A-04 | A site admin can open any space. Confirmed by P-14. |
 | A-05 | Each space gets its own copy of a site default permission scheme; shared named schemes are not built. |

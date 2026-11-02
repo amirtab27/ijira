@@ -6,7 +6,7 @@ Status: **Ready**. Requirements: NT-01, NV-01, WI-07, P-05, P-14. Mockup: `docs/
 
 **Best effort (P-01).** NT-01 gives the bell, unread count, two tabs, and mark read one by one or all at once. Layout, the event wording, and † items are designer assumptions from general knowledge of Jira Cloud.
 
-**PO-pending, non-blocking for this design:** who watches an item automatically. It decides how full Watching gets, not how it looks. It must be answered before BE-5.
+**PO decision P-36:** the creator and commenters watch an item automatically; the assignee doesn't. So assignment reaches the assignee through Direct, and later changes reach them only if they watch.
 
 ## 1. Bell
 

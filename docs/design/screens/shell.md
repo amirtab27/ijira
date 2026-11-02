@@ -74,6 +74,7 @@ Each item appears only once its screen exists (section 2).
 | Item | Route | Screen spec | Phase |
 |------|-------|-------------|-------|
 | Users | `/settings/users` | DS-3 | 1 |
+| Spaces | `/settings/spaces` | DS-3 | 1 |
 | Statuses | `/settings/statuses` | DS-5 | 1 |
 | Workflows | `/settings/workflows` | DS-5 | 1 |
 | Custom fields | `/settings/custom-fields` | DS-10 | 2 |
@@ -181,7 +182,7 @@ The three spec forms are exact. The others are designer proposals † built to s
 
 | URL | View | Spec |
 |-----|------|------|
-| `/signin` | Sign-in, no shell | `sign-in.md` |
+| `/signin`, `/signin/new-password` | Sign-in and forced password change, no shell | `sign-in.md` |
 | `/` | Redirects to `/for-you` | |
 | `/for-you`, `/for-you/assigned`, `/recent`, `/starred`, `/watching` | For you | `for-you.md` |
 | `/spaces` | Space directory | `space-directory.md` |
