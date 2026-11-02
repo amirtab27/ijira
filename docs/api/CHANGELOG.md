@@ -4,6 +4,29 @@ Owned by BE, read by FE (PLAN.md section 6.1). The newest entry comes first. Eve
 
 Each entry ends with the line `Contract: <hash>`, which `npm run openapi` prints. `npm run openapi:check` and `npm test` fail if `openapi.yaml` is out of date or the current contract has no entry.
 
+## 0.3.0 (BE-1R, BE-2, BE-3)
+
+Mostly additions. Breaking changes are marked. For FE-1 to FE-4.
+
+BE-1R
+- **Breaking (FE-1):** `UserDto.username` and `email` can be null, and `UserDto.displayName` is "Former user", for a deleted user (P-29, P-38). `DELETE /api/v1/users/{id}` now anonymises the row and frees the username and email for reuse.
+- **Breaking (FE-1):** `UserDto.passwordChangeRequired` is `null`, `new_account` or `reset` (P-30). While set, every call except `GET/PATCH /me`, `POST /me/password` and sign-out answers 403, code `PASSWORD_CHANGE_REQUIRED`; the client sends the user to the new-password page.
+- `POST /api/v1/me/password` is the set-new-password endpoint: while `passwordChangeRequired` is set, `currentPassword` is not needed. Added error code `SAME_PASSWORD`.
+- Email, employee ID and capacity are editable by site admins only (P-31); `PATCH /me` ignores them.
+- Added `GET /api/v1/user-lookup` for any signed-in user (pickers): active people, no email.
+- Added `GET /api/v1/me/preferences`, and `GET`, `PUT`, `DELETE /api/v1/me/preferences/{key}` (server-side preferences, per user).
+
+BE-2
+- Added spaces: `/api/v1/spaces` (list, create, filter options), `/spaces/{key}` (get, patch, archive, unarchive, delete, trash restore, settings summary), and per space: roles, members, permissions, priorities (with order), work types (with remove impact, fields), versions, components. `GET /api/v1/role-names`.
+- Added error codes: `SPACE_KEY_TAKEN`, `SPACE_KEY_LOCKED`, `SPACE_ARCHIVED`, `NAME_TAKEN`, `ROLE_IN_USE`, `ROLE_PROTECTED`, `LAST_SPACE_ADMIN`, `LAST_PRIORITY`, `PRIORITY_IN_USE`, `PRIORITY_IS_DEFAULT`, `LAST_WORK_TYPE`, `WORK_TYPE_IN_USE`, `WORK_TYPE_PROTECTED`, `USER_NOT_ASSIGNABLE`.
+
+BE-3
+- Added `/api/v1/statuses` (with usage), `/api/v1/resolutions`. The final flag defaults off (P-21, P-24); a final status must be in the done category (`FINAL_STATUS_CATEGORY`). Seeded: To Do, In Progress, Done (only Done final) and a locked, published default workflow where any status moves to any other (P-22).
+- Added `/api/v1/workflows` (list, create, get, copy, patch, delete), shared draft (`PUT/DELETE /{id}/draft`, `POST /{id}/draft/impact`), `POST /{id}/publish`; assign a workflow to a work type with `PUT /spaces/{key}/work-types/{id}/workflow` and its `/impact` (migration mapping); `GET /work-items/{key}/transitions`.
+- Added error codes: `STATUS_IN_USE`, `WORKFLOW_INVALID`, `WORKFLOW_IN_USE`, `WORKFLOW_LOCKED`, `WORKFLOW_CHANGED`, `WORKFLOW_NOT_AVAILABLE`, `NO_DRAFT`, `MIGRATION_REQUIRED`, `MIGRATION_COUNTS_CHANGED`, `TRANSITION_NOT_ALLOWED`, `TRANSITION_CONDITION_FAILED`, `TRANSITION_VALIDATION_FAILED`, `ITEM_ARCHIVED`.
+
+Contract: abd71bb33155873b
+
 ## 0.2.0 (BE-1)
 
 Additions only; nothing breaks. For FE-1 and FE-2.

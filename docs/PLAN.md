@@ -1,6 +1,6 @@
 # iJIRA build plan: Phases 1 and 2
 
-Date: 2026-11-01. Owner: project manager. Status: **baseline**, with the PO's answers to P-01 to P-43 applied (P-37 to P-43 on 2026-11-02). No PO decisions are pending.
+Date: 2026-11-01. Owner: project manager. Status: **baseline**, with the PO's answers to P-01 to P-48 applied (P-37 to P-48 on 2026-11-02). No PO decisions are pending.
 
 Roles: **BE** backend, **FE** frontend, **DS** UI/UX designer, **QA** tester, **PM** project manager, **PO** product owner.
 
@@ -87,7 +87,7 @@ Order within a role is the build order. A package is ready when its dependencies
 | DS-4 | Work item view, create dialog, activity, item menu | DS-2 |
 | DS-5P | **Closed, rejected for now (P-22).** `docs/design/workflow-proposal.md` stays as an unapproved reference. Nothing may be built or seeded from it | |
 | DS-5 | **Critical (5.6).** Site status admin (create, category, final flag), workflow editor and list view, migration mapping, configure columns dialog, card status lozenge in multi-status columns | DS-2 |
-| DS-6 | Kanban board, drag states, WIP, Release, Kanban backlog tab (KB-04), creating and deleting a board (P-37), Summary tab, global search | DS-4, DS-5 |
+| DS-6 | Kanban board, drag states, WIP, Release, Kanban backlog tab (KB-04), creating and deleting a board (P-37; no restore screen, P-47), Summary tab (due-soon count per P-48), global search with the profile card (P-45) | DS-4, DS-5 |
 | DS-7 | Backlog, sprint header and menu, Start and Complete sprint dialogs | DS-6 |
 | DS-8 | Active sprints, swimlanes, board settings | DS-7 |
 | DS-9 | Time tracking bar, Log work dialog, work log tab, timesheet | DS-4 |
@@ -103,8 +103,8 @@ Order within a role is the build order. A package is ready when its dependencies
 | BE-3 | **Critical (5.6).** Statuses with site-wide final flag (P-21), default workflow, workflow editing, per-type scheme, transitions, conditions, validators, post-functions (set resolution on final statuses only), recalculation when a final flag changes (P-24), migration on change | BE-2 |
 | BE-4 | Work items: hierarchy, keys, fields, duration parser (moved from BE-13, for the estimate field), transitions, resolution on final status, history, move, clone, convert, archive (P-43) | BE-3 |
 | BE-5 | File storage, attachments, avatar upload (P-32), comments, mentions, links, watchers with auto-watch (P-36), stars, recents, in-app notifications | BE-4 |
-| BE-6 | Boards (type per board), creating and soft-deleting a board (P-37), columns, WIP, Kanban rules, Kanban backlog with rank (reused by BE-11), release, sub-filter, live updates, minimal board filter | BE-4 |
-| BE-7 | Global search, For you, Summary counts. Publishes the For you contract ahead of implementation, for FE-1's mocks | BE-5 |
+| BE-6 | Boards (type per board), creating and soft-deleting a board (P-37; no restore endpoint, P-47), columns, WIP, Kanban rules, Kanban backlog with rank (reused by BE-11), release (Administer space only, P-46), sub-filter, live updates, minimal board filter | BE-4 |
+| BE-7 | Global search (people results carry name, email, time zone, P-45), For you, Summary counts (due soon excludes final-status items, P-48). Publishes the For you contract ahead of implementation, for FE-1's mocks | BE-5 |
 | BE-8 | Phase 1 seed on the default statuses and workflow (P-22), kept apart from test fixtures, hardening, fixes | BE-7 |
 | BE-9 | Query language (IQL) parser and compiler, user groups, saved filters, sharing, full board filters | Gate 1 |
 | BE-10 | Custom fields: definitions, contexts, values, IQL fields, seeded team fields | BE-9 |
@@ -125,7 +125,7 @@ Order within a role is the build order. A package is ready when its dependencies
 | FE-5 | Work item view (page, panel, modal), create dialog, inline create | DS-4, BE-4 |
 | FE-6 | Comments, attachments, links, activity tabs, notification panel, avatar upload | FE-5, BE-5 |
 | FE-7 | Kanban board, Kanban backlog tab, creating and deleting a board, configure columns, drag and keyboard drag, live updates | DS-6, BE-6, FE-5 |
-| FE-8 | Global search, Summary tab, For you switched on with real data | DS-6, BE-7 |
+| FE-8 | Global search (people open a profile card, P-45), Summary tab, For you switched on with real data | DS-6, BE-7 |
 | FE-9 | Custom fields: admin and rendering on item, create dialog | DS-10, BE-10 |
 | FE-10 | Scrum backlog (extends FE-7's Kanban backlog), sprint controls and dialogs | DS-7, BE-11 |
 | FE-11 | Active sprints, swimlanes, board settings | DS-8, BE-12, FE-7 |
@@ -192,11 +192,11 @@ Spec IDs are as printed. **U- IDs are issued by the PM** for section-level requi
 | SP-02 | Creation defaults | 1 | BE | BE-2, BE-3, BE-6 | WF-03 | New space has a board, default workflow, work types, permission scheme |
 | SP-03 | Archive, restore, trash | 1 | BE, FE | BE-2, FE-3 | | Only site admins archive or delete spaces; others refused. Archived spaces are hidden from members. Archive and restore work; deleted space restorable for 60 days, purged after (P-39) |
 | SP-04 | Multiple boards with filters | 1; full 2 | BE, FE | BE-6, BE-9, BE-11 | P-03 | Two boards in one space show different items by filter. From Phase 2, one space holds a Scrum and a Kanban board |
-| U-BRD | Creating and deleting boards (SP-04, P-37) | 1; Scrum 2 | BE, FE, DS | DS-6, BE-6, FE-7, BE-11 | US-07 | Holder of Administer space adds a board with name, type and filter, or deletes one; others refused. Delete is soft: items remain in the space; refused during an active sprint and for the space's last board (P-37) |
+| U-BRD | Creating and deleting boards (SP-04, P-37) | 1; Scrum 2 | BE, FE, DS | DS-6, BE-6, FE-7, BE-11 | US-07 | Holder of Administer space adds a board with name, type and filter, or deletes one; others refused. Delete is soft: items remain in the space; refused during an active sprint and for the space's last board (P-37). No restore screen for deleted boards (P-47) |
 | SP-05 | Tab bar | 1, 2 | FE | BE-1R, FE-3, FE-13 | | Tabs follow the selected board (P-03) and the list in section 2.4; Releases shows on both board types (P-35); a user's hide and reorder persists and affects only that user |
 | U-DIR | More spaces directory | 1 | BE, FE | BE-2, FE-3 | | Search and filters by category and lead; lists only the user's spaces, all for site admins (P-14) |
 | U-SET | Settings pages: Details, Summary, Work types, Workflows, Fields, Priorities, People, Permissions, Versions, Components | 1 | BE, FE | BE-2, BE-3, FE-3 | | Each page edits its data; non-admin blocked; key read-only once items exist |
-| U-SUM | Summary tab | 1 | BE, FE | BE-7, FE-8 | | Counts match a hand count on seed data; "completed" counts final statuses by resolved time (P-20); breakdowns and workload correct |
+| U-SUM | Summary tab | 1 | BE, FE | BE-7, FE-8 | | Counts match a hand count on seed data; "completed" counts final statuses by resolved time (P-20); due-soon count excludes final-status items (P-48); breakdowns and workload correct |
 
 ### 4.4 Work items
 | ID | Requirement | Ph | Owner | Sequence | Depends on | Acceptance check |
@@ -236,11 +236,11 @@ Spec IDs are as printed. **U- IDs are issued by the PM** for section-level requi
 | ID | Requirement | Ph | Owner | Sequence | Depends on | Acceptance check |
 |----|-------------|----|-------|----------|------------|------------------|
 | KB-01 | Tabs | 1 | FE | FE-7 | | With a Kanban board selected, Kanban board and Releases tabs show in place of Backlog and Active sprints (P-03) |
-| KB-02 | Toolbar | 1 | FE, BE | FE-7, BE-6 | Group, quick filters | Search, avatars, Filter, Custom filters, Group all change the board |
+| KB-02 | Toolbar | 1 | FE, BE | FE-7, BE-6 | Group, quick filters | Search, avatars, Filter and Group each change the board. Custom filters are hidden in Phase 1 and return in Phase 2 with board quick filters (SC-19) and the query language (P-44) |
 | KB-03 | Default columns, empty state | 1 | FE, DS | DS-6, FE-7 | | Three defaults; empty column shows the exact text and inline create; no Atlassian art |
 | KB-04 | Kanban backlog | 1 | BE, FE, DS | DS-6, BE-6, FE-7 | | Setting moves the first column to a Backlog tab, usable in Phase 1 with drag ranking and no sprint controls |
 | KB-05 | WIP limits | 1 | | With WF-10 | WF-10 | As WF-10 on a Kanban board |
-| KB-06 | Release, sub-filter | 1 | BE, FE | BE-6, FE-7 | Versions | Release moves last-column items to a released version, off board, listed under Releases. Sub-filter hides completed items after N days (default 14), "completed" meaning final status, counted from resolved time (P-20) |
+| KB-06 | Release, sub-filter | 1 | BE, FE | BE-6, FE-7 | Versions | Release moves last-column items to a released version, off board, listed under Releases. Sub-filter hides completed items after N days (default 14), "completed" meaning final status, counted from resolved time (P-20). Only holders of Administer space can Release; others see no Release action and the API refuses (P-46) |
 | KB-07 | No estimation settings | 1 | FE | FE-7, FE-12 | | Settings absent on Kanban boards; work can still be logged on items in Phase 2 |
 
 ### 4.7 Scrum
@@ -283,7 +283,7 @@ Spec IDs are as printed. **U- IDs are issued by the PM** for section-level requi
 ### 4.9 Search
 | ID | Requirement | Ph | Owner | Sequence | Depends on | Acceptance check |
 |----|-------------|----|-------|----------|------------|------------------|
-| SE-01 | Global search | 1 | BE, FE | BE-7, FE-8 | Permissions | Typing PTB-60 jumps to the item; groups shown; recent first; nothing from spaces the user isn't a member of (P-14) |
+| SE-01 | Global search | 1 | BE, FE | BE-7, FE-8 | Permissions | Typing PTB-60 jumps to the item; groups shown; recent first; nothing from spaces the user isn't a member of (P-14). A person result opens a small profile card with name, email and time zone; there is no profile page for other users (P-45) |
 | SE-02 | Search page | 2(i) | BE, FE | BE-14, FE-13 | SE-03 | Basic and Query modes; configurable columns; sort; inline edit; detail view; CSV. Excel in Phase 3 |
 | SE-03 | IQL | 2 | BE | BE-9, BE-10, FE-13 | U-GRP | Table test for each field, operator and function; spec example runs; bad syntax gives a position; permission filtering always on; injection tests pass |
 | SE-04 | Saved filters | 2 | BE, FE | BE-9, FE-13 | U-GRP | Sharing levels enforced; starred filters appear in sidebar; a board uses a filter |

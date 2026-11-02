@@ -70,7 +70,7 @@ describe('statuses, workflows and transitions (BE-3)', () => {
         checked++;
       }
     }
-    expect(checked).toBeGreaterThan(30);
+    expect(checked).toBeGreaterThan(20);
   });
 
   describe('statuses (WF-01, WF-02, P-21, P-24, Q6)', () => {

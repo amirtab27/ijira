@@ -14,7 +14,7 @@ The first agent team (on Opus) stopped at a usage limit mid-work and is retired 
 
 ## In progress, uncommitted work saved in a WIP commit
 
-The agents stopped mid-edit. Server and client both typecheck clean; **test suites were not run** after the stop. Whoever picks up a package must run its tests first and treat failures as unfinished work, not defects.
+The agents stopped mid-edit. Server and client both typecheck clean; **test suites were not run** after the stop. P-44 to P-48 are now reflected in PLAN.md. Whoever picks up a package must run its tests first and treat failures as unfinished work, not defects.
 
 | Package | Owner | State |
 |---------|-------|-------|
@@ -22,16 +22,14 @@ The agents stopped mid-edit. Server and client both typecheck clean; **test suit
 | BE-2, BE-3 | backend | Migration `0004_spaces_workflows.sql`, `server/src/spaces/`, `server/src/workflows/`, tests `spaces.test.ts`, `workflows.test.ts`. Was writing spaces DTOs when it stopped. Must apply P-21, P-24, P-37, P-39 to P-42. |
 | FE-1 | frontend | `client/src/shell/`, `client/src/pages/` (sign-in, new password, For you), `client/src/app/`. Was also folding in the designer's FE-0 review changes (copy.md section 10, new token names). |
 | QA-0, QA-1 | tester | `e2e/` workspace (Playwright and API harness), root package.json scripts. Was writing BE-0 foundation tests. docs/qa/ is empty and docs/DEFECTS.md has no defects logged yet. |
-| PLAN.md update | project manager | P-44 to P-48 are in DECISIONS.md but not yet in PLAN.md: reword the KB-02 Phase 1 check, and note SE-01 profile card, KB-06 permission, P-47, P-48. |
 | DS-7 | designer | Not started. |
 
 ## Next, in order
 
-1. **Project manager:** reflect P-44 to P-48 in PLAN.md.
-2. **Backend:** finish BE-1R, then BE-2 and BE-3; run tests and `openapi:check`. Then BE-4 onward per PLAN.md, with the duration parser in BE-4.
-3. **Frontend:** regenerate API types, finish FE-1, then FE-2 onward.
-4. **Designer:** DS-7 onward.
-5. **Tester:** finish QA-0, then QA-1 against BE-1R, BE-2, BE-3 and FE-1 once they land.
+1. **Backend:** finish BE-1R, then BE-2 and BE-3; run tests and `openapi:check`. Then BE-4 onward per PLAN.md, with the duration parser in BE-4.
+2. **Frontend:** regenerate API types, finish FE-1, then FE-2 onward.
+3. **Designer:** DS-7 onward.
+4. **Tester:** finish QA-0, then QA-1 against BE-1R, BE-2, BE-3 and FE-1 once they land.
 
 ## Ways of working
 

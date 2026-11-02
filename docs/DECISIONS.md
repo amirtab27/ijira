@@ -77,7 +77,7 @@ The Product Owner (PO) makes all product decisions. The project manager records 
 
 ## Pending PO decisions
 
-None. P-01 to P-48 are closed. P-44 to P-48 are not yet reflected in PLAN.md (see HANDOFF.md).
+None. P-01 to P-48 are closed and all are reflected in PLAN.md.
 
 ## Outstanding inputs and actions (not decisions)
 - **A named reviewer for the side-by-side review.** With no reference (P-01), the review rests on that person's knowledge of Jira. Needed by QA-2.
