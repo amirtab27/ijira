@@ -91,4 +91,97 @@ Date formats go through a formatter, not string building, so they can be localiz
 
 - Every icon-only control has an `aria-label` using its visible tooltip text: "More actions", "Notifications, 3 unread" †.
 - Keep the same words in the tooltip and the label.
-- Status changes on a board are announced in a live region: "PTB-61 moved to QA In Progress" †.
+- Status changes on a board are announced in a live region: "PTB-61 moved to In Progress" †.
+
+## 8. Screen labels (DS-2) †
+
+All designer wording unless a requirement is named. The screen specs in `screens/` say where each goes.
+
+### Shell
+| Where | Text |
+|-------|------|
+| Skip link | Skip to main content |
+| Landmark | Main |
+| Home link label | {productName} home |
+| Search placeholder | Search |
+| Settings menu | Settings; Users; Statuses; Workflows; Custom fields; User groups; Time tracking |
+| Profile menu | Profile; My timesheet; Sign out |
+| Sidebar controls | Create space; Star space; Remove star; Space settings; More actions |
+| Sidebar states | Couldn't load spaces.; No spaces yet.; No boards; Retry |
+| Recent flyout | View all; Nothing viewed yet. |
+| Starred flyout | Spaces; Boards; Filters; View all; Nothing starred yet. Star a space or board to find it here. |
+| Filters flyout (Phase 2) | View all filters; No starred filters. |
+| Flyout error | Couldn't load this list. |
+| Customize | Customize sidebar; Recent; Starred; Filters |
+| Collapse, resize | Collapse sidebar; Expand sidebar; Resize sidebar |
+| Not found page | Title: Page not found. Body: as section 6, by object; for a route, "This page doesn't exist, or you don't have access to it." Action: Go to For you |
+| Permission denied page | Title: You don't have access. Body: as section 6. Action: Go to For you |
+| Server error page | Title: Something went wrong. Body: This page didn't load. Try again. Action: Try again |
+| Failed sign-out toast | Couldn't sign out. Try again. |
+
+### Sign-in
+| Where | Text |
+|-------|------|
+| Tab title page | Sign in |
+| Title | Sign in to {productName} |
+| Fields | Username or email; Password |
+| Password toggle | Show password; Hide password |
+| Button | Sign in |
+| Help line | Forgot your password? Ask a site admin to reset it. |
+| Field errors | Enter your username or email; Enter your password |
+| Wrong details (section 6) | Incorrect username, email or password. |
+| Rate limit | Too many attempts. Wait a few minutes and try again. |
+| Server | Couldn't sign in. Check your connection and try again. |
+| Session ended | Your session has ended. Sign in again to continue. |
+
+### For you
+| Where | Text |
+|-------|------|
+| Title | For you |
+| Tabs | Assigned to me; Recent; Starred; Watching |
+| Columns | Key; Summary; Space; Status; Priority; Assignee; Due; Viewed; Updated |
+| Groups | Boards; Spaces |
+| Star | Remove star; Star |
+| Overdue label | Overdue, due {date} |
+| Pagination | Load more |
+| Empty, assigned | Nothing assigned to you / Work items assigned to you show up here. |
+| Empty, recent | Nothing viewed yet / Work items you open show up here. |
+| Empty, starred | Nothing starred yet / Star a space or board to find it here. / View spaces |
+| Empty, watching | Nothing watched yet / Watch a work item to follow its changes here. |
+| Error | Couldn't load this list. / Try again |
+
+### Space directory
+| Where | Text |
+|-------|------|
+| Title, action | Spaces; Create space |
+| Toolbar | Search spaces; All categories; All leads; Clear filters |
+| Columns | Name; Key; Lead; Category |
+| Star labels | Star {name}; Remove star from {name} |
+| Live region | {n} spaces; 1 space; No spaces match |
+| Empty, member | No spaces yet / You aren't a member of any spaces. Ask a site admin to add you. |
+| Empty, admin | No spaces yet / Create a space to get started. / Create space |
+| No results | No spaces match / Try a different search or clear the filters. / Clear filters |
+| Error | Couldn't load spaces. / Try again |
+
+### Tab bar
+| Where | Text |
+|-------|------|
+| Tabs | Summary; Backlog; Kanban board; Active sprints; List; Components; Releases (SP-05, KB-01); More |
+| More menu | Hidden; Customize tabs |
+| Star | Star board; Remove star |
+| Dialog | Customize tabs / Choose which tabs you see in this space, and their order. This only changes your view. |
+| Dialog controls | Move {tab} up; Move {tab} down; This tab is always shown; Reset to default; Cancel; Save |
+| Live region | {tab} moved to position {n} of {total} |
+| Failure | Couldn't save your tabs. Try again. |
+| No boards | This space has no boards yet. |
+
+### Notifications
+| Where | Text |
+|-------|------|
+| Bell | Notifications; Notifications, {n} unread |
+| Panel | Notifications; Close; Direct; Watching (NT-01); Mark all as read; Mark as read; Unread; New notifications |
+| Events | {actor} mentioned you in {key}; {actor} assigned {key} to you; {actor} commented on {key}; {actor} changed the status of {key} to {status}; {actor} assigned {key} to {assignee}; {actor} unassigned {key}; {actor} updated {field} on {key}; {actor} logged {duration} on {key} (Phase 2) |
+| Empty, Direct | No notifications / Mentions and work assigned to you show up here. |
+| Empty, Watching | No notifications / Changes to work items you watch show up here. |
+| Error | Couldn't load notifications. / Try again |
+| Failed mark read | Couldn't mark as read. Try again. |

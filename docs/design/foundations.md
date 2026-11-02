@@ -34,7 +34,7 @@ Dense, like Jira. Spacing uses a 4 px base.
 | Board column | 270 px wide, 8 px gap, 8 px inner padding, sunken surface |
 | Board card | White, 8 px radius, 12 px padding, 8 px between cards |
 
-Below 1280 px the sidebar stays manual, and boards scroll sideways. At 768 px (tablet minimum) the sidebar starts collapsed to icons and the item view's two columns stack. Interactive targets are at least 24 px.
+Below 1280 px the sidebar stays manual, and boards scroll sideways. From 768 to 1023 px (tablet) the sidebar starts collapsed to icons and overlays when expanded (`screens/shell.md`), and the item view's two columns stack. Interactive targets are at least 24 px.
 
 ## 5. Icons
 
@@ -90,6 +90,9 @@ Shown as a 16 px tile, radius 3 px, tile colour from `color.workType`, white gly
 | Calendar | `Calendar` | Unassigned avatar | `UserRound` |
 | Error message | `CircleX` | Warning message | `TriangleAlert` |
 | Success message | `CircleCheck` | Information message | `Info` |
+| Show password | `Eye` | Hide password | `EyeOff` |
+| Move up | `ArrowUp` | Move down | `ArrowDown` |
+| Not found, no results | `SearchX` | Permission denied | `ShieldAlert` |
 
 ## 6. Colour use and accessibility
 
