@@ -7,9 +7,10 @@ import { createValidationPipe } from './common/validation';
 import { DatabaseModule } from './db/database.module';
 import { HealthController } from './health/health.controller';
 import { SettingsModule } from './settings/settings.module';
+import { UsersModule } from './users/users.module';
 
 @Module({
-  imports: [DatabaseModule, AuditModule, AuthModule, SettingsModule],
+  imports: [DatabaseModule, AuditModule, AuthModule, UsersModule, SettingsModule],
   controllers: [HealthController],
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },

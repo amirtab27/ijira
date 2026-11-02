@@ -1,6 +1,6 @@
 # iJIRA build plan: Phases 1 and 2
 
-Date: 2026-11-01. Owner: project manager. Status: **baseline**, with the PO's answers to P-01 to P-23 and P-26 to P-28 applied. P-24 is open and holds BE-3; P-25 blocks nothing yet.
+Date: 2026-11-01. Owner: project manager. Status: **baseline**, with the PO's answers to P-01 to P-28 applied. No PO decisions are pending.
 
 Roles: **BE** backend, **FE** frontend, **DS** UI/UX designer, **QA** tester, **PM** project manager, **PO** product owner.
 
@@ -99,7 +99,7 @@ Order within a role is the build order. A package is ready when its dependencies
 | BE-0 | NestJS project replacing the Express draft; migrations; baseline schema review (section 5.3); error format; OpenAPI pipeline; audit log; auth guard skeleton; product name setting by API only (P-16, P-27) | |
 | BE-1 | Sign-in, sessions, users, profile, site roles | BE-0 |
 | BE-2 | Spaces, Kanban template (Scrum in BE-11), roles, permission checks with members-only visibility, settings data, versions, components, trash | BE-1 |
-| BE-3 | **Critical (5.6).** Statuses with site-wide final flag (P-21), default workflow, workflow editing, per-type scheme, transitions, conditions, validators, post-functions (set resolution on final statuses only), migration on change | BE-2, P-24 |
+| BE-3 | **Critical (5.6).** Statuses with site-wide final flag (P-21), default workflow, workflow editing, per-type scheme, transitions, conditions, validators, post-functions (set resolution on final statuses only), recalculation when a final flag changes (P-24), migration on change | BE-2 |
 | BE-4 | Work items: hierarchy, keys, fields, transitions, resolution on final status, history, move, clone, convert, archive | BE-3 |
 | BE-5 | Comments, mentions, attachments, links, watchers, stars, recents, in-app notifications | BE-4 |
 | BE-6 | Boards (type per board), columns, WIP, Kanban rules, release, sub-filter, live updates, minimal board filter | BE-4 |
@@ -156,7 +156,7 @@ Keep DECISIONS.md, PLAN.md and DEFECTS.md triage current. Route questions to the
 
 ## 4. Requirement traceability
 
-Spec IDs are as printed. **U- IDs are issued by the PM** for section-level requirements the spec leaves unnumbered. "Ph" is the phase: 1, 2 or Out. P-24 in a row means that row waits on an open decision. "(i)" means inferred, not named in the spec's phase list.
+Spec IDs are as printed. **U- IDs are issued by the PM** for section-level requirements the spec leaves unnumbered. "Ph" is the phase: 1, 2 or Out. "(i)" means inferred, not named in the spec's phase list.
 
 ### 4.1 Branding, shell, navigation
 | ID | Requirement | Ph | Owner | Sequence | Depends on | Acceptance check |
@@ -217,7 +217,7 @@ Spec IDs are as printed. **U- IDs are issued by the PM** for section-level requi
 ### 4.5 Workflows and columns
 | ID | Requirement | Ph | Owner | Sequence | Depends on | Acceptance check |
 |----|-------------|----|-------|----------|------------|------------------|
-| WF-01 | Categories, final status | 1 | BE, FE | BE-3, FE-4 | P-24 | Each status has a category that drives progress and colors. Renaming a status changes neither its category nor its flag. Site admins can create statuses and set the flag, default off; others refused. Flag change on a status holding items behaves per P-24 |
+| WF-01 | Categories, final status | 1 | BE, FE | BE-3, FE-4 | | Each status has a category that drives progress and colors. Renaming a status changes neither its category nor its flag. Site admins can create statuses and set the flag, default off; others refused. Changing the flag on a status holding items recalculates at once: items gain or lose resolution, dated at the change, with history logged (P-24) |
 | WF-02 | Site statuses (changed by P-23) | 1 | BE | BE-3, BE-8 | | **Reworded:** exactly To Do, In Progress and Done are seeded, one per category, with only Done final. No team statuses. Team set: backlog; its loading is proven by scenario 8 |
 | WF-03 | Visual editor and list | 1 | FE, BE | BE-3, FE-4 | | Add statuses and draw transitions in the editor; list view shows the same data; an admin can build a full workflow without developer help |
 | WF-04 | Transition rules (none seeded, P-26) | 1 | BE, FE | BE-3, FE-4 | | Each condition, validator and post-function tested on fixtures at API level; set-resolution refused on a non-final status (P-21); UI hides disallowed transitions |
@@ -365,7 +365,7 @@ Confirmed **in scope for this build, Phase 1**. Since nothing team-specific is s
 | Edit workflows; assign per work type; migrate items | WF-03 to WF-06 | BE-3, DS-5, FE-4 | In |
 | Configure columns, advanced mode | WF-07, WF-08 | BE-6, DS-5, FE-7 | In |
 
-Scenario 8 in section 7 proves them together at Gate 1. Editing a board's columns must also work for Scrum boards in Phase 2 (FE-11).
+Scenario 8 in section 7 proves them together at Gate 1. Loading the team's real setup through these paths is a precondition of the pilot (P-25). Editing a board's columns must also work for Scrum boards in Phase 2 (FE-11).
 
 ## 6. Working agreement
 

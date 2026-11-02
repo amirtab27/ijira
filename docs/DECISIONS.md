@@ -40,6 +40,8 @@ The Product Owner (PO) makes all product decisions. The project manager records 
 | P-26 | 2026-11-01 | **Accepted from the designer's list.** Cards show a status lozenge when a column holds several statuses (addition to SC-12). No role restrictions on moves at the start. No required comment on Fail moves. | The WF-04 rule types are still built and tested; none is seeded. |
 | P-27 | 2026-11-01 | **The product name is changed by API, for admins only; no screen.** | Refines P-16. |
 | P-28 | 2026-11-01 | **A bare number in a duration, such as 3, means hours.** | Refines TT-02. |
+| P-24 | 2026-11-01 | **Changing a status's final flag recalculates at once.** Items in that status gain or lose resolution immediately, dated at the change, with history logged. | Applies in BE-3. |
+| P-25 | 2026-11-01 | **The team's real setup must be loaded before the pilot starts.** | Pilot precondition; see BACKLOG.md team setup item. |
 | P-G | 2026-11-01 | **Local git approved, no remote.** The orchestrator commits per work package. Agents run sequentially where they touch the same files. | |
 
 ### Reference only: status categories from P-06
@@ -54,17 +56,12 @@ The Product Owner (PO) makes all product decisions. The project manager records 
 
 ## Pending PO decisions
 
-P-01 to P-21 are closed. These two are new, and arise from P-21 and P-23. The recommendations are the PM's only; nothing is decided.
-
-| ID | Question | Needed before | Options | PM recommendation |
-|----|----------|---------------|---------|-------------------|
-| P-24 | **What happens to items already in a status when an admin changes its final flag?** P-21 sets and clears resolution on entering and leaving a status, so changing the flag moves no ticket. This now matters because the team's setup is loaded later, on top of live data. | BE-3 | A: recalculate: items gain or lose resolution at once, dated at the change, with history logged. B: items stay as they are until they next move. | A |
-| P-25 | **Must the team's real setup be loaded before the pilot starts?** The pilot (P-10) could otherwise run on To Do, In Progress and Done, unlike the team's Jira. | Pilot planning; blocks nothing now | A: yes, it's a pilot precondition. B: no, start on the default and load it during the pilot. | A |
+None. P-01 to P-28 are closed.
 
 ## Outstanding inputs and actions (not decisions)
 - **A named reviewer for the side-by-side review.** With no reference (P-01), the review rests on that person's knowledge of Jira. Needed by QA-2.
 - **Integra logo in vector or high resolution.** Not answered; the cropped version stays in use.
 - *Jira: Overview*, a spec source, not supplied.
 - **Hosting and SSO** return before the pilot (P-11).
-- **The team's confirmation of its statuses, workflows and columns** comes back when the team is ready (P-23, BACKLOG.md).
+- **The team's confirmation of its statuses, workflows and columns** comes back when the team is ready (P-23, BACKLOG.md). It must be loaded before the pilot starts (P-25).
 - **Assumptions in PLAN.md section 8** stand as the baseline.

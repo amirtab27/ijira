@@ -17,6 +17,8 @@ export default defineConfig({
   ],
   test: {
     include: ['test/**/*.test.ts'],
+    // The files share one database, and some assert on site-wide state such as how many admins exist.
+    fileParallelism: false,
     globalSetup: ['./vitest.global-setup.ts'],
     env: { DATABASE_URL: TEST_DATABASE_URL },
   },

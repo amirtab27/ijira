@@ -14,6 +14,12 @@ export function databaseUrl(): string {
   return DEV_DATABASE_URL;
 }
 
+/** Secure cookies need HTTPS, so development opts out; production is secure unless told otherwise. */
+export function cookieSecure(): boolean {
+  const value = process.env.COOKIE_SECURE;
+  return value === undefined ? process.env.NODE_ENV === 'production' : value === 'true';
+}
+
 export function port(): number {
   return Number(process.env.PORT ?? 4000);
 }

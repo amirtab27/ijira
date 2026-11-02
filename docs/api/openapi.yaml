@@ -21,6 +21,513 @@ paths:
       tags:
         - health
       security: []
+  /api/v1/auth/sign-in:
+    post:
+      description: >-
+        Sets the session cookie, and replaces any session the request already carried. A session ends after 8 hours with
+        no request.
+      operationId: signIn
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignInDto'
+      responses:
+        '200':
+          description: The signed-in user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '429':
+          description: Too many failed attempts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Sign in with username or email, and password
+      tags:
+        - auth
+      security: []
+  /api/v1/auth/sign-out:
+    post:
+      description: Open to signed-out callers and safe to repeat, so a browser holding an expired cookie can still clear it.
+      operationId: signOut
+      parameters: []
+      responses:
+        '204':
+          description: Signed out
+      summary: End the current session
+      tags:
+        - auth
+      security: []
+  /api/v1/me:
+    get:
+      operationId: getMe
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: The signed-in user, including their site role
+      tags:
+        - me
+    patch:
+      operationId: updateMe
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProfileDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Edit your own profile (US-03)
+      tags:
+        - me
+  /api/v1/me/password:
+    post:
+      operationId: changeMyPassword
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordDto'
+      responses:
+        '204':
+          description: Changed
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '429':
+          description: Too many failed attempts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Change your own password (US-02). Ends your other sessions
+      tags:
+        - me
+  /api/v1/users:
+    get:
+      operationId: listUsers
+      parameters:
+        - name: cursor
+          required: false
+          in: query
+          description: Opaque; pass back nextCursor from the previous page.
+          schema:
+            type: string
+        - name: limit
+          required: false
+          in: query
+          schema:
+            minimum: 1
+            maximum: 200
+            default: 50
+            type: number
+        - name: search
+          required: false
+          in: query
+          description: Matches part of the display name, username or email.
+          schema:
+            maxLength: 100
+            type: string
+        - name: status
+          required: false
+          in: query
+          schema:
+            default: all
+            type: string
+            enum:
+              - all
+              - active
+              - deactivated
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserListDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Admin user list, with last sign-in (US-04). Site admins only
+      tags:
+        - users
+    post:
+      operationId: createUser
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateUserDto'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Create an account (A-01). Site admins only
+      tags:
+        - users
+  /api/v1/users/{id}:
+    get:
+      operationId: getUser
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: One user. Site admins only
+      tags:
+        - users
+    patch:
+      operationId: updateUser
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateUserDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Edit a profile, username or site role (US-05). Site admins only
+      tags:
+        - users
+    delete:
+      description: They can no longer sign in and leave the list. Their history remains, and their username and email stay taken.
+      operationId: deleteUser
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      responses:
+        '204':
+          description: Deleted
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Delete a user (US-02). Site admins only
+      tags:
+        - users
+  /api/v1/users/{id}/password:
+    post:
+      operationId: resetUserPassword
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordFieldDto'
+      responses:
+        '204':
+          description: Reset
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Reset a password (US-02, A-02). Ends all their sessions. Site admins only
+      tags:
+        - users
+  /api/v1/users/{id}/deactivate:
+    post:
+      description: They keep their history but cannot sign in. Safe to repeat.
+      operationId: deactivateUser
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Deactivate a user (US-02). Ends all their sessions. Site admins only
+      tags:
+        - users
+  /api/v1/users/{id}/reactivate:
+    post:
+      operationId: reactivateUser
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Let a deactivated user sign in again. Safe to repeat. Site admins only
+      tags:
+        - users
   /api/v1/settings/public:
     get:
       operationId: getPublicSettings
@@ -96,7 +603,7 @@ info:
 
     - Durations: whole minutes. Where a person types the value, the request may carry the text form, such as 2w 4d 6h
     45m.
-  version: 0.1.0
+  version: 0.2.0
   contact: {}
 tags: []
 servers: []
@@ -148,6 +655,264 @@ components:
             - ok
       required:
         - status
+    SignInDto:
+      type: object
+      properties:
+        identifier:
+          type: string
+          example: asha.rao
+          description: Username or email, in any case (US-01).
+          maxLength: 254
+        password:
+          type: string
+          format: password
+          example: correct horse battery
+          maxLength: 128
+      required:
+        - identifier
+        - password
+    SiteRole:
+      type: string
+      enum:
+        - admin
+        - user
+    UserDto:
+      type: object
+      properties:
+        id:
+          type: number
+          example: 7
+        username:
+          type: string
+          example: asha.rao
+        displayName:
+          type: string
+          example: Asha Rao
+        email:
+          type: string
+          example: asha.rao@example.com
+        employeeId:
+          type:
+            - string
+            - 'null'
+          example: E1042
+        avatarUrl:
+          type:
+            - string
+            - 'null'
+          description: Image URL. Null means show the initials (US-03).
+        initials:
+          type: string
+          example: AR
+          description: One or two letters from the display name, for the default avatar.
+        timeZone:
+          type: string
+          example: Asia/Kolkata
+          description: IANA name.
+        weeklyCapacityHours:
+          type: number
+          example: 40
+        siteRole:
+          example: user
+          allOf:
+            - $ref: '#/components/schemas/SiteRole'
+        active:
+          type: boolean
+          description: False once deactivated.
+        lastSignInAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+          description: US-04. Null if never signed in.
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - username
+        - displayName
+        - email
+        - employeeId
+        - avatarUrl
+        - initials
+        - timeZone
+        - weeklyCapacityHours
+        - siteRole
+        - active
+        - lastSignInAt
+        - createdAt
+        - updatedAt
+    UpdateProfileDto:
+      type: object
+      properties:
+        displayName:
+          type: string
+          example: Asha Rao
+          minLength: 1
+          maxLength: 120
+        email:
+          type: string
+          example: asha.rao@example.com
+          maxLength: 254
+        employeeId:
+          type:
+            - string
+            - 'null'
+          example: E1042
+          minLength: 1
+          maxLength: 64
+        avatarUrl:
+          type:
+            - string
+            - 'null'
+          description: An https image URL, or null to go back to initials.
+          maxLength: 2048
+        timeZone:
+          type: string
+          example: Asia/Kolkata
+          description: IANA name.
+        weeklyCapacityHours:
+          type: number
+          example: 40
+          minimum: 0
+          maximum: 168
+    ChangePasswordDto:
+      type: object
+      properties:
+        newPassword:
+          type: string
+          format: password
+          minLength: 8
+          maxLength: 128
+        currentPassword:
+          type: string
+          format: password
+          maxLength: 128
+      required:
+        - newPassword
+        - currentPassword
+    UserListDto:
+      type: object
+      properties:
+        nextCursor:
+          type:
+            - string
+            - 'null'
+          description: Null on the last page.
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserDto'
+      required:
+        - nextCursor
+        - items
+    CreateUserDto:
+      type: object
+      properties:
+        employeeId:
+          type:
+            - string
+            - 'null'
+          example: E1042
+          minLength: 1
+          maxLength: 64
+        avatarUrl:
+          type:
+            - string
+            - 'null'
+          description: An https image URL, or null to go back to initials.
+          maxLength: 2048
+        timeZone:
+          type: string
+          example: Asia/Kolkata
+          description: IANA name.
+        weeklyCapacityHours:
+          type: number
+          example: 40
+          minimum: 0
+          maximum: 168
+        username:
+          type: string
+          example: asha.rao
+          pattern: ^[A-Za-z0-9._-]{2,64}$
+        displayName:
+          type: string
+          example: Asha Rao
+          minLength: 1
+          maxLength: 120
+        email:
+          type: string
+          example: asha.rao@example.com
+          maxLength: 254
+        password:
+          type: string
+          format: password
+          minLength: 8
+          maxLength: 128
+        siteRole:
+          default: user
+          allOf:
+            - $ref: '#/components/schemas/SiteRole'
+      required:
+        - username
+        - displayName
+        - email
+        - password
+    UpdateUserDto:
+      type: object
+      properties:
+        displayName:
+          type: string
+          example: Asha Rao
+          minLength: 1
+          maxLength: 120
+        email:
+          type: string
+          example: asha.rao@example.com
+          maxLength: 254
+        employeeId:
+          type:
+            - string
+            - 'null'
+          example: E1042
+          minLength: 1
+          maxLength: 64
+        avatarUrl:
+          type:
+            - string
+            - 'null'
+          description: An https image URL, or null to go back to initials.
+          maxLength: 2048
+        timeZone:
+          type: string
+          example: Asia/Kolkata
+          description: IANA name.
+        weeklyCapacityHours:
+          type: number
+          example: 40
+          minimum: 0
+          maximum: 168
+        username:
+          type: string
+          example: asha.rao
+          pattern: ^[A-Za-z0-9._-]{2,64}$
+        siteRole:
+          allOf:
+            - $ref: '#/components/schemas/SiteRole'
+    PasswordFieldDto:
+      type: object
+      properties:
+        newPassword:
+          type: string
+          format: password
+          minLength: 8
+          maxLength: 128
+      required:
+        - newPassword
     PublicSettingsDto:
       type: object
       properties:

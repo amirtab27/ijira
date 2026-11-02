@@ -26,6 +26,7 @@ const DESCRIPTIONS: Record<number, string> = {
   403: 'Signed in but not permitted',
   404: 'Not found, or not visible to this user',
   409: 'Conflict with current state',
+  429: 'Too many failed attempts',
   503: 'A dependency is unavailable',
 };
 
