@@ -1,6 +1,6 @@
 # iJIRA build plan: Phases 1 and 2
 
-Date: 2026-11-01. Owner: project manager. Status: **baseline**, with the PO's answers to P-01 to P-52 applied (P-37 to P-52 on 2026-11-02). No PO decisions are pending.
+Date: 2026-11-01. Owner: project manager. Status: **baseline**, with the PO's answers to P-01 to P-58 applied (P-37 to P-58 on 2026-11-02). No PO decisions are pending.
 
 Roles: **BE** backend, **FE** frontend, **DS** UI/UX designer, **QA** tester, **PM** project manager, **PO** product owner.
 
@@ -182,7 +182,7 @@ Spec IDs are as printed. **U- IDs are issued by the PM** for section-level requi
 | US-05 | Site roles | 1 | BE | BE-1 | | A User gets 403 on each site admin API; last active site admin can't be demoted (P-33) |
 | US-06 | Space roles, custom roles | 1 | BE, FE | BE-2, FE-3 | US-05 | Default three exist; Developer, QA, SME can be added; People page assigns them |
 | US-07 | Permission scheme | 1 | BE, QA | BE-2, FE-3, QA-1 | US-06 | Matrix test: each of the 11 permissions, each default role, against the spec table, at API level |
-| U-GRP | Minimal user groups (P-13) | 2 | BE, FE | BE-9, FE-13 | US-05 | Site admins create groups and add users; others refused; `membersOf()` and filter sharing use them |
+| U-GRP | Minimal user groups (P-13) | 2 | BE, FE | BE-9, FE-13 | US-05 | Site admins create groups and add users; others refused; deleting a group makes filters shared with it private to their owners (P-58); `membersOf()` and filter sharing use them |
 | US-08 | Security levels (should) | Out (P-04) | | Backlog | | |
 
 ### 4.3 Spaces
@@ -203,19 +203,19 @@ Spec IDs are as printed. **U- IDs are issued by the PM** for section-level requi
 |----|-------------|----|-------|----------|------------|------------------|
 | WI-01 | Hierarchy | 1 | BE, FE | BE-4, FE-5 | Work types | Sub-task needs level-0 parent; level-0 parent can only be epic; other combinations rejected |
 | WI-02 | Keys | 1 | BE | BE-4 | | Spec test: PTB-1, 2, 3; delete PTB-2; next is PTB-4. Moved item gets a new key; old URL redirects |
-| U-FLD | Standard fields | 1 | BE, FE | BE-4, FE-5 | | Each field stores and edits in place; resolution is set on entering a final status and on no other (P-07), including a fixture status in the Done category not marked final; leaving clears it; final to final keeps the first resolved time (P-21); Summary limited to 255 |
+| U-FLD | Standard fields | 1 | BE, FE | BE-4, FE-5 | | Each field stores and edits in place; an assignee must be a member of the space, so site admins with no role are added first (P-53); resolution is set on entering a final status and on no other (P-07), including a fixture status in the Done category not marked final; leaving clears it; final to final keeps the first resolved time (P-21); Summary limited to 255 |
 | WI-03 | Custom fields and team set | 2 | BE, FE | BE-10, FE-9 | IQL | All 11 types work; per space and type; required enforced; the team's listed fields exist after setup |
 | U-WIV | Item view: page, panel, modal, layout | 1 | FE | DS-4, FE-5 | WI-07 to 10 | Layout matches the spec section; child table with progress bar such as "21 of 27 done"; empty fields show "Add…" |
 | U-MNU | Item "…" menu | 1 | BE, FE | BE-4, FE-5 | | Log work (Phase 2), flag, clone, move, convert, archive, delete, print, copy link work. Archive needs Delete permission; an archived item is restored from its banner; Share copies the link (P-43); no Word or XML export (P-04) |
 | WI-04 | Create dialog | 1; 2 for custom | FE, BE | FE-5, FE-9 | | Listed fields present; required marked with red asterisk; required custom fields enforced |
 | WI-05 | Create another, toast | 1 | FE | FE-5 | | Dialog stays open when ticked; toast shows linked key |
 | WI-06 | Inline create | 1; 2 for sprint, backlog | FE | FE-5, FE-7, FE-10 | | Summary alone creates an item in each listed location |
-| WI-07 | Comments | 1 | BE, FE | BE-5, FE-6 | NT-01 | Rich text; edit and delete own; "edited" mark; a mention creates an in-app notification (P-05) |
+| WI-07 | Comments | 1 | BE, FE | BE-5, FE-6 | NT-01 | Rich text; edit and delete own; "edited" mark; a mention creates an in-app notification (P-05); a mention in a description notifies the same way (P-54) |
 | WI-08 | Attachments | 1 | BE, FE | BE-5, FE-6 | | Drag and drop; over 10 MB rejected with a message; image previews |
 | U-WAT | Watchers (P-36) | 1 | BE, FE | BE-4, BE-5, FE-6 | | Creator and anyone who comments become watchers; being assigned doesn't add one; a user can stop watching |
 | WI-09 | Links | 1 | BE, FE | BE-5, FE-6 | | All four types; both items show the link with the right wording |
 | WI-10 | History | 1 | BE | BE-4, FE-6 | | Each field change records who, when, old, new |
-| WI-11 | Bulk edit | 2(i) | BE, FE | BE-14, FE-13 | SE-02, sprints | Each operation works on 1,000 items; permissions are checked per item |
+| WI-11 | Bulk edit | 2(i) | BE, FE | BE-14, FE-13 | SE-02, sprints | Operations are status, assignee, sprint, labels, priority and delete only; no bulk Move or Archive (P-56). Each works on up to 1,000 items; permissions are checked per item |
 
 ### 4.5 Workflows and columns
 | ID | Requirement | Ph | Owner | Sequence | Depends on | Acceptance check |
@@ -284,9 +284,9 @@ Spec IDs are as printed. **U- IDs are issued by the PM** for section-level requi
 | ID | Requirement | Ph | Owner | Sequence | Depends on | Acceptance check |
 |----|-------------|----|-------|----------|------------|------------------|
 | SE-01 | Global search | 1 | BE, FE | BE-7, FE-8 | Permissions | Typing PTB-60 jumps to the item; groups shown; recent first; nothing from spaces the user isn't a member of (P-14). A person result opens a small profile card with name, email and time zone; there is no profile page for other users (P-45) |
-| SE-02 | Search page | 2(i) | BE, FE | BE-14, FE-13 | SE-03 | Basic and Query modes; configurable columns; sort; inline edit; detail view; CSV. Excel in Phase 3 |
+| SE-02 | Search page | 2(i) | BE, FE | BE-14, FE-13 | SE-03 | Basic and Query modes; configurable columns; sort; inline edit; detail view; CSV capped at 10,000 rows (P-57). Excel in Phase 3 |
 | SE-03 | IQL | 2 | BE | BE-9, BE-10, FE-13 | U-GRP | Table test for each field, operator and function; spec example runs; bad syntax gives a position; permission filtering always on; injection tests pass |
-| SE-04 | Saved filters | 2 | BE, FE | BE-9, FE-13 | U-GRP | Sharing levels enforced; starred filters appear in sidebar; a board uses a filter |
+| SE-04 | Saved filters | 2 | BE, FE | BE-9, FE-13 | U-GRP | Sharing levels enforced; starred filters appear in sidebar; a board uses a filter. Deleting a filter is blocked while boards use it (P-58) |
 | SE-05 | Subscriptions (should) | Out (P-04) | | Backlog | Email | |
 
 ### 4.10 Later phases, recorded for completeness
@@ -356,6 +356,8 @@ These are large and little used in JIP, so they are sequenced late within their 
 - Live updates over server-sent events with Postgres `LISTEN/NOTIFY`, with no Redis unless tests show a need.
 - Postgres full-text search, no OpenSearch.
 - Own component set on accessible headless primitives; Atlassian Design System packages not used, avoiding the licence question.
+- Server-side HTML sanitising of descriptions and comments (P-12).
+- A minimal /spaces/KEY placeholder page stands in until the board lands (P-55).
 - Vitest for unit, supertest for API, Playwright for end-to-end.
 
 ### 5.6 Critical admin paths (P-23)

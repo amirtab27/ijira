@@ -58,7 +58,7 @@ Table, `role="grid"`, 40 px rows, sticky header, 50 rows per page with a footer:
 
 ### 1.5 Export (P-04)
 
-"Export" is a menu button: "CSV (current fields)" and "CSV (all fields)". Excel is Phase 3 and absent. The file is the whole result set, not the page, up to 10,000 rows †; beyond that a Message banner appears first: "Only the first 10,000 work items will be exported." Cancel; Primary "Export". The export prepares in the background for large sets: the button shows loading and the browser downloads when ready; failure toast "Couldn't export. Try again." The file name is `{filter name or "search"}-{date}.csv`.
+"Export" is a menu button: "CSV (current fields)" and "CSV (all fields)". Excel is Phase 3 and absent. The file is the whole result set, not the page, up to 10,000 rows (PO); beyond that a Message banner appears first: "Only the first 10,000 work items will be exported." Cancel; Primary "Export". The export prepares in the background for large sets: the button shows loading and the browser downloads when ready; failure toast "Couldn't export. Try again." The file name is `{filter name or "search"}-{date}.csv`.
 
 ## 2. Query editor (SE-03)
 
@@ -115,7 +115,7 @@ Every standard field and custom field by name. The editor and the Columns popove
 | Changed | When the criteria, query or sort differ from the saved query, the title row shows "Edited" in `small` and the buttons "Save", "Save as" and "Reset". "Save" overwrites; "Reset" restores. Leaving with edits asks "Discard changes?" |
 | Rename, change sharing | "…" on the page or in the list: "Rename", "Change sharing" (a modal like Save as). Owner or a site admin |
 | Duplicate | "…" "Duplicate" opens Save as with the name "Copy of {name}" |
-| Delete | Confirmation, 400 px, "Delete {name}?" "It will no longer appear for anyone it was shared with." Cancel; Danger "Delete filter". **Blocked** when boards use it: "Can't delete {name}", "{board names} use this filter." Close |
+| Delete | Confirmation, 400 px, "Delete {name}?" "It will no longer appear for anyone it was shared with." Cancel; Danger "Delete filter". **Blocked** when boards use it (PO): "Can't delete {name}", "{board names} use this filter." Close |
 | Editing a filter that boards use | A banner in the Save confirmation: "{n} boards use this filter. Their work items will change." |
 
 ### 4.2 Sharing
@@ -158,24 +158,29 @@ The results table (and the List tab, section 7) has the selection column. The he
 
 Opens a modal, 800 px, "Bulk change {n} work items", with a stepper "1 Choose operation", "2 Details", "3 Confirm". Footer: Cancel; Back; Primary "Next", then "Confirm" on step 3.
 
-**Step 1: operation**, Radio group † with descriptions:
+**Step 1: operation**, Radio group with one row per operation (WI-11):
 
 | Operation | Needs |
 |-----------|-------|
-| Edit fields | Edit work items |
-| Transition | Transition work items |
-| Move | Move work items |
-| Archive | Delete work items (P-43) |
+| Change status | Transition work items |
+| Change assignee | Assign work items |
+| Change sprint | Manage sprints (P-50) |
+| Change labels | Edit work items |
+| Change priority | Edit work items |
 | Delete | Delete work items |
+
+No other operation is offered: Move and Archive are single-item actions in the item menu.
 
 **Step 2: details**
 
-- **Edit fields:** a list of field editors. "Add a field" Select of editable fields (including Sprint, with the P-50 rule: only Manage sprints holders, in the space's Scrum boards; and custom fields). Each chosen field gets its control and, for multi-value fields, a Select "Add to existing", "Replace existing", "Remove from existing". Nothing is changed for unchosen fields. "Clear this field" is a choice for single-value fields.
-- **Transition:** a Select of statuses reachable (the intersection of the workflows' allowed transitions; items for which the transition isn't allowed appear on the confirm step as skipped). A required-comment or validator rule on a transition is shown on the confirm step as skipped with its reason.
-- **Move:** space and work type Selects; the field-drop list as in `custom-fields.md` section 4; status mapping per `migration-mapping.md` when workflows differ.
-- **Archive, Delete:** nothing to choose; step 2 shows the explanation: "Archived work items leave boards, lists and search. They can be restored from the item." or "Deleted work items can't be restored."
+- **Change status:** a Select of statuses reachable (the intersection of the workflows' allowed transitions; items for which the transition isn't allowed appear on the confirm step as skipped). A required-comment or validator rule on a transition is shown on the confirm step as skipped with its reason.
+- **Change assignee:** the user picker with "Unassigned". The person must be a member of every selected item's space (the PO's rule); items whose space they aren't in are skipped on the confirm step with "{name} isn't a member of {space}."
+- **Change sprint:** a Select of active and future sprints, and "Backlog" to remove from a sprint. Sprints belong to boards, so only items in the chosen sprint's space can go there; others are skipped with "Not in this sprint's space."
+- **Change labels:** a Select "Add to existing", "Replace existing", "Remove from existing", then a labels field.
+- **Change priority:** a Select of priorities.
+- **Delete:** nothing to choose; step 2 shows "Deleted work items can't be restored."
 
-**Step 3: confirm.** A summary: "{n} work items will be changed." with a table of the changes. **Permissions are checked for every item.** Items the user can't change are listed in a collapsed group "Skipped": count, then rows of key, summary and the reason ("No permission to edit", "Transition not allowed", "A required field is missing"). The text first reads: "Of {n} selected, {k} will be changed and {s} will be skipped." Primary "Confirm" is enabled when {k} is above zero. For Delete the danger variant is used and the text says "This can't be undone." A required-field problem for Edit fields or Move is reported there too.
+**Step 3: confirm.** A summary: "{n} work items will be changed." with a table of the changes. **Permissions are checked for every item.** Items the user can't change are listed in a collapsed group "Skipped": count, then rows of key, summary and the reason ("No permission to edit", "Transition not allowed", "A required field is missing"). The text first reads: "Of {n} selected, {k} will be changed and {s} will be skipped." Primary "Confirm" is enabled when {k} is above zero. For Delete the danger variant is used and the text says "This can't be undone." A required-field problem is reported there too.
 
 **Running.** The dialog shows a progress bar and "Updating {done} of {k}", closing is allowed ("Close" runs it in the background). At 1,000 items it must complete without freezing the page. **Result:** "{k} work items were changed." with "{s} were skipped" and a collapsible list of failures with reasons, and Primary "Done". A closed dialog shows a toast at the end: "Bulk change finished: {k} changed, {s} skipped." with a link "View". Changes are logged in each item's History as by the user. Others see them via live updates (N-LIVE).
 

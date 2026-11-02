@@ -68,7 +68,7 @@ Padding 24 px; columns 24 px apart. The two columns scroll together on the page 
 
 | Field | Editor | Notes | Phase |
 |-------|--------|-------|-------|
-| Assignee | User picker. "Assign to me" link under it when not you | Active users only | 1 |
+| Assignee | User picker. "Assign to me" link under it when not you | Active members of the space only. Non-members are not listed and can't be assigned, by any route (API, bulk change, inline edit) | 1 |
 | Reporter | User picker | Defaults to creator | 1 |
 | Priority | Select with icons | From the space's list | 1 |
 | Parent | Async item search | Epic for level 0; level-0 for sub-task (required, no clear). Absent on epics | 1 |
@@ -110,7 +110,7 @@ On the default workflow, any status moves to any other, with no rules (P-22, P-2
 
 Heading, then content tabs: All, Comments, History; **Work log joins in Phase 2** (`time-tracking.md` section 4). Right: Subtle toggle "Newest first" or "Oldest first", persisted per user. Newest first by default †. Paged: "Load more".
 
-**Comment editor.** First in Comments and All, for Add comment holders: 32 px avatar and collapsed "Add a comment…". `M` focuses it. Rich-text, compact, `@` mentions, Save (Ctrl/Cmd+Enter) and Cancel. Mention lists active space members, and creates an in-app notification (P-05). Permalink anchor per comment for notification rows.
+**Comment editor.** First in Comments and All, for Add comment holders: 32 px avatar and collapsed "Add a comment…". `M` focuses it. Rich-text, compact, `@` mentions, Save (Ctrl/Cmd+Enter) and Cancel. Mention lists active space members, and creates an in-app notification (P-05). The same applies to mentions in the description: a person newly mentioned there is notified once, as for a comment. Permalink anchor per comment for notification rows.
 
 **Comment.** 32 px avatar, name in `bodyStrong`, relative time, "edited" with tooltip of when, when edited. Body. Below: "Edit", "Delete" for the author. Delete also for Administrators (A-10). Delete confirms: "Delete this comment?". Live arrivals appear at once, unless the reader is mid-edit (Inline edit rule).
 

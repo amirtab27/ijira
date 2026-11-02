@@ -82,7 +82,7 @@ Newest first. Padding 12 px 16 px; 1 px bottom border `border.default`; height f
 
 | Tab | Event | Sentence | Excerpt | Phase |
 |-----|-------|----------|---------|-------|
-| Direct | Mentioned, in a comment or description | {actor} mentioned you in {key} | Yes, for a comment | 1 |
+| Direct | Mentioned, in a comment or description | {actor} mentioned you in {key} | Yes, for a comment; for a description mention, the excerpt line is left out | 1 |
 | Direct | Assigned to the user | {actor} assigned {key} to you | | 1 |
 | Watching | Commented | {actor} commented on {key} | Yes | 1 |
 | Watching | Transitioned | {actor} changed the status of {key} to {status} | | 1 |

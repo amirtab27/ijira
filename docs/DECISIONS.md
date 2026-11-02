@@ -67,6 +67,12 @@ The Product Owner (PO) makes all product decisions. The project manager records 
 | P-50 | 2026-11-02 | **Only holders of Manage sprints move items between sprints and the backlog. Reordering within a list needs only edit rights.** | Refines SC-05. |
 | P-51 | 2026-11-02 | **On a shared sprint (SC-07), holders of Manage sprints on any sharing board can Start or Complete it. Only the owning board edits, reorders or deletes it.** | Refines SC-07, SC-08. |
 | P-52 | 2026-11-02 | **A new Scrum board's default estimation statistic is original time estimate. Story points remain a setting.** | Refines SC-20. |
+| P-53 | 2026-11-02 | **An assignee must be a member of the space.** Site admins with no role in the space must be added first. | Refines the Assignee field. |
+| P-54 | 2026-11-02 | **@mentions in descriptions notify, as in comments.** | Refines WI-07, P-05. |
+| P-55 | 2026-11-02 | **Keep a minimal /spaces/KEY placeholder page until the board lands.** | Interim FE page. |
+| P-56 | 2026-11-02 | **Bulk edit offers only WI-11's operations** (status, assignee, sprint, labels, priority, delete; max 1,000 items). No bulk Move or Archive. | Refines WI-11. |
+| P-57 | 2026-11-02 | **CSV export is capped at 10,000 rows.** | Refines SE-02. |
+| P-58 | 2026-11-02 | **Deleting a saved filter is blocked while boards use it. Deleting a user group makes filters shared with it private to their owners.** | Refines SE-04, U-GRP. |
 | P-G | 2026-11-01 | **Local git approved, no remote.** The orchestrator commits per work package. Agents run sequentially where they touch the same files. | |
 
 ### Reference only: status categories from P-06
@@ -81,7 +87,7 @@ The Product Owner (PO) makes all product decisions. The project manager records 
 
 ## Pending PO decisions
 
-None. P-01 to P-52 are closed and all are reflected in PLAN.md.
+None. P-01 to P-58 are closed and all are reflected in PLAN.md.
 
 ## Outstanding inputs and actions (not decisions)
 - **A named reviewer for the side-by-side review.** With no reference (P-01), the review rests on that person's knowledge of Jira. Needed by QA-2.

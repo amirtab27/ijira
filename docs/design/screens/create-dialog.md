@@ -17,7 +17,7 @@ Fields in WI-04's order, one column, 560 px †:
 | Status | Read-only lozenge, label "Status", helper "Set by the workflow." | The workflow's initial status: To Do by default (P-22). Status changes by transitions only |
 | Summary* | Text, focused on open | Max 255. "Enter a summary" |
 | Description | Rich-text, full | Filled from the type's template (for example Description, then Expected outcome). Changing type replaces it only if unedited |
-| Assignee | User picker with "Assign to me" | Space's default assignee |
+| Assignee | User picker with "Assign to me"; active members of the space only | Space's default assignee |
 | Priority | Select with icons | Space's default |
 | Labels | Multi-select with create | |
 | Parent | Async search | Epics for level 0; level-0 items for Sub-task, required then with asterisk; absent for Epic |
