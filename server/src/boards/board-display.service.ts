@@ -1,7 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { AuthUser } from '../auth/auth.types';
 import { DATABASE, Database } from '../db/database.module';
-import { filterCondition, parseFilter } from './board-filter';
+import { parseIql } from '../iql';
+import { filterCondition } from './board-filter';
 import { BoardCardDto } from './boards.dto';
 import { BoardDisplayDto, CardColorSettingsDto, CardLayoutDto, ColorRuleDto, QuickFilterDto, SwimlaneQueryDto } from './board-settings.dto';
 
@@ -57,7 +58,7 @@ export class BoardDisplayService {
     const s = readSettings(await this.load(boardId));
     const ids = cards.map((c) => c.id);
     const matching = async (query: string): Promise<Set<number>> => {
-      const rows = await this.db.selectFrom('work_items as i').select('i.id').where('i.id', 'in', ids).where(filterCondition(parseFilter(query), spaceId, user.id)).execute();
+      const rows = await this.db.selectFrom('work_items as i').select('i.id').where('i.id', 'in', ids).where(filterCondition(parseIql(query), spaceId, user.id)).execute();
       return new Set(rows.map((r) => r.id));
     };
     const lanes = s.swimlanes.base === 'queries' ? await Promise.all(s.swimlanes.queries.map((q) => matching(q.query))) : [];

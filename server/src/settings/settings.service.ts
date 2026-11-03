@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service';
 import { DEFAULT_TIME, TimeSettings } from '../common/duration';
+import { iqlRuntime } from '../iql/runtime';
 import { DATABASE, Database } from '../db/database.module';
 
 const PRODUCT_NAME = 'product_name';
@@ -80,6 +81,7 @@ export class SettingsService {
         .execute();
       await this.audit.record({ actorId, action: 'setting.update', entity: 'site_setting', entityId: 'time_tracking', detail: { old: before, new: next } }, trx);
     });
+    iqlRuntime.time = next;
     return next;
   }
 }

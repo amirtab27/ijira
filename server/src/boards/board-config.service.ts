@@ -6,7 +6,7 @@ import { ApiError, FieldError } from '../common/api-error';
 import { DATABASE, Database } from '../db/database.module';
 import { SUMMARY_COLUMNS, toSummary } from '../users/users.service';
 import { inActiveSprintOf } from '../sprints/sprint-scope';
-import { filterCondition, FilterSyntaxError, parseBoardFilter } from './board-filter';
+import { filterCondition, parseBoardFilter } from './board-filter';
 import { readSettings } from './board-display.service';
 import {
   BoardSettingsDto,
@@ -19,6 +19,7 @@ import {
   SaveWorkingDaysDto,
   SetBoardAdminsDto,
 } from './board-settings.dto';
+import { IqlService } from '../iql/iql.service';
 import { BoardsService } from './boards.service';
 
 /** SC-18 to SC-21. Each section saves by itself. */
@@ -28,19 +29,16 @@ export class BoardConfigService {
     @Inject(DATABASE) private readonly db: Database,
     private readonly boards: BoardsService,
     private readonly audit: AuditService,
+    private readonly iql: IqlService,
   ) {}
 
   /** Checks every query of a list and reports the first mistake against the row that holds it. */
-  private checkQueries(spaceKey: string, rows: { query: string }[], field: string): void {
+  private async checkQueries(user: AuthUser, rows: { query: string }[], field: string): Promise<void> {
     const errors: FieldError[] = [];
-    rows.forEach((r, i) => {
-      try {
-        parseBoardFilter(r.query, spaceKey);
-      } catch (e) {
-        if (!(e instanceof FilterSyntaxError)) throw e;
-        errors.push({ field: `${field}.${i}.query`, message: e.message });
-      }
-    });
+    for (const [i, r] of rows.entries()) {
+      const result = await this.iql.validate(r.query, user);
+      if (!result.valid) errors.push({ field: `${field}.${i}.query`, message: result.errors[0].text });
+    }
     if (errors.length) throw new ApiError(400, 'INVALID_FILTER', errors[0].message, errors);
   }
 
@@ -118,26 +116,26 @@ export class BoardConfigService {
 
   saveSwimlanes(id: number, dto: SaveSwimlanesDto, user: AuthUser) {
     const queries = dto.queries ?? [];
-    return this.save(id, user, { swimlane_config: JSON.stringify({ base: dto.base, queries }) }, 'swimlanes', (key, type) => {
+    return this.save(id, user, { swimlane_config: JSON.stringify({ base: dto.base, queries }) }, 'swimlanes', async (key, type) => {
       if (type !== 'scrum') throw ApiError.validation([{ field: 'base', message: 'Kanban boards group from the toolbar only.' }]);
       if (dto.base === 'queries' && queries.length === 0) throw ApiError.validation([{ field: 'queries', message: 'Add at least one swimlane query.' }]);
       this.uniqueNames(queries, 'queries');
-      this.checkQueries(key, queries, 'queries');
+      await this.checkQueries(user, queries, 'queries');
     });
   }
 
   saveQuickFilters(id: number, dto: SaveQuickFiltersDto, user: AuthUser) {
-    return this.save(id, user, { quick_filters: JSON.stringify(dto.filters) }, 'quick_filters', (key) => {
+    return this.save(id, user, { quick_filters: JSON.stringify(dto.filters) }, 'quick_filters', async () => {
       this.uniqueNames(dto.filters, 'filters');
-      this.checkQueries(key, dto.filters, 'filters');
+      await this.checkQueries(user, dto.filters, 'filters');
     });
   }
 
   saveCardColors(id: number, dto: SaveCardColorsDto, user: AuthUser) {
     const rules = dto.rules ?? [];
-    return this.save(id, user, { card_colors: JSON.stringify({ by: dto.by, rules }) }, 'card_colors', (key) => {
+    return this.save(id, user, { card_colors: JSON.stringify({ by: dto.by, rules }) }, 'card_colors', async () => {
       if (dto.by === 'queries' && rules.length === 0) throw ApiError.validation([{ field: 'rules', message: 'Add at least one colour rule.' }]);
-      this.checkQueries(key, rules, 'rules');
+      await this.checkQueries(user, rules, 'rules');
     });
   }
 
@@ -180,13 +178,8 @@ export class BoardConfigService {
   async filterImpact(id: number, filterQuery: string | null, user: AuthUser): Promise<FilterImpactDto> {
     const { board, context } = await this.boards.manage(id, user);
     const next = filterQuery?.trim() ? filterQuery.trim() : `space = ${context.space.key} ORDER BY Rank ASC`;
-    let parsedNext;
-    try {
-      parsedNext = parseBoardFilter(next, context.space.key);
-    } catch (e) {
-      if (e instanceof FilterSyntaxError) throw new ApiError(400, 'INVALID_FILTER', e.message, [{ field: 'filterQuery', message: e.message }]);
-      throw e;
-    }
+    await this.iql.assertValid(next, user, 'filterQuery');
+    const parsedNext = parseBoardFilter(next, context.space.key);
     const parsedOld = this.boards.parse(board, context.space.key);
     const row = await this.db
       .selectFrom('work_items as i')

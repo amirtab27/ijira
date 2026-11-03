@@ -88,6 +88,22 @@ Status: Done = automated and passing on the delivered baseline. Pending = waits 
 | P-54 | Mention in a description notifies | same | Pending: contract 0.5.0 says not notified yet (test.fixme) |
 | U-WIV, WI-05, WI-06 screens | UI | | Pending FE-5, FE-6 |
 
+### 3.3b Boards, Scrum, settings and time (4.5 to 4.8), contracts 0.6.0 to 0.9.0
+| ID | Check | Where | Status |
+|----|-------|-------|--------|
+| U-BRD, P-37, P-47 | Create (name unique, filter validated with position, own space only), soft delete, last board and active sprint refuse, no restore | `api/be6-boards` | Done |
+| WF-07, WF-08, WF-10, KB-03 | Columns in rank order, hidden statuses with counts for admins, WIP breach is a number, advanced mode, stale publish refused | same | Done |
+| PLAN 7.1 fixtures | Multi-status column with a non-final Done-category status (QA Pass): cards carry their status, no resolution, workflow moves reflect drop zones | `api/be6-boards`, `ui/fe5-fe7-items-board` | Done (API and keyboard drag); per-status drop zones during a pointer drag not covered |
+| KB-04, KB-06, P-20, P-46, N-LIVE | Kanban backlog and ranking, sub-filter, Release (Administer space only), event stream within a second | same | Done |
+| SC-01 to SC-09, SC-15 to SC-17, P-09, P-19, P-49 to P-52 | Scrum template, sprint names, planning rows, Manage sprints only, start, parallel sprints, complete rules, shared sprints, closed sprints kept | `api/be11-scrum` | Done |
+| SC-18 to SC-21, KB-07 | Board administrators, swimlanes, quick filters, colours, card layout, estimation, working days, filter impact, Kanban refusals | `api/be12-13-settings-time` | Done |
+| TT-01 to TT-08, P-28, N-TZ | Time settings, durations (7,125 min), Log work arithmetic, edit and delete rights, roll-up, timesheet | same | Done. Observation: the automatic cut of remaining by Log work is not written to history as `remaining_estimate`; only `work_log` entries appear (contract 0.9.0 lists both fields). Not logged as a defect: WI-10 and TT-06 name the work log and its changes, which are recorded |
+| WF-01 to WF-06 screens, scenario 8 | Status and workflow admin, editor, per work type choice, migration mapping, the 27 reference statuses, Deployed and Closed final, a built workflow, QA Pass gives no resolution | `ui/fe4-workflows` | Done; DEF-005 open |
+| U-WIV, WI-04, WI-05, U-MNU | Work item page, create dialog, menu, redirect after move | `ui/fe5-fe7-items-board` | Done (estimates moved to the Time tracking panel, FE-12, not covered by UI) |
+| KB-01 to KB-06, WF-10 | Board screen, keyboard drag, WIP, search, inline create, live updates, Release, backlog tab | same | Done; DEF-006 open |
+| FE-10 Scrum backlog | Tabs, create sprint, nesting, start | `ui/fe10-scrum` | Done (smoke); drag planning, complete dialog and Active sprints board screens not yet covered |
+| FE-11, FE-12 screens | UI | | Pending |
+
 ### 3.4 Later packages
 Work items, boards, search, For you, Summary, Release (P-46), board delete (P-37, P-47) wait for BE-4 to BE-7. Phase 2 (QA-3 to QA-5) is out of the current slice.
 

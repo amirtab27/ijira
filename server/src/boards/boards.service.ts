@@ -12,6 +12,7 @@ import { SUMMARY_COLUMNS, toSummary } from '../users/users.service';
 import type { UserSummaryDto } from '../users/users.dto';
 import { ItemGate } from '../work-items/item-gate.service';
 import { findItem, recordHistory } from '../work-items/item-support';
+import { IqlService } from '../iql/iql.service';
 import { BoardDisplayService } from './board-display.service';
 import { allItemsFilter, filterCondition, FilterSyntaxError, ParsedFilter, parseBoardFilter } from './board-filter';
 import {
@@ -91,6 +92,7 @@ export class BoardsService {
     private readonly audit: AuditService,
     private readonly gate: ItemGate,
     private readonly display: BoardDisplayService,
+    private readonly iql: IqlService,
   ) {}
 
   // ---------- Access ----------
@@ -199,11 +201,7 @@ export class BoardsService {
   async create(spaceKey: string, dto: CreateBoardDto, user: AuthUser): Promise<BoardDto> {
     const context = await this.access.administer(spaceKey, user);
     const filter = dto.filterQuery?.trim() ? dto.filterQuery.trim() : allItemsFilter(context.space.key);
-    try {
-      parseBoardFilter(filter, context.space.key);
-    } catch (e) {
-      invalidFilter(e);
-    }
+    await this.iql.assertValid(filter, user, 'filterQuery');
     const id = await this.db.transaction().execute(async (trx) => {
       await this.assertNameFree(trx, context.space.id, dto.name, null);
       const board = await trx
@@ -228,11 +226,7 @@ export class BoardsService {
     if (dto.name !== undefined) set.name = dto.name;
     if (dto.filterQuery !== undefined) {
       const filter = dto.filterQuery?.trim() ? dto.filterQuery.trim() : allItemsFilter(context.space.key);
-      try {
-        parseBoardFilter(filter, context.space.key);
-      } catch (e) {
-        invalidFilter(e);
-      }
+      await this.iql.assertValid(filter, user, 'filterQuery');
       set.filter_query = filter;
     }
     if (dto.kanbanBacklog !== undefined || dto.doneHideDays !== undefined) {

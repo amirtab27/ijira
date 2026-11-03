@@ -92,6 +92,7 @@ export interface Boards {
   non_working_dates: Generated<ArrayType<string>>;
   non_working_names: Generated<Json>;
   quick_filters: Generated<Json>;
+  saved_filter_id: number | null;
   space_id: number;
   sprint_pattern: Generated<string>;
   swimlane_config: Generated<Json>;

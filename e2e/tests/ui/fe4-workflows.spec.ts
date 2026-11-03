@@ -246,11 +246,12 @@ test.describe('WF-03, WF-05, P-41, P-42 workflow list and editor', () => {
     await t.getByRole('button', { name: 'Add transition', exact: true }).click();
     await expect(t).toBeHidden();
     const list = page.getByRole('table', { name: 'Workflow statuses' });
-    await expect(list.getByRole('row', { name: /^Edit status In Progress/ })).toContainText('1');
+    await expect(list.getByRole('row', { name: /^Edit status In Progress/ })).toContainText('Finish → Done');
     await expect(list.getByRole('row', { name: /^Edit status To Do/ })).toContainText('Start');
     await page.getByRole('button', { name: 'Publish' }).click();
-    const confirm = page.getByRole('dialog');
-    if (await confirm.isVisible().catch(() => false)) await confirm.getByRole('button', { name: /Publish/ }).last().click();
+    const confirm = page.getByRole('dialog', { name: /^Publish / });
+    await expect(confirm).toContainText('Changes apply at once.');
+    await confirm.getByRole('button', { name: 'Publish', exact: true }).click();
     await expect.poll(async () => (await query<{ version: number }>('SELECT version FROM workflows WHERE name = $1', [wfName]))[0]?.version).toBe(1);
     const [w] = await query<{ id: number }>('SELECT id FROM workflows WHERE name = $1', [wfName]);
     const tr = await query<{ name: string }>('SELECT name FROM workflow_transitions WHERE workflow_id = $1 ORDER BY id', [w.id]);
@@ -333,6 +334,7 @@ test.describe('Scenario 8 admin setup rehearsal (PLAN 7, P-23, P-25)', () => {
 
     // Mark Deployed and Closed final, confirming each.
     for (const name of ['Deployed', 'Closed']) {
+      if ((await query<{ is_final: boolean }>('SELECT is_final FROM statuses WHERE name = $1', [name]))[0].is_final) continue; // a rerun on the same database
       await page.getByRole('searchbox', { name: 'Search statuses' }).fill(name);
       await page.getByRole('button', { name: `Actions for ${name}` }).click();
       await page.getByRole('menuitem', { name: 'Edit' }).click();
@@ -369,9 +371,9 @@ test.describe('Scenario 8 admin setup rehearsal (PLAN 7, P-23, P-25)', () => {
       await expect(t).toBeHidden();
     }
     await page.getByRole('button', { name: 'Publish' }).click();
-    await page.waitForTimeout(1500); console.log('PUBLISH-STATE', (await page.locator('body').innerText()).replace(/\n/g, ' | ').slice(0, 900));
-    const pubDialog = page.getByRole('dialog');
-    if (await pubDialog.isVisible().catch(() => false)) await pubDialog.getByRole('button', { name: /Publish/ }).last().click();
+    const pubDialog = page.getByRole('dialog', { name: /^Publish / });
+    await expect(pubDialog).toBeVisible();
+    await pubDialog.getByRole('button', { name: 'Publish', exact: true }).click();
     await expect.poll(async () => (await query<{ version: number }>('SELECT version FROM workflows WHERE name = $1', [flow]))[0]?.version).toBe(1);
 
     // Set it on the Task work type of the scratch space; the migration mapping lists the items in statuses it lacks.

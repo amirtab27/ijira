@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { firstValueFrom, take, timeout } from 'rxjs';
-import { FilterSyntaxError, parseFilter } from '../src/boards/board-filter';
+import { FilterSyntaxError, parseBoardFilter } from '../src/boards/board-filter';
+import { parseIql } from '../src/iql';
 import { LiveEvents } from '../src/live/live-events.service';
 import { Agent, createHarness } from './helpers/harness';
 
@@ -9,24 +10,20 @@ type Person = { id: number; agent: Agent };
 type Card = { key: string; status: { name: string } };
 type Column = { id: number; name: string; count: number; isLast: boolean; truncated: boolean; cards: Card[]; maxItems: number | null };
 
-describe('filter subset (PLAN 5.2)', () => {
-  it('reads the supported clauses', () => {
-    expect(parseFilter('space = PTB AND type in (Bug, "Epic") AND labels != cost ORDER BY Rank DESC')).toEqual({
-      clauses: [
-        { field: 'space', op: '=', values: ['PTB'] },
-        { field: 'type', op: 'in', values: ['Bug', 'Epic'] },
-        { field: 'labels', op: '!=', values: ['cost'] },
-      ],
-      order: 'desc',
-    });
-    expect(parseFilter('assignee IS EMPTY').clauses).toEqual([{ field: 'assignee', op: 'empty' }]);
-    expect(parseFilter('status NOT IN (Done)').clauses[0]).toMatchObject({ op: 'not in' });
+describe('board filter text (full query language since BE-9)', () => {
+  it('reads conditions, lists, empty tests, ORDER BY and the old board filters unchanged', () => {
+    const q = parseIql('space = PTB AND type in (Bug, "Epic") AND labels != cost ORDER BY Rank DESC');
+    expect(q.order).toEqual([{ field: 'Rank', pos: expect.anything(), dir: 'desc' }]);
+    expect(q.where).toMatchObject({ type: 'and', right: { type: 'cond', field: 'labels', op: '!=' } });
+    expect(parseIql('assignee IS EMPTY').where).toMatchObject({ op: 'is empty' });
+    expect(parseIql('status NOT IN (Done)').where).toMatchObject({ op: 'not in' });
+    expect(parseIql('space = PTB ORDER BY Rank ASC').order).toHaveLength(1);
   });
 
   it('reports the line and column of the first mistake', () => {
     const at = (text: string) => {
       try {
-        parseFilter(text);
+        parseBoardFilter(text, 'PTB');
       } catch (e) {
         return e instanceof FilterSyntaxError ? e.message : 'other';
       }
@@ -34,12 +31,13 @@ describe('filter subset (PLAN 5.2)', () => {
     };
     expect(at('type = Bug AND status =')).toBe('Line 1, column 24: expected a value.');
     expect(at('type = Bug AND')).toBe('Line 1, column 15: expected a field after AND.');
-    expect(at('colour = red')).toBe('Line 1, column 1: expected space, type, status, assignee or labels.');
-    expect(at('type = Bug\nAND status ~ x')).toMatch(/^Line 2, column 12/);
-    expect(at('type = Bug OR status = x')).toBe('Line 1, column 12: expected AND or ORDER BY.');
-    expect(at('type = Bug ORDER BY Priority')).toMatch(/only ORDER BY Rank/);
-    expect(at('')).toMatch(/expected a field/);
+    expect(at('colour = red')).toBe("Line 1, column 1: Field 'colour' doesn't exist.");
+    expect(at('type = Bug\nAND status ~ x')).toBe("Line 2, column 12: The operator ~ can't be used with status.");
+    expect(at('type = Bug status = x')).toBe('Line 1, column 12: expected AND, OR or ORDER BY.');
+    expect(at('type = Bug ORDER BY colour')).toBe("Line 1, column 21: Field 'colour' doesn't exist.");
+    expect(at('')).toBe('no error');
     expect(at('type = "Bug')).toMatch(/quote is never closed/);
+    expect(at('type = Bug OR status = Done')).toBe('no error');
   });
 });
 
