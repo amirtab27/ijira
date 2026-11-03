@@ -76,7 +76,7 @@ export class SpacesService {
 
         const board = await trx
           .insertInto('boards')
-          .values({ space_id: space.id, name: `${dto.key} board`, type: 'kanban', filter_query: defaultBoardFilter(dto.key), created_by: actor.id })
+          .values({ space_id: space.id, name: `${dto.key} board`, type: dto.template, filter_query: defaultBoardFilter(dto.key), created_by: actor.id })
           .returning('id')
           .executeTakeFirstOrThrow();
         // P-22: one column per default status, holding the status of the same name.

@@ -207,21 +207,19 @@ export class WorkItemsService {
       };
 
       scalar('summary', 'summary', row.summary, dto.summary);
-      if (dto.description !== undefined) {
-        const next = dto.description?.trim() ? sanitizeRichText(dto.description) : null;
-        if (dto.descriptionMentionedUserIds !== undefined) {
-          const mentions = await this.comments.mentionable(trx, spaceId, dto.descriptionMentionedUserIds);
-          const before = (await trx.selectFrom('description_mentions').select('user_id').where('work_item_id', '=', item.id).execute()).map((m) => m.user_id);
-          await trx.deleteFrom('description_mentions').where('work_item_id', '=', item.id).execute();
-          if (mentions.length) await trx.insertInto('description_mentions').values(mentions.map((user_id) => ({ work_item_id: item.id, user_id }))).execute();
-          const fresh = mentions.filter((m) => !before.includes(m));
-          if (fresh.length) await this.notifications.itemEvent(trx, { workItemId: item.id, actorId: user.id, direct: { userIds: fresh, event: 'mentioned' }, detail: { excerpt: plainText(next ?? '') } });
-        }
-        if (next !== row.description) {
-          set.description = next;
-          changes.push({ field: 'description', old: null, new: null });
-          if (next === null) clears.push('description');
-        }
+      const nextDescription = dto.description === undefined ? row.description : dto.description?.trim() ? sanitizeRichText(dto.description) : null;
+      if (dto.descriptionMentionedUserIds !== undefined) {
+        const mentions = await this.comments.mentionable(trx, spaceId, dto.descriptionMentionedUserIds);
+        const before = (await trx.selectFrom('description_mentions').select('user_id').where('work_item_id', '=', item.id).execute()).map((m) => m.user_id);
+        await trx.deleteFrom('description_mentions').where('work_item_id', '=', item.id).execute();
+        if (mentions.length) await trx.insertInto('description_mentions').values(mentions.map((user_id) => ({ work_item_id: item.id, user_id }))).execute();
+        const fresh = mentions.filter((m) => !before.includes(m));
+        if (fresh.length) await this.notifications.itemEvent(trx, { workItemId: item.id, actorId: user.id, direct: { userIds: fresh, event: 'mentioned' }, detail: { excerpt: plainText(nextDescription ?? '') } });
+      }
+      if (dto.description !== undefined && nextDescription !== row.description) {
+        set.description = nextDescription;
+        changes.push({ field: 'description', old: null, new: null });
+        if (nextDescription === null) clears.push('description');
       }
       if (dto.assigneeId !== undefined && dto.assigneeId !== row.assignee_id) {
         scalar('assignee', 'assignee_id', row.assignee_id, dto.assigneeId);

@@ -41,4 +41,17 @@ export class SettingsService {
       return name;
     });
   }
+
+  async setParallelSprints(enabled: boolean, actorId: number): Promise<boolean> {
+    await this.db.transaction().execute(async (trx) => {
+      const before = await trx.selectFrom('site_settings').select('value').where('key', '=', 'parallel_sprints').forUpdate().executeTakeFirst();
+      await trx
+        .insertInto('site_settings')
+        .values({ key: 'parallel_sprints', value: JSON.stringify(enabled), updated_by: actorId })
+        .onConflict((oc) => oc.column('key').doUpdateSet({ value: JSON.stringify(enabled), updated_by: actorId }))
+        .execute();
+      await this.audit.record({ actorId, action: 'setting.update', entity: 'site_setting', entityId: 'parallel_sprints', detail: { old: before?.value ?? null, new: enabled } }, trx);
+    });
+    return enabled;
+  }
 }

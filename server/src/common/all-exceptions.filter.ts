@@ -34,8 +34,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
   private render(exception: unknown): { status: number; body: ErrorResponseDto } {
     if (exception instanceof ApiError) {
-      const { code, message, fieldErrors } = exception;
-      return { status: exception.getStatus(), body: { code, message, fieldErrors } };
+      const { code, message, fieldErrors, details } = exception;
+      return { status: exception.getStatus(), body: { code, message, fieldErrors, ...(details ? { details } : {}) } };
     }
     if (exception instanceof HttpException) {
       const status = exception.getStatus();

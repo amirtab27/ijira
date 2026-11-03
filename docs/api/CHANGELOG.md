@@ -4,6 +4,54 @@ Owned by BE, read by FE (PLAN.md section 6.1). The newest entry comes first. Eve
 
 Each entry ends with the line `Contract: <hash>`, which `npm run openapi` prints. `npm run openapi:check` and `npm test` fail if `openapi.yaml` is out of date or the current contract has no entry.
 
+## 0.7.1 (clarification)
+
+No behaviour change. Migration mappings (`StatusMappingDto`): the server expects exactly one mapping per row the impact returned, that is, per status and work type. A work type belongs to one space, so `workTypeId` already identifies the space and there is no space field. Send each row's own `itemCount`; do not add counts together across work types or spaces. A missing row, an extra mapping or a different count gives 409 `MIGRATION_COUNTS_CHANGED` (a missing row without any mapping at all gives `MIGRATION_REQUIRED`).
+
+Contract: f87efed97bbfb7c9
+
+## 0.7.0 (BE-11, Scrum)
+
+Additions only; nothing breaks. For FE-10 (Scrum backlog and sprint dialogs) and FE-11 (Active sprints).
+
+- `POST /spaces` accepts `template: scrum`: the first board is a Scrum board. `POST /spaces/{key}/boards` creates Scrum boards too (P-03). A new Scrum board's estimation statistic is original time estimate (P-52).
+- Added `GET /boards/{id}/planning` (the Backlog tab): active sprints in start order, then future sprints in order, each with dates, goal, owner board, `fromOtherBoard`, totals by status category in the board's estimation statistic (minutes, points or counts, sub-tasks included), assignees and rows; then the first page of the backlog. Rows are level-0 items with their sub-tasks nested; epics never appear (A-06). `GET /boards/{id}/planning/backlog` pages the backlog. 409 `NOT_A_SCRUM_BOARD` on a Kanban board.
+- Sprints: `POST /boards/{id}/sprints` (named "KEY Sprint n", A-11), `GET /boards/{id}/sprints?state=` (closed ones too, SC-17), `GET`, `PATCH`, `DELETE /sprints/{id}` (future only; items return to the backlog), `POST /sprints/{id}/position` (top or bottom), `POST /sprints/{id}/share` and `DELETE /sprints/{id}/share/{boardId}` (SC-07).
+- `GET /boards/{id}/sprint-end?start=&weeks=` gives the preset end date: the last working day of the n-th week by the board's working days (P-49).
+- `POST /sprints/{id}/start` (dates required; 409 `SPRINT_ALREADY_ACTIVE` when parallel sprints are off), `GET /sprints/{id}/complete-preview` and `POST /sprints/{id}/complete` with `destination` backlog, a sprint, or a new sprint (SC-15). Only items in the completing board's last column count as complete; open items move with their sub-tasks (P-09). An open sub-task whose parent is in the last column blocks completion: 409 `SPRINT_HAS_OPEN_SUBTASKS`, with the list in `details.subtasks` (P-19). Finished items stay in the closed sprint (SC-17). On a shared sprint, name the completing board with `boardId`; only its items move. Start and Complete need Manage sprints on the owner board or any sharing board; everything else only on the owner (P-51).
+- `POST /boards/{id}/sprint-items` moves level-0 items between sprints and the backlog (`sprintId` null), optionally to the top or bottom. Manage sprints only (P-50); reordering inside a list stays `POST /work-items/{key}/rank` with Edit work items. 409 `MOVE_PARENT_INSTEAD`, `EPIC_NOT_PLANNABLE`, `SPRINT_STATE`.
+- `GET /boards/{id}/data` on a Scrum board shows the items of one active sprint (`sprintId`, default the first started), sub-tasks as cards. The response gained `sprint` and `activeSprints` (null and empty on Kanban).
+- `WorkItemDto.sprint` is the open sprint the item is in (a sub-task shows its parent's).
+- `PUT /settings/parallel-sprints` (site admins): on by default (A-12).
+- `ErrorResponseDto.details` is an optional free-form object on a few errors.
+- Added error codes: `NOT_A_SCRUM_BOARD`, `SPRINT_STATE`, `SPRINT_ALREADY_ACTIVE`, `SPRINT_HAS_OPEN_SUBTASKS`, `EPIC_NOT_PLANNABLE`.
+
+Contract: 3a0d5d13f0614be3
+
+## 0.6.0 (BE-6, with PO decisions P-53, P-54 and server-side sanitising)
+
+Additions, and one behaviour change marked below. For FE-5 (assignee picker), FE-6, FE-7 (Kanban board, backlog, release, board admin, configure columns).
+
+Rich text and mentions
+- Description and comment HTML is now sanitised on the server (P-12): scripts, event handlers, styles, iframes and `javascript:` links are removed; links get `rel="noopener noreferrer nofollow"`; images keep `http(s)` sources and our own `/api/v1/attachments/{id}/content` paths. Sanitise on render too.
+- Added `descriptionMentionedUserIds` to create and edit of a work item (P-54). Each mentioned person gets a Direct `mentioned` notification (no `commentId`); on edit only people newly mentioned.
+- **Behaviour change (FE-5):** an assignee must be an active member of the space, that is, have a role in it (P-53). `assigneeId` for anyone else is 400, code `USER_NOT_ASSIGNABLE`. The default assignee (space lead, component lead), Clone, Move and the "assign to reporter" post-function skip or clear an assignee who is not a member. Use `GET /user-lookup?spaceKey=` for the picker, which already lists members only.
+
+Boards (P-03, P-37, P-47)
+- Added `POST /spaces/{spaceKey}/boards` (Kanban or Scrum; three default columns), `GET`, `PATCH`, `DELETE /boards/{id}` (soft delete, no restore; 409 `LAST_BOARD`, `BOARD_HAS_ACTIVE_SPRINT`). Board names are unique per space (409 `BOARD_NAME_TAKEN`).
+- Board filters are the Phase 1 subset of the query language: space, type, status, assignee, labels, joined with AND, then `ORDER BY Rank`. A bad filter is 400 `INVALID_FILTER` with `Line 1, column 18: expected a value.` in `fieldErrors`. Every board is limited to its own space. The full language replaces it later with no data change.
+- Added `PUT /boards/{id}/columns` (the whole layout: names, statuses, WIP min and max; simplified mode allows one status per column; `expectedUpdatedAt` gives 409 `BOARD_CHANGED`). `GET /boards/{id}` returns columns with their statuses and item counts, and the hidden statuses (WF-07).
+- Added `GET /boards/{id}/data`: columns with cards in rank order, counts for WIP limits, `hiddenStatusItemCount` for Administer space holders. Kanban boards hide final items resolved more than `doneHideDays` ago (P-20) and released last-column items. At most 500 cards per column (`truncated`).
+- Added `GET /boards/{id}/backlog` (Kanban backlog, KB-04) and `PATCH /boards/{id}` settings `kanbanBacklog` and `doneHideDays` (1 to 365).
+- Added `POST /work-items/{key}/rank` (`afterKey`, `beforeKey`): drag ranking. Needs Edit work items only (P-50).
+- Added `GET /boards/{id}/release-preview` and `POST /boards/{id}/release` (KB-06). Administer space only (P-46). Every item in the last column gets the version as fix version; the version is marked released. 409 `NOTHING_TO_RELEASE`, `NAME_TAKEN`.
+- Added error codes: `INVALID_FILTER`, `BOARD_NAME_TAKEN`, `BOARD_CHANGED`, `LAST_BOARD`, `BOARD_HAS_ACTIVE_SPRINT`, `BACKLOG_NEEDS_TWO_COLUMNS`, `BACKLOG_DISABLED`, `COLUMN_HOLDS_SEVERAL_STATUSES`, `NOT_A_KANBAN_BOARD`, `NOTHING_TO_RELEASE`.
+
+Live updates (N-LIVE)
+- Added `GET /spaces/{key}/events`, server-sent events. Event `changed` carries `{itemKeys, boardIds, at}` within a second of any write in the space; `heartbeat` every 25 s. Open with `EventSource`; reload the board, backlog or item when it fires (debounce). A refusal is an ordinary JSON error before the stream starts.
+
+Contract: ccbec1bec7f9bbd7
+
 ## 0.5.0 (BE-5)
 
 Additions only; nothing breaks. For FE-6 (comments, attachments, links, activity, notification panel, avatar upload), FE-1 and FE-8 (bell, For you).

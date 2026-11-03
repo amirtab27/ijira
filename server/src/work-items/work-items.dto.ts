@@ -64,6 +64,12 @@ export class ItemPermissionsDto {
   @ApiProperty({ type: Boolean, description: 'Administer space: the Configure link, and deleting anyone\'s comment (A-10).' }) administer!: boolean;
 }
 
+export class ItemSprintDto {
+  @ApiProperty({ type: Number }) id!: number;
+  @ApiProperty({ type: String }) name!: string;
+  @ApiProperty({ enum: ['future', 'active'], enumName: 'OpenSprintState' }) state!: 'future' | 'active';
+}
+
 export class WorkItemDto {
   @ApiProperty({ type: Number }) id!: number;
   @ApiProperty({ type: String, example: 'PTB-12', description: 'The current key, which differs from the requested one after a move.' }) key!: string;
@@ -91,6 +97,7 @@ export class WorkItemDto {
   @ApiProperty({ type: Number, description: 'Minutes.' }) timeSpentMinutes!: number;
   @ApiProperty({ type: Boolean }) flagged!: boolean;
   @ApiProperty({ type: String, description: 'Position among its siblings; sorts in byte order.' }) rank!: string;
+  @ApiProperty({ type: ItemSprintDto, nullable: true, description: 'The open sprint the item is in; a sub-task shows its parent\'s (A-06). Move it with POST /boards/{id}/sprint-items.' }) sprint!: ItemSprintDto | null;
   @ApiProperty({ type: ItemProgressDto, description: 'Zeroes for a sub-task.' }) childProgress!: ItemProgressDto;
   @ApiProperty({ type: Number }) watcherCount!: number;
   @ApiProperty({ type: Boolean, description: 'Whether the caller watches this item (P-36).' }) watching!: boolean;

@@ -73,6 +73,8 @@ The Product Owner (PO) makes all product decisions. The project manager records 
 | P-56 | 2026-11-02 | **Bulk edit offers only WI-11's operations** (status, assignee, sprint, labels, priority, delete; max 1,000 items). No bulk Move or Archive. | Refines WI-11. |
 | P-57 | 2026-11-02 | **CSV export is capped at 10,000 rows.** | Refines SE-02. |
 | P-58 | 2026-11-02 | **Deleting a saved filter is blocked while boards use it. Deleting a user group makes filters shared with it private to their owners.** | Refines SE-04, U-GRP. |
+| P-59 | 2026-11-03 | **Scrum comes before search, For you, custom fields and the full query language.** Scrum boards are heavily used by the team. Build order becomes: backend BE-6, BE-11, BE-12, BE-13, then BE-7, BE-8, BE-9, BE-10, BE-14, BE-15; frontend FE-4, FE-5, FE-7, FE-10, FE-11, FE-12, then FE-6, FE-8, FE-9, FE-13, FE-14. BE-11 and BE-12 use BE-6's minimal board filter. | Reorders PLAN.md section 3 and 5.2. Gates redrawn by P-60. |
+| P-60 | 2026-11-03 | **Gates redrawn after P-59.** Gate 1 is Kanban, Scrum, time tracking and the admin setup rehearsal (scenario 8): BE-1 to BE-6, BE-11 to BE-13, FE-1 to FE-5, FE-7, FE-10 to FE-12. Gate 2 is BE-7, BE-8, FE-6, FE-8, IQL, custom fields, search page, bulk edit and CSV, then NFR and regression. | Refines P-59. |
 | P-G | 2026-11-01 | **Local git approved, no remote.** The orchestrator commits per work package. Agents run sequentially where they touch the same files. | |
 
 ### Reference only: status categories from P-06
@@ -87,7 +89,7 @@ The Product Owner (PO) makes all product decisions. The project manager records 
 
 ## Pending PO decisions
 
-None. P-01 to P-58 are closed and all are reflected in PLAN.md.
+None. P-01 to P-60 are closed and all are reflected in PLAN.md.
 
 ## Outstanding inputs and actions (not decisions)
 - **A named reviewer for the side-by-side review.** With no reference (P-01), the review rests on that person's knowledge of Jira. Needed by QA-2.

@@ -5,6 +5,9 @@ import { AuthModule } from './auth/auth.module';
 import { AllExceptionsFilter } from './common/all-exceptions.filter';
 import { createValidationPipe } from './common/validation';
 import { DatabaseModule } from './db/database.module';
+import { BoardsModule } from './boards/boards.module';
+import { LiveModule } from './live/live.module';
+import { SprintsModule } from './sprints/sprints.module';
 import { HealthController } from './health/health.controller';
 import { NotificationsModule } from './notifications/notifications.module';
 import { PersonalModule } from './personal/personal.module';
@@ -17,7 +20,7 @@ import { WorkItemsModule } from './work-items/work-items.module';
 import { WorkflowsModule } from './workflows/workflows.module';
 
 @Module({
-  imports: [DatabaseModule, AuditModule, StorageModule, NotificationsModule, PersonalModule, AuthModule, SpaceAccessModule, UsersModule, SettingsModule, WorkflowsModule, SpacesModule, WorkItemsModule],
+  imports: [DatabaseModule, AuditModule, LiveModule, StorageModule, NotificationsModule, PersonalModule, AuthModule, SpaceAccessModule, UsersModule, SettingsModule, WorkflowsModule, SpacesModule, WorkItemsModule, BoardsModule, SprintsModule],
   controllers: [HealthController],
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },

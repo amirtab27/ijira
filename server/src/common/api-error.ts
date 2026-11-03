@@ -9,6 +9,8 @@ export class ApiError extends HttpException {
     readonly code: string,
     message: string,
     readonly fieldErrors: FieldError[] = [],
+    /** Extra structured facts for the client, such as the sub-tasks that block a sprint. */
+    readonly details?: Record<string, unknown>,
   ) {
     super(message, status);
   }

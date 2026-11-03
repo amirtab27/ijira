@@ -1,6 +1,6 @@
 # iJIRA build plan: Phases 1 and 2
 
-Date: 2026-11-01. Owner: project manager. Status: **baseline**, with the PO's answers to P-01 to P-58 applied (P-37 to P-58 on 2026-11-02). No PO decisions are pending.
+Date: 2026-11-01. Owner: project manager. Status: **baseline**, with the PO's answers to P-01 to P-60 applied (P-37 to P-60 on 2026-11-02). No PO decisions are pending.
 
 Roles: **BE** backend, **FE** frontend, **DS** UI/UX designer, **QA** tester, **PM** project manager, **PO** product owner.
 
@@ -75,7 +75,7 @@ Spec section 1 defines "must" as version 1 and "should" as movable to a later ph
 
 ## 3. Work packages
 
-Order within a role is the build order. A package is ready when its dependencies are met; see section 6 for what "ready" and "done" mean.
+Order within a role is the build order, except that P-59 (PO, 2026-11-03) pulls Scrum forward. Build order: backend BE-6, BE-11, BE-12, BE-13, then BE-7, BE-8, BE-9, BE-10, BE-14, BE-15; frontend FE-4, FE-5, FE-7, FE-10, FE-11, FE-12, then FE-6, FE-8, FE-9, FE-13, FE-14. Numbers are unchanged. A package is ready when its dependencies are met; see section 6 for what "ready" and "done" mean.
 
 ### Designer
 | WP | Content | Needs |
@@ -104,13 +104,13 @@ Order within a role is the build order. A package is ready when its dependencies
 | BE-4 | Work items: hierarchy, keys, fields, duration parser (moved from BE-13, for the estimate field), transitions, resolution on final status, history, move, clone, convert, archive (P-43) | BE-3 |
 | BE-5 | File storage, attachments, avatar upload (P-32), comments, mentions, links, watchers with auto-watch (P-36), stars, recents, in-app notifications | BE-4 |
 | BE-6 | Boards (type per board), creating and soft-deleting a board (P-37; no restore endpoint, P-47), columns, WIP, Kanban rules, Kanban backlog with rank (reused by BE-11), release (Administer space only, P-46), sub-filter, live updates, minimal board filter | BE-4 |
-| BE-7 | Global search (people results carry name, email, time zone, P-45), For you, Summary counts (due soon excludes final-status items, P-48). Publishes the For you contract ahead of implementation, for FE-1's mocks | BE-5 |
+| BE-7 | Global search (people results carry name, email, time zone, P-45), For you, Summary counts (due soon excludes final-status items, P-48). Publishes the For you contract ahead of implementation, for FE-1's mocks. Built after BE-13 (P-59) | BE-5 |
 | BE-8 | Phase 1 seed on the default statuses and workflow (P-22), kept apart from test fixtures, hardening, fixes | BE-7 |
-| BE-9 | Query language (IQL) parser and compiler, user groups, saved filters, sharing, full board filters | Gate 1 |
+| BE-9 | Query language (IQL) parser and compiler, user groups, saved filters, sharing, full board filters. Built after BE-8 (P-59) | BE-8 |
 | BE-10 | Custom fields: definitions, contexts, values, IQL fields, seeded team fields | BE-9 |
-| BE-11 | Scrum template and boards, sprints, rank, backlog, parallel and linked sprints, Start and Complete rules | BE-9 |
+| BE-11 | Scrum template and boards, sprints, rank, backlog, parallel and linked sprints, Start and Complete rules. Uses BE-6's minimal board filter, not BE-9 (P-59, 5.2) | BE-6 |
 | BE-12 | Scrum board settings: swimlanes, quick filters, card colours and layout, estimation, working days | BE-11 |
-| BE-13 | Time settings, estimates (parser from BE-4), work logs, roll-up, timesheet | BE-4, BE-12 |
+| BE-13 | Time settings, estimates (parser from BE-4), work logs, roll-up, timesheet. Built before BE-7 (P-59) | BE-4, BE-12 |
 | BE-14 | Search page data, inline edit, bulk edit, CSV, linked pages | BE-9, BE-10, BE-11 |
 | BE-15 | Phase 2 seed, performance fixes, hardening | All above |
 
@@ -123,9 +123,9 @@ Order within a role is the build order. A package is ready when its dependencies
 | FE-3 | Space directory, create space, space settings | DS-3, BE-2 |
 | FE-4 | **Critical (5.6).** Site status admin, workflow editor and list view, migration mapping | DS-5, BE-3 |
 | FE-5 | Work item view (page, panel, modal), create dialog, inline create | DS-4, BE-4 |
-| FE-6 | Comments, attachments, links, activity tabs, notification panel, avatar upload | FE-5, BE-5 |
+| FE-6 | Comments, attachments, links, activity tabs, notification panel, avatar upload. Built after FE-12 (P-59) | FE-5, BE-5 |
 | FE-7 | Kanban board, Kanban backlog tab, creating and deleting a board, configure columns, drag and keyboard drag, live updates | DS-6, BE-6, FE-5 |
-| FE-8 | Global search (people open a profile card, P-45), Summary tab, For you switched on with real data | DS-6, BE-7 |
+| FE-8 | Global search (people open a profile card, P-45), Summary tab, For you switched on with real data. Built after FE-12 (P-59) | DS-6, BE-7 |
 | FE-9 | Custom fields: admin and rendering on item, create dialog | DS-10, BE-10 |
 | FE-10 | Scrum backlog (extends FE-7's Kanban backlog), sprint controls and dialogs | DS-7, BE-11 |
 | FE-11 | Active sprints, swimlanes, board settings | DS-8, BE-12, FE-7 |
@@ -137,11 +137,11 @@ Order within a role is the build order. A package is ready when its dependencies
 | WP | Content | Needs |
 |----|---------|-------|
 | QA-0 | Test plan from section 4; API and Playwright harness; review of the seed scenarios | BE-0 |
-| QA-1 | Phase 1 API and permission tests, run per package as it completes; multi-status and non-final fixtures (section 7.1) | BE-1 to BE-7 |
-| QA-2 | Phase 1 end-to-end, admin setup rehearsal (scenario 8) and side-by-side review; **Gate 1 report** | FE-1 to FE-8, BE-8, named reviewer |
+| QA-1 | Phase 1 API and permission tests, run per package as it completes; multi-status and non-final fixtures (section 7.1) | BE-1 to BE-6, then BE-7 when it lands (P-59) |
+| QA-2 | Phase 1 end-to-end, admin setup rehearsal (scenario 8) and side-by-side review; **Gate 1 report (scope per P-60)** | Gate 1 scope (P-60): FE-1 to FE-5, FE-7, FE-10 to FE-12, BE-1 to BE-6, BE-11 to BE-13, named reviewer. FE-6, FE-8 and BE-7, BE-8 move to Gate 2 |
 | QA-3 | Phase 2 API tests, including a large IQL test set | BE-9 to BE-14 |
 | QA-4 | Phase 2 end-to-end and JIP scenarios | FE-9 to FE-13, BE-15 |
-| QA-5 | NFR tests per P-12, regression; **Gate 2 report** | QA-4, FE-14 |
+| QA-5 | NFR tests per P-12, regression; **Gate 2 report (P-60)** | QA-4, FE-14 |
 
 ### Project manager
 Keep DECISIONS.md, PLAN.md and DEFECTS.md triage current. Route questions to the PO. Run the gates.
@@ -151,9 +151,9 @@ Keep DECISIONS.md, PLAN.md and DEFECTS.md triage current. Route questions to the
 2. QA-0, DS-2 and BE-1 in parallel. Agents run sequentially where they touch the same files.
 3. FE-0, once DS-1 and BE-0's first `openapi.yaml` exist.
 4. Vertical slices, DS then BE then FE then QA: BE-1 to BE-3 with their screens, then the work item, then Kanban.
-5. Gate 1, PO demo.
-6. Phase 2 in the same way: IQL first because boards, custom fields and search depend on it, then sprints, Scrum board, time, search page.
-7. QA-5, Gate 2, PO demo.
+5. After P-59: BE-6 then BE-11 to BE-13 with FE-4, FE-5, FE-7, FE-10 to FE-12 (Kanban, Scrum, time tracking). Gate 1, PO demo (scope per P-60).
+6. Then BE-7 and BE-8 with FE-6 and FE-8 (search, For you, Summary, comments), then IQL (BE-9), custom fields, search page and bulk edit (BE-10, BE-14).
+7. QA-5, final gate, PO demo.
 
 ## 4. Requirement traceability
 
@@ -169,7 +169,7 @@ Spec IDs are as printed. **U- IDs are issued by the PM** for section-level requi
 | U-CMP | Required components (section 2) | 1(i) | DS, FE | DS-1, FE-0 | U-TOK | Every listed component exists with its states and keyboard behaviour |
 | NV-01 | Top bar | 1(i) | FE | DS-2, FE-1, FE-6 | | Logo, search, Create, bell, settings and profile work; settings shows for admins only; app switcher and help absent (P-02) |
 | NV-02 | Sidebar | 1(i); Filters 2 | FE | DS-2, FE-1, FE-3 | | For you, Recent, Starred, Filters, Spaces, More spaces, Customize; Dashboards and Plans absent (P-02); spaces expand to boards; collapses; resizes; state persists |
-| NV-03 | For you home | 1(i) | BE, FE | FE-1 (mocks), BE-7, FE-8 | BE-5 | Shows assigned, recent, starred, watched items for the signed-in user, on real data at Gate 1; Assigned to me excludes final-status items (P-34) |
+| NV-03 | For you home | 1(i) | BE, FE | FE-1 (mocks), BE-7, FE-8 | BE-5 | Shows assigned, recent, starred, watched items for the signed-in user, on real data once BE-7 and FE-8 land (after Scrum, P-59); Assigned to me excludes final-status items (P-34) |
 | NV-04 | Stable URLs | 1(i) | FE | FE-1 onward | | The three URL forms open the right view directly when signed in; a signed-out user returns there after sign-in |
 
 ### 4.2 Users, roles, permissions
@@ -328,7 +328,7 @@ Spec IDs are as printed. **U- IDs are issued by the PM** for section-level requi
 - Reuse `server/src/util.ts` after fixing the known defect: `rankBetween('a', 'a0')` returns `a0i`, which sorts after the upper bound. It was checked by running a copy of the function. Midpoints it generates itself don't end in "0", so this only arises with ranks from elsewhere, such as seed or import data. BE to fix and test.
 
 ### 5.2 Sequence risk: board filters before the query language
-Phase 1 Kanban boards need filters, but IQL is Phase 2. BE-6 stores board filters as IQL text from day one, running a small subset (space, type, status, assignee, labels, AND, ORDER BY). BE-9 replaces that with the full engine and no data change. IQL is the top Phase 2 risk, so it goes first.
+Phase 1 Kanban boards need filters, but IQL is Phase 2. BE-6 stores board filters as IQL text from day one, running a small subset (space, type, status, assignee, labels, AND, ORDER BY). BE-11 and BE-12 (Scrum boards and settings) use that same minimal filter and no longer wait on BE-9 (P-59). BE-9 later replaces it with the full engine and no data change; the BE-9 acceptance tests must re-run the Scrum board filters. IQL remains the top risk of the remaining Phase 2 work.
 
 ### 5.3 Draft schema gaps for BE-0
 - `spaces.type` assumes one type per space; P-03 puts type on the board. The space template only picks the first board.

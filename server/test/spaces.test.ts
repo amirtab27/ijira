@@ -90,7 +90,7 @@ describe('spaces and space settings (BE-2)', () => {
         const res = await admin.agent.post('/api/v1/spaces').send({ template: 'kanban', name: 'X', key }).expect(400);
         expect(res.body.fieldErrors[0].field).toBe('key');
       }
-      await admin.agent.post('/api/v1/spaces').send({ template: 'scrum', name: 'X', key: 'SCRUMX' }).expect(400);
+      await admin.agent.post('/api/v1/spaces').send({ template: 'bogus', name: 'X', key: 'SCRUMX' }).expect(400);
       const { key } = await space();
       const dup = await admin.agent.post('/api/v1/spaces').send({ template: 'kanban', name: 'X', key }).expect(409);
       expect(dup.body).toMatchObject({ code: 'SPACE_KEY_TAKEN', fieldErrors: [{ field: 'key' }] });

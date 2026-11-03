@@ -1,5 +1,5 @@
 import { applyDecorators } from '@nestjs/common';
-import { ApiExtraModels, ApiProperty, ApiResponse } from '@nestjs/swagger';
+import { ApiExtraModels, ApiProperty, ApiPropertyOptional, ApiResponse } from '@nestjs/swagger';
 
 export class FieldErrorDto {
   @ApiProperty({ type: String, example: 'productName', description: 'Dotted path of the field in the request.' })
@@ -18,6 +18,9 @@ export class ErrorResponseDto {
 
   @ApiProperty({ type: [FieldErrorDto], description: 'Empty unless the error concerns specific fields.' })
   fieldErrors!: FieldErrorDto[];
+
+  @ApiPropertyOptional({ type: 'object', additionalProperties: true, description: 'Present on a few errors, such as SPRINT_HAS_OPEN_SUBTASKS, with the facts the screen needs.' })
+  details?: Record<string, unknown>;
 }
 
 const DESCRIPTIONS: Record<number, string> = {

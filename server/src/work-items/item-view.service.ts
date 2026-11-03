@@ -99,6 +99,15 @@ export class ItemViewService {
       .execute();
 
     const progress = await this.progress(db, id);
+    const sprint = await db
+      .selectFrom('sprint_items as si')
+      .innerJoin('sprints as sp', 'sp.id', 'si.sprint_id')
+      .select(['sp.id', 'sp.name', 'sp.state'])
+      .where('si.work_item_id', '=', r.type_level === -1 && r.parent_id !== null ? r.parent_id : id)
+      .where('si.removed_at', 'is', null)
+      .where('sp.state', 'in', ['future', 'active'])
+      .where('sp.deleted_at', 'is', null)
+      .executeTakeFirst();
     const watching = await db.selectFrom('watchers').select(sql<number>`count(*)::int`.as('n')).select(sql<boolean>`bool_or(user_id = ${user.id}::int)`.as('mine')).where('work_item_id', '=', id).executeTakeFirstOrThrow();
     const permissions = permissionsOf(context);
 
@@ -129,6 +138,7 @@ export class ItemViewService {
       timeSpentMinutes: r.time_spent_min,
       flagged: r.flagged,
       rank: r.rank,
+      sprint: sprint ? { id: sprint.id, name: sprint.name, state: sprint.state as 'future' | 'active' } : null,
       childProgress: progress,
       watcherCount: watching.n,
       watching: watching.mine ?? false,

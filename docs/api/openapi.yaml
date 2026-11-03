@@ -21,6 +21,43 @@ paths:
       tags:
         - health
       security: []
+  /api/v1/spaces/{key}/events:
+    get:
+      description: >-
+        Open with EventSource (the session cookie is sent). Event "changed" carries {itemKeys, boardIds, at}: reload the
+        board, backlog or item view when yours is listed, debounced. Changes arrive within a second of the write. Event
+        "heartbeat" every 25 s. Needs Browse space; 404 otherwise, as a normal error before the stream starts.
+      operationId: streamSpaceEvents
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: text/event-stream
+        '401':
+          description: Not signed in
+          content:
+            text/event-stream:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            text/event-stream:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            text/event-stream:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: 'Server-sent events: something in this space changed (N-LIVE)'
+      tags:
+        - live
   /api/v1/notifications:
     get:
       operationId: listNotifications
@@ -5402,6 +5439,1402 @@ paths:
       summary: Stop watching (your own id), or remove someone with Edit work items. Safe to repeat
       tags:
         - watchers
+  /api/v1/spaces/{spaceKey}/boards:
+    post:
+      description: >-
+        Three default columns, To Do, In Progress and Done, holding the statuses of those names; other statuses are
+        hidden. The filter is the Phase 1 subset (space, type, status, assignee, labels, AND, ORDER BY Rank); 400
+        INVALID_FILTER carries "Line 1, column 18: expected a value." 409 BOARD_NAME_TAKEN.
+      operationId: createBoard
+      parameters:
+        - name: spaceKey
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateBoardDto'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoardDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Create a board (SP-04, P-03). Administer space
+      tags:
+        - boards
+  /api/v1/boards/{id}:
+    get:
+      operationId: getBoard
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoardDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Board settings and column layout with hidden statuses (WF-07). Browse space
+      tags:
+        - boards
+    patch:
+      description: 409 BOARD_NAME_TAKEN, BACKLOG_NEEDS_TWO_COLUMNS, COLUMN_HOLDS_SEVERAL_STATUSES. 400 INVALID_FILTER.
+      operationId: updateBoard
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateBoardDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoardDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: 'Board settings: name, filter, Kanban backlog, sub-filter days, column mode. Administer space'
+      tags:
+        - boards
+    delete:
+      description: >-
+        Soft delete: the items stay in the space and there is no restore (P-47). 409 LAST_BOARD,
+        BOARD_HAS_ACTIVE_SPRINT.
+      operationId: deleteBoard
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      responses:
+        '204':
+          description: ''
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Delete a board (P-37). Administer space
+      tags:
+        - boards
+  /api/v1/boards/{id}/columns:
+    put:
+      description: >-
+        Send the whole layout in order. Simplified mode applies each change at once; Advanced applies once the editor
+        publishes, which is one call. Columns left out are deleted and their statuses become hidden. Pass
+        expectedUpdatedAt to get 409 BOARD_CHANGED if another admin saved first. 409 BACKLOG_NEEDS_TWO_COLUMNS.
+      operationId: saveBoardColumns
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveColumnsDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoardDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: 'Replace the column layout: names, statuses, WIP limits (WF-07, WF-08, WF-10). Administer space'
+      tags:
+        - boards
+  /api/v1/boards/{id}/data:
+    get:
+      description: >-
+        Applies the board filter, leaves out archived items and items in hidden statuses (WF-07). Kanban also leaves out
+        final items resolved more than doneHideDays ago (KB-06, P-20) and last-column items already released. With the
+        Kanban backlog on, the first column is not here. A column returns at most 500 cards (truncated). On a Scrum
+        board it shows the items of one active sprint (sprintId, default the first started), sub-tasks included, and the
+        Kanban-only hiding does not apply. Toolbar search, assignee and filter state and grouping are applied by the
+        client. Subscribe to GET /spaces/{key}/events to refresh.
+      operationId: getBoardData
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+        - name: sprintId
+          required: false
+          in: query
+          description: 'Scrum: which active sprint to show when several are active; defaults to the first started.'
+          schema:
+            type: number
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoardDataDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Columns with cards in rank order (KB-02, KB-03, SC-11, SC-12)
+      tags:
+        - boards
+  /api/v1/boards/{id}/backlog:
+    get:
+      description: >-
+        The first column's items, ranked and paged, and the board's next column as a read-only section. Moving an item
+        onto the board is a transition to moveToStatusId; reordering is POST /work-items/{key}/rank. 409
+        BACKLOG_DISABLED, NOT_A_KANBAN_BOARD.
+      operationId: getKanbanBacklog
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+        - name: cursor
+          required: false
+          in: query
+          description: Opaque; pass back nextCursor from the previous page.
+          schema:
+            type: string
+        - name: limit
+          required: false
+          in: query
+          schema:
+            minimum: 1
+            maximum: 200
+            default: 50
+            type: number
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BacklogDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Kanban backlog tab (KB-04)
+      tags:
+        - boards
+  /api/v1/boards/{id}/release-preview:
+    get:
+      operationId: getReleasePreview
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReleasePreviewDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: 'What Release would take: the last column''s items. Administer space only (P-46)'
+      tags:
+        - boards
+  /api/v1/boards/{id}/release:
+    post:
+      description: >-
+        Every item in the last column, whatever its status or final flag, gets the version as a fix version, and the
+        version is marked released; the items leave the board and show under Releases. Give versionId or name. 409
+        NOTHING_TO_RELEASE, NAME_TAKEN, NOT_A_KANBAN_BOARD.
+      operationId: releaseBoard
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReleaseDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReleaseResultDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Release the last column to a version (KB-06). Administer space only (P-46)
+      tags:
+        - boards
+  /api/v1/work-items/{key}/rank:
+    post:
+      description: >-
+        Needs Edit work items only (P-50). Neighbours are in the same space. Ranks are space-wide, so a list is ordered
+        by rank among its own items.
+      operationId: rankWorkItem
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RankDto'
+      responses:
+        '200':
+          description: The new rank.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  rank:
+                    type: string
+                required:
+                  - rank
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Put an item between two others (drag ranking; KB-04, SC-05)
+      tags:
+        - boards
+  /api/v1/boards/{id}/planning:
+    get:
+      description: >-
+        Sprint sections carry header data (dates, goal, owner board, totals by category in the board's estimation
+        statistic, assignees) and their rows. Rows are level-0 items with their sub-tasks nested (A-06); epics are never
+        rows. The backlog is the first page; page on with GET /boards/{id}/planning/backlog. 409 NOT_A_SCRUM_BOARD.
+      operationId: getBoardPlanning
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+        - name: cursor
+          required: false
+          in: query
+          description: Opaque; pass back nextCursor from the previous page.
+          schema:
+            type: string
+        - name: limit
+          required: false
+          in: query
+          schema:
+            minimum: 1
+            maximum: 200
+            default: 50
+            type: number
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanningDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: 'The Scrum Backlog tab: active and future sprint sections, then the backlog (SC-01 to SC-05)'
+      tags:
+        - sprints
+  /api/v1/boards/{id}/planning/backlog:
+    get:
+      operationId: getBoardBacklogPage
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+        - name: cursor
+          required: false
+          in: query
+          description: Opaque; pass back nextCursor from the previous page.
+          schema:
+            type: string
+        - name: limit
+          required: false
+          in: query
+          schema:
+            minimum: 1
+            maximum: 200
+            default: 50
+            type: number
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BacklogSectionDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Further pages of the Scrum backlog section
+      tags:
+        - sprints
+  /api/v1/boards/{id}/sprints:
+    get:
+      operationId: listBoardSprints
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+        - name: cursor
+          required: false
+          in: query
+          description: Opaque; pass back nextCursor from the previous page.
+          schema:
+            type: string
+        - name: limit
+          required: false
+          in: query
+          schema:
+            minimum: 1
+            maximum: 200
+            default: 50
+            type: number
+        - name: state
+          required: false
+          in: query
+          schema:
+            $ref: '#/components/schemas/SprintState'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SprintListDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Sprints visible to a board, newest first; state=closed gives the completed ones (SC-17)
+      tags:
+        - sprints
+    post:
+      description: Appears as the last future sprint. 409 NOT_A_SCRUM_BOARD.
+      operationId: createSprint
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSprintDto'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SprintDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Create a future sprint named by the pattern, such as "PTB Sprint 4" (SC-06, A-11). Manage sprints
+      tags:
+        - sprints
+  /api/v1/boards/{id}/sprint-end:
+    get:
+      description: Uses the board's working days (Monday to Friday by default) and non-working dates.
+      operationId: getSprintEndDate
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+        - name: start
+          required: true
+          in: query
+          schema:
+            example: '2026-10-26'
+            type: string
+        - name: weeks
+          required: true
+          in: query
+          schema:
+            minimum: 1
+            maximum: 4
+            type: number
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SprintEndDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: 'End date for a duration preset: the last working day of the n-th week (SC-08, P-49)'
+      tags:
+        - sprints
+  /api/v1/boards/{id}/sprint-items:
+    post:
+      description: >-
+        sprintId null is the backlog. Level-0 items only: 409 MOVE_PARENT_INSTEAD for a sub-task, EPIC_NOT_PLANNABLE for
+        an epic, ITEM_ARCHIVED, SPRINT_STATE for a completed sprint. An item is in one open sprint at a time, so moving
+        removes it from the previous one. Reordering inside a list is POST /work-items/{key}/rank and needs only Edit
+        work items.
+      operationId: moveItemsToSprint
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MoveToSprintDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MovedDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Move work items between sprints and the backlog (SC-05). Manage sprints only (P-50)
+      tags:
+        - sprints
+  /api/v1/sprints/{id}:
+    get:
+      operationId: getSprint
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SprintDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: A sprint, completed ones included (SC-17)
+      tags:
+        - sprints
+    patch:
+      description: On an active sprint the start date is read-only. Both dates are optional on a future sprint. 409 SPRINT_STATE.
+      operationId: updateSprint
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateSprintDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SprintDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Edit name, goal and dates (SC-03). The owner board only (P-51)
+      tags:
+        - sprints
+    delete:
+      operationId: deleteSprint
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      responses:
+        '204':
+          description: ''
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Delete a future sprint; its items return to the backlog (SC-03). The owner board only
+      tags:
+        - sprints
+  /api/v1/sprints/{id}/position:
+    post:
+      operationId: placeSprint
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SprintPlacementDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SprintDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Move a future sprint to the top or bottom of the future sprints (SC-03)
+      tags:
+        - sprints
+  /api/v1/sprints/{id}/share:
+    post:
+      operationId: shareSprint
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShareSprintDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SprintDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Share a sprint with another Scrum board (SC-07). The owner board only
+      tags:
+        - sprints
+  /api/v1/sprints/{id}/share/{boardId}:
+    delete:
+      operationId: unshareSprint
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+        - name: boardId
+          required: true
+          in: path
+          schema:
+            type: number
+      responses:
+        '204':
+          description: ''
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Stop sharing a sprint with a board
+      tags:
+        - sprints
+  /api/v1/sprints/{id}/start:
+    post:
+      description: >-
+        Dates are required and the end is after the start. With parallel sprints off a second start is refused: 409
+        SPRINT_ALREADY_ACTIVE. 409 SPRINT_STATE.
+      operationId: startSprint
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartSprintDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SprintDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Start a future sprint (SC-08, SC-09). Manage sprints on the owner board or a sharing board (P-51)
+      tags:
+        - sprints
+  /api/v1/sprints/{id}/complete-preview:
+    get:
+      description: >-
+        Only items in the completing board's last column count as complete (P-07). boardId names the sharing board
+        completing it. blockedBy lists open sub-tasks whose parent is already in the last column (P-09, P-19).
+      operationId: getCompleteSprintPreview
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompletePreviewDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: 'What completing would do: counts, open items, blockers and destinations (SC-15, SC-16)'
+      tags:
+        - sprints
+  /api/v1/sprints/{id}/complete:
+    post:
+      description: >-
+        Open level-0 items move, with their sub-tasks, to the destination (backlog, a sprint, or a new sprint named by
+        the pattern); finished items stay in the closed sprint (SC-17). On a shared sprint only the completing board's
+        items move. 409 SPRINT_HAS_OPEN_SUBTASKS with details.subtasks while an open sub-task has a parent in the last
+        column. 400 when open items exist and no destination is given.
+      operationId: completeSprint
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompleteSprintDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompleteResultDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Complete an active sprint (SC-15, SC-16, P-09)
+      tags:
+        - sprints
+  /api/v1/settings/parallel-sprints:
+    put:
+      operationId: setParallelSprints
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ParallelSprintsDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParallelSprintsDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Allow or forbid several active sprints per board (SC-09, A-12). Site admins only
+      tags:
+        - sprints
+        - settings
 info:
   title: iJIRA API
   description: >-
@@ -5424,7 +6857,7 @@ info:
 
     - Durations: whole minutes. Where a person types the value, the request may carry the text form, such as 2w 4d 6h
     45m.
-  version: 0.5.0
+  version: 0.7.1
   contact: {}
 tags: []
 servers: []
@@ -5463,6 +6896,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/FieldErrorDto'
+        details:
+          type: object
+          additionalProperties: true
+          description: Present on a few errors, such as SPRINT_HAS_OPEN_SUBTASKS, with the facts the screen needs.
       required:
         - code
         - message
@@ -6808,12 +8245,17 @@ components:
           description: The status the items are leaving.
         workTypeId:
           type: number
+          description: >-
+            Work types belong to one space, so this also says which space. Send one mapping per row of the impact
+            (status x work type), never summed across work types or spaces.
         toStatusId:
           type: number
           description: A status in the new workflow.
         itemCount:
           type: number
-          description: The count the person saw. A different count now means 409 MIGRATION_COUNTS_CHANGED.
+          description: >-
+            That row's own count, as the impact returned it. A different count, a missing row or an extra mapping is 409
+            MIGRATION_COUNTS_CHANGED.
       required:
         - fromStatusId
         - workTypeId
@@ -7144,7 +8586,8 @@ components:
           type: string
           enum:
             - kanban
-          description: Kanban only until Scrum arrives in BE-11 (P-03).
+            - scrum
+          description: The type of the space's first board (P-03). Scrum from Phase 2.
         name:
           type: string
           minLength: 1
@@ -7905,11 +9348,20 @@ components:
             - 'null'
           description: Rich text as HTML.
           maxLength: 100000
+        descriptionMentionedUserIds:
+          description: >-
+            Whom the description mentions with @. Active people who can see the space; each gets a Direct notification,
+            and on edit only people newly mentioned.
+          type: array
+          items:
+            type: number
         assigneeId:
           type:
             - number
             - 'null'
-          description: An active user. Needs Assign work items.
+          description: >-
+            An active member of the space (a person with a role in it); USER_NOT_ASSIGNABLE otherwise. Needs Assign work
+            items.
         reporterId:
           type:
             - number
@@ -8012,6 +9464,25 @@ components:
       required:
         - id
         - name
+    OpenSprintState:
+      type: string
+      enum:
+        - future
+        - active
+    ItemSprintDto:
+      type: object
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+        state:
+          allOf:
+            - $ref: '#/components/schemas/OpenSprintState'
+      required:
+        - id
+        - name
+        - state
     ItemProgressDto:
       type: object
       properties:
@@ -8167,6 +9638,15 @@ components:
         rank:
           type: string
           description: Position among its siblings; sorts in byte order.
+        sprint:
+          description: >-
+            The open sprint the item is in; a sub-task shows its parent's (A-06). Move it with POST
+            /boards/{id}/sprint-items.
+          type:
+            - object
+            - 'null'
+          allOf:
+            - $ref: '#/components/schemas/ItemSprintDto'
         childProgress:
           description: Zeroes for a sub-task.
           allOf:
@@ -8236,6 +9716,7 @@ components:
         - timeSpentMinutes
         - flagged
         - rank
+        - sprint
         - childProgress
         - watcherCount
         - watching
@@ -8256,11 +9737,20 @@ components:
             - 'null'
           description: Rich text as HTML.
           maxLength: 100000
+        descriptionMentionedUserIds:
+          description: >-
+            Whom the description mentions with @. Active people who can see the space; each gets a Direct notification,
+            and on edit only people newly mentioned.
+          type: array
+          items:
+            type: number
         assigneeId:
           type:
             - number
             - 'null'
-          description: An active user. Needs Assign work items.
+          description: >-
+            An active member of the space (a person with a role in it); USER_NOT_ASSIGNABLE otherwise. Needs Assign work
+            items.
         reporterId:
           type:
             - number
@@ -8780,6 +10270,1167 @@ components:
         userId:
           type: number
           description: Defaults to the caller. Adding someone else needs Edit work items.
+    CreateBoardDto:
+      type: object
+      properties:
+        type:
+          description: Kanban or Scrum.
+          allOf:
+            - $ref: '#/components/schemas/BoardType'
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        filterQuery:
+          type:
+            - string
+            - 'null'
+          maxLength: 2000
+          description: 'Null or omitted: all work items of the space. 400 INVALID_FILTER with line and column otherwise.'
+      required:
+        - type
+        - name
+    ColumnMode:
+      type: string
+      enum:
+        - simplified
+        - advanced
+    BoardColumnStatusDto:
+      type: object
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+        category:
+          allOf:
+            - $ref: '#/components/schemas/StatusCategory'
+        isFinal:
+          type: boolean
+        itemCount:
+          type: number
+          description: Work items in this status that the board filter lets through (not archived).
+      required:
+        - id
+        - name
+        - category
+        - isFinal
+        - itemCount
+    BoardColumnDto:
+      type: object
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+          description: Stored as typed; the board shows it in upper case.
+        position:
+          type: number
+        statuses:
+          type: array
+          items:
+            $ref: '#/components/schemas/BoardColumnStatusDto'
+        minItems:
+          type:
+            - number
+            - 'null'
+        maxItems:
+          type:
+            - number
+            - 'null'
+        isLast:
+          type: boolean
+          description: The last column counts as complete for the board (WF-11, P-07).
+      required:
+        - id
+        - name
+        - position
+        - statuses
+        - minItems
+        - maxItems
+        - isLast
+    HiddenStatusDto:
+      type: object
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+        category:
+          allOf:
+            - $ref: '#/components/schemas/StatusCategory'
+        isFinal:
+          type: boolean
+        itemCount:
+          type: number
+          description: Work items in this status that the board filter lets through (not archived).
+      required:
+        - id
+        - name
+        - category
+        - isFinal
+        - itemCount
+    BoardDto:
+      type: object
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+        type:
+          allOf:
+            - $ref: '#/components/schemas/BoardType'
+        spaceKey:
+          type: string
+          example: PTB
+        filterQuery:
+          type: string
+          description: 'Query text from the Phase 1 subset: space, type, status, assignee, labels, AND, ORDER BY Rank.'
+        columnMode:
+          allOf:
+            - $ref: '#/components/schemas/ColumnMode'
+        kanbanBacklog:
+          type: boolean
+          description: 'Kanban only (KB-04): the first column leaves the board for a Backlog tab.'
+        doneHideDays:
+          type: number
+          description: 'Kanban only (KB-06): hide final-status items this many days after they were resolved.'
+        columns:
+          type: array
+          items:
+            $ref: '#/components/schemas/BoardColumnDto'
+        hiddenStatuses:
+          description: Statuses of the space's workflows that no column holds; their items are off the board (WF-07).
+          type: array
+          items:
+            $ref: '#/components/schemas/HiddenStatusDto'
+        canAdminister:
+          type: boolean
+          description: 'Administer space: create, edit, configure columns, release, delete.'
+        updatedAt:
+          type: string
+          format: date-time
+          description: Pass back as expectedUpdatedAt when saving columns, to detect another admin's publish.
+      required:
+        - id
+        - name
+        - type
+        - spaceKey
+        - filterQuery
+        - columnMode
+        - kanbanBacklog
+        - doneHideDays
+        - columns
+        - hiddenStatuses
+        - canAdminister
+        - updatedAt
+    UpdateBoardDto:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        filterQuery:
+          type:
+            - string
+            - 'null'
+          maxLength: 2000
+          description: 'Null: all work items of the space.'
+        kanbanBacklog:
+          type: boolean
+          description: Kanban only.
+        doneHideDays:
+          type: number
+          minimum: 1
+          maximum: 365
+          description: Kanban only.
+        columnMode:
+          description: 409 COLUMN_HOLDS_SEVERAL_STATUSES when switching to simplified while a column holds several.
+          allOf:
+            - $ref: '#/components/schemas/ColumnMode'
+    ColumnInputDto:
+      type: object
+      properties:
+        id:
+          type: number
+          description: >-
+            An existing column to keep; omit for a new one. Columns left out are deleted and their statuses go to
+            hidden.
+        name:
+          type: string
+          minLength: 1
+          maxLength: 40
+        statusIds:
+          description: Statuses of the space's workflows. A status sits in one column at most.
+          type: array
+          items:
+            type: number
+        minItems:
+          type:
+            - number
+            - 'null'
+          minimum: 0
+        maxItems:
+          type:
+            - number
+            - 'null'
+          minimum: 0
+      required:
+        - name
+        - statusIds
+    SaveColumnsDto:
+      type: object
+      properties:
+        columns:
+          description: The whole layout, in order. At least one column.
+          type: array
+          items:
+            $ref: '#/components/schemas/ColumnInputDto'
+        expectedUpdatedAt:
+          type: string
+          format: date-time
+          description: >-
+            The board's updatedAt when the editor opened; 409 BOARD_CHANGED if it moved on (configure-columns.md section
+            6).
+      required:
+        - columns
+    CardEpicDto:
+      type: object
+      properties:
+        key:
+          type: string
+        name:
+          type: string
+      required:
+        - key
+        - name
+    BoardCardDto:
+      type: object
+      properties:
+        id:
+          type: number
+        key:
+          type: string
+        summary:
+          type: string
+        workType:
+          $ref: '#/components/schemas/ItemWorkTypeDto'
+        status:
+          $ref: '#/components/schemas/ItemStatusDto'
+        priority:
+          type:
+            - object
+            - 'null'
+          allOf:
+            - $ref: '#/components/schemas/ItemPriorityDto'
+        assignee:
+          type:
+            - object
+            - 'null'
+          allOf:
+            - $ref: '#/components/schemas/UserSummaryDto'
+        labels:
+          type: array
+          items:
+            type: string
+        epic:
+          description: For a standard item its epic; for a sub-task its parent's epic.
+          type:
+            - object
+            - 'null'
+          allOf:
+            - $ref: '#/components/schemas/CardEpicDto'
+        parentKey:
+          type:
+            - string
+            - 'null'
+          description: Set on sub-tasks (parent key shown before the key).
+        parentSummary:
+          type:
+            - string
+            - 'null'
+          description: Parent summary, for the Sub-task grouping.
+        dueDate:
+          type:
+            - string
+            - 'null'
+          example: '2026-11-30'
+        flagged:
+          type: boolean
+        storyPoints:
+          type:
+            - number
+            - 'null'
+          description: Story points (Scrum cards).
+        originalEstimateMinutes:
+          type:
+            - number
+            - 'null'
+          description: Minutes.
+        rank:
+          type: string
+          description: Sorts in byte order; rank within the whole space.
+      required:
+        - id
+        - key
+        - summary
+        - workType
+        - status
+        - priority
+        - assignee
+        - labels
+        - epic
+        - parentKey
+        - parentSummary
+        - dueDate
+        - flagged
+        - storyPoints
+        - originalEstimateMinutes
+        - rank
+    BoardDataColumnDto:
+      type: object
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+        statuses:
+          type: array
+          items:
+            $ref: '#/components/schemas/ItemStatusDto'
+        minItems:
+          type:
+            - number
+            - 'null'
+        maxItems:
+          type:
+            - number
+            - 'null'
+        isLast:
+          type: boolean
+        count:
+          type: number
+          description: >-
+            Cards in the column after board filter and sub-filter (before toolbar filters). WIP limits compare against
+            this.
+        truncated:
+          type: boolean
+          description: True when cards holds only the first 500 by rank.
+        cards:
+          description: In rank order.
+          type: array
+          items:
+            $ref: '#/components/schemas/BoardCardDto'
+      required:
+        - id
+        - name
+        - statuses
+        - minItems
+        - maxItems
+        - isLast
+        - count
+        - truncated
+        - cards
+    SprintRefDto:
+      type: object
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+        goal:
+          type:
+            - string
+            - 'null'
+        startDate:
+          type:
+            - string
+            - 'null'
+          example: '2026-11-02'
+        endDate:
+          type:
+            - string
+            - 'null'
+          example: '2026-11-06'
+      required:
+        - id
+        - name
+        - goal
+        - startDate
+        - endDate
+    BoardDataDto:
+      type: object
+      properties:
+        boardId:
+          type: number
+        name:
+          type: string
+        type:
+          allOf:
+            - $ref: '#/components/schemas/BoardType'
+        columns:
+          description: With the Kanban backlog on, the first column is left out (see the backlog endpoint).
+          type: array
+          items:
+            $ref: '#/components/schemas/BoardDataColumnDto'
+        sprint:
+          description: 'Scrum: the sprint shown. Null when none is active (show the empty state), and always null on Kanban.'
+          type:
+            - object
+            - 'null'
+          allOf:
+            - $ref: '#/components/schemas/SprintRefDto'
+        activeSprints:
+          description: 'Scrum: every active sprint of this board, for the selector (SC-09). Empty on Kanban.'
+          type: array
+          items:
+            $ref: '#/components/schemas/SprintRefDto'
+        hiddenStatusItemCount:
+          type: number
+          description: >-
+            Work items in hidden statuses, for Administer space holders ("{n} work items in hidden statuses"); 0 for
+            others.
+        canEdit:
+          type: boolean
+          description: Whether the caller may drag, create and flag (Edit work items and Transition).
+        canAdminister:
+          type: boolean
+        generatedAt:
+          type: string
+          format: date-time
+      required:
+        - boardId
+        - name
+        - type
+        - columns
+        - sprint
+        - activeSprints
+        - hiddenStatusItemCount
+        - canEdit
+        - canAdminister
+        - generatedAt
+    BacklogDto:
+      type: object
+      properties:
+        boardColumnId:
+          type:
+            - number
+            - 'null'
+          description: The board's own first remaining column; null if the backlog column is the only one.
+        boardColumnName:
+          type:
+            - string
+            - 'null'
+        boardItems:
+          description: Items in the board's first remaining column, read-only order. Up to 200.
+          type: array
+          items:
+            $ref: '#/components/schemas/BoardCardDto'
+        boardItemCount:
+          type: number
+        moveToStatusId:
+          type:
+            - number
+            - 'null'
+          description: 'The first status of that column: dragging a backlog item onto the board is a transition to it.'
+        backlogColumnName:
+          type: string
+        items:
+          description: The backlog, ranked. Paged.
+          type: array
+          items:
+            $ref: '#/components/schemas/BoardCardDto'
+        backlogCount:
+          type: number
+        nextCursor:
+          type:
+            - string
+            - 'null'
+        canEdit:
+          type: boolean
+      required:
+        - boardColumnId
+        - boardColumnName
+        - boardItems
+        - boardItemCount
+        - moveToStatusId
+        - backlogColumnName
+        - items
+        - backlogCount
+        - nextCursor
+        - canEdit
+    ReleaseItemDto:
+      type: object
+      properties:
+        key:
+          type: string
+        summary:
+          type: string
+        workType:
+          $ref: '#/components/schemas/ItemWorkTypeDto'
+      required:
+        - key
+        - summary
+        - workType
+    ReleasePreviewDto:
+      type: object
+      properties:
+        columnName:
+          type: string
+        count:
+          type: number
+        items:
+          description: Up to 50.
+          type: array
+          items:
+            $ref: '#/components/schemas/ReleaseItemDto'
+      required:
+        - columnName
+        - count
+        - items
+    ReleaseDto:
+      type: object
+      properties:
+        versionId:
+          type: number
+          description: An unreleased version of the space. Give this or name.
+        name:
+          type: string
+          maxLength: 80
+          description: A new version. 409 NAME_TAKEN if one exists.
+        releaseDate:
+          type: string
+          example: '2026-11-02'
+          description: Defaults to today.
+        description:
+          type: string
+          maxLength: 2000
+    ReleaseResultDto:
+      type: object
+      properties:
+        versionId:
+          type: number
+        versionName:
+          type: string
+        released:
+          type: number
+      required:
+        - versionId
+        - versionName
+        - released
+    RankDto:
+      type: object
+      properties:
+        afterKey:
+          type: string
+          example: PTB-4
+          description: Put the item directly after this one.
+        beforeKey:
+          type: string
+          example: PTB-5
+          description: Put the item directly before this one. Give one or both; with neither, the item goes first.
+    EstimationStatistic:
+      type: string
+      enum:
+        - story_points
+        - original_estimate
+        - issue_count
+        - custom_field
+    SprintState:
+      type: string
+      enum:
+        - future
+        - active
+        - closed
+    SprintBoardRefDto:
+      type: object
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+        spaceKey:
+          type: string
+      required:
+        - id
+        - name
+        - spaceKey
+    EstimateTotalDto:
+      type: object
+      properties:
+        count:
+          type: number
+        estimate:
+          type: number
+          description: 'By the board''s statistic: minutes, story points, or the item count.'
+      required:
+        - count
+        - estimate
+    SprintTotalsDto:
+      type: object
+      properties:
+        todo:
+          $ref: '#/components/schemas/EstimateTotalDto'
+        in_progress:
+          $ref: '#/components/schemas/EstimateTotalDto'
+        done:
+          $ref: '#/components/schemas/EstimateTotalDto'
+      required:
+        - todo
+        - in_progress
+        - done
+    PlanningRowDto:
+      type: object
+      properties:
+        id:
+          type: number
+        key:
+          type: string
+        summary:
+          type: string
+        workType:
+          $ref: '#/components/schemas/ItemWorkTypeDto'
+        status:
+          $ref: '#/components/schemas/ItemStatusDto'
+        priority:
+          type:
+            - object
+            - 'null'
+          allOf:
+            - $ref: '#/components/schemas/ItemPriorityDto'
+        assignee:
+          type:
+            - object
+            - 'null'
+          allOf:
+            - $ref: '#/components/schemas/UserSummaryDto'
+        labels:
+          type: array
+          items:
+            type: string
+        epic:
+          description: For a standard item its epic; for a sub-task its parent's epic.
+          type:
+            - object
+            - 'null'
+          allOf:
+            - $ref: '#/components/schemas/CardEpicDto'
+        parentKey:
+          type:
+            - string
+            - 'null'
+          description: Set on sub-tasks (parent key shown before the key).
+        parentSummary:
+          type:
+            - string
+            - 'null'
+          description: Parent summary, for the Sub-task grouping.
+        dueDate:
+          type:
+            - string
+            - 'null'
+          example: '2026-11-30'
+        flagged:
+          type: boolean
+        storyPoints:
+          type:
+            - number
+            - 'null'
+          description: Story points (Scrum cards).
+        originalEstimateMinutes:
+          type:
+            - number
+            - 'null'
+          description: Minutes.
+        rank:
+          type: string
+          description: Sorts in byte order; rank within the whole space.
+        subtaskCount:
+          type: number
+        subtasks:
+          description: Its sub-tasks in rank order. They are never rows of their own (A-06).
+          type: array
+          items:
+            $ref: '#/components/schemas/BoardCardDto'
+      required:
+        - id
+        - key
+        - summary
+        - workType
+        - status
+        - priority
+        - assignee
+        - labels
+        - epic
+        - parentKey
+        - parentSummary
+        - dueDate
+        - flagged
+        - storyPoints
+        - originalEstimateMinutes
+        - rank
+        - subtaskCount
+        - subtasks
+    SprintSectionDto:
+      type: object
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+        goal:
+          type:
+            - string
+            - 'null'
+        state:
+          allOf:
+            - $ref: '#/components/schemas/SprintState'
+        startDate:
+          type:
+            - string
+            - 'null'
+          example: '2026-11-02'
+        endDate:
+          type:
+            - string
+            - 'null'
+          example: '2026-11-06'
+        position:
+          type: number
+          description: Order among future sprints.
+        completedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        ownerBoard:
+          description: 'The board that owns it: only that board edits, reorders or deletes it (P-51).'
+          allOf:
+            - $ref: '#/components/schemas/SprintBoardRefDto'
+        sharedWith:
+          description: Other boards it is shared with (SC-07).
+          type: array
+          items:
+            $ref: '#/components/schemas/SprintBoardRefDto'
+        itemCount:
+          type: number
+          description: Work items in it, sub-tasks included.
+        canManage:
+          type: boolean
+          description: 'The caller holds Manage sprints on the owner board or a sharing board: Start and Complete (P-51).'
+        canEdit:
+          type: boolean
+          description: 'The caller holds Manage sprints in the owner board''s space: Edit, reorder, delete, share.'
+        totals:
+          description: Sums by status category (P-07), sub-tasks included.
+          allOf:
+            - $ref: '#/components/schemas/SprintTotalsDto'
+        assignees:
+          description: Distinct assignees, up to 20.
+          type: array
+          items:
+            $ref: '#/components/schemas/UserSummaryDto'
+        fromOtherBoard:
+          type: boolean
+          description: 'Shared from another board (SC-07): show "from {ownerBoard}".'
+        rows:
+          description: Level-0 items of the board's filter in this sprint, in rank order.
+          type: array
+          items:
+            $ref: '#/components/schemas/PlanningRowDto'
+      required:
+        - id
+        - name
+        - goal
+        - state
+        - startDate
+        - endDate
+        - position
+        - completedAt
+        - ownerBoard
+        - sharedWith
+        - itemCount
+        - canManage
+        - canEdit
+        - totals
+        - assignees
+        - fromOtherBoard
+        - rows
+    BacklogSectionDto:
+      type: object
+      properties:
+        nextCursor:
+          type:
+            - string
+            - 'null'
+          description: Null on the last page.
+        rows:
+          description: Items in no open sprint and not finished in a closed one, in rank order. Epics and sub-tasks are not rows.
+          type: array
+          items:
+            $ref: '#/components/schemas/PlanningRowDto'
+        count:
+          type: number
+      required:
+        - nextCursor
+        - rows
+        - count
+    PlanningDto:
+      type: object
+      properties:
+        boardId:
+          type: number
+        estimationStatistic:
+          allOf:
+            - $ref: '#/components/schemas/EstimationStatistic'
+        parallelSprints:
+          type: boolean
+          description: 'Site setting (SC-09, A-12): off means a second Start is refused.'
+        canManage:
+          type: boolean
+          description: 'Manage sprints on this board''s space: create, move between sprints, start, complete.'
+        canEdit:
+          type: boolean
+          description: 'Edit work items: reorder within a list, estimates.'
+        sprints:
+          description: Active sprints in start order, then future sprints in position order.
+          type: array
+          items:
+            $ref: '#/components/schemas/SprintSectionDto'
+        backlog:
+          $ref: '#/components/schemas/BacklogSectionDto'
+      required:
+        - boardId
+        - estimationStatistic
+        - parallelSprints
+        - canManage
+        - canEdit
+        - sprints
+        - backlog
+    SprintDto:
+      type: object
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+        goal:
+          type:
+            - string
+            - 'null'
+        state:
+          allOf:
+            - $ref: '#/components/schemas/SprintState'
+        startDate:
+          type:
+            - string
+            - 'null'
+          example: '2026-11-02'
+        endDate:
+          type:
+            - string
+            - 'null'
+          example: '2026-11-06'
+        position:
+          type: number
+          description: Order among future sprints.
+        completedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        ownerBoard:
+          description: 'The board that owns it: only that board edits, reorders or deletes it (P-51).'
+          allOf:
+            - $ref: '#/components/schemas/SprintBoardRefDto'
+        sharedWith:
+          description: Other boards it is shared with (SC-07).
+          type: array
+          items:
+            $ref: '#/components/schemas/SprintBoardRefDto'
+        itemCount:
+          type: number
+          description: Work items in it, sub-tasks included.
+        canManage:
+          type: boolean
+          description: 'The caller holds Manage sprints on the owner board or a sharing board: Start and Complete (P-51).'
+        canEdit:
+          type: boolean
+          description: 'The caller holds Manage sprints in the owner board''s space: Edit, reorder, delete, share.'
+      required:
+        - id
+        - name
+        - goal
+        - state
+        - startDate
+        - endDate
+        - position
+        - completedAt
+        - ownerBoard
+        - sharedWith
+        - itemCount
+        - canManage
+        - canEdit
+    SprintListDto:
+      type: object
+      properties:
+        nextCursor:
+          type:
+            - string
+            - 'null'
+          description: Null on the last page.
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SprintDto'
+      required:
+        - nextCursor
+        - items
+    CreateSprintDto:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: 'Defaults to the pattern, "PTB Sprint 4": one more than the highest number used in the space (A-11).'
+    SprintEndDto:
+      type: object
+      properties:
+        endDate:
+          type: string
+          example: '2026-10-30'
+          description: The last working day of the n-th week by the board's working days (P-49).
+      required:
+        - endDate
+    MoveToSprintDto:
+      type: object
+      properties:
+        keys:
+          description: Level-0 work items (sub-tasks go with their parent; epics are never placed).
+          example:
+            - PTB-3
+          type: array
+          items:
+            type: string
+        sprintId:
+          type:
+            - number
+            - 'null'
+          description: A future or active sprint visible to this board, or null for the backlog.
+        placement:
+          type: string
+          enum:
+            - top
+            - bottom
+          description: >-
+            Also put them at the top or bottom of the target list (Move to top, Move to bottom). Without it ranks are
+            unchanged; use POST /work-items/{key}/rank for exact drops.
+      required:
+        - keys
+        - sprintId
+    MovedDto:
+      type: object
+      properties:
+        moved:
+          type: number
+      required:
+        - moved
+    UpdateSprintDto:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        goal:
+          type:
+            - string
+            - 'null'
+          maxLength: 500
+        startDate:
+          type:
+            - string
+            - 'null'
+          example: '2026-11-02'
+          description: Read-only on an active sprint.
+        endDate:
+          type:
+            - string
+            - 'null'
+          example: '2026-11-06'
+    SprintPlacementDto:
+      type: object
+      properties:
+        placement:
+          type: string
+          enum:
+            - top
+            - bottom
+          description: Among future sprints.
+      required:
+        - placement
+    ShareSprintDto:
+      type: object
+      properties:
+        boardId:
+          type: number
+          description: A Scrum board to share the sprint with.
+      required:
+        - boardId
+    StartSprintDto:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        startDate:
+          type: string
+          example: '2026-11-02'
+        endDate:
+          type: string
+          example: '2026-11-06'
+          description: After the start date.
+        goal:
+          type:
+            - string
+            - 'null'
+          maxLength: 500
+      required:
+        - startDate
+        - endDate
+    OpenSubtaskDto:
+      type: object
+      properties:
+        key:
+          type: string
+        summary:
+          type: string
+        status:
+          $ref: '#/components/schemas/ItemStatusDto'
+        parentKey:
+          type: string
+      required:
+        - key
+        - summary
+        - status
+        - parentKey
+    SprintItemRefDto:
+      type: object
+      properties:
+        key:
+          type: string
+        summary:
+          type: string
+        workType:
+          $ref: '#/components/schemas/ItemWorkTypeDto'
+        status:
+          $ref: '#/components/schemas/ItemStatusDto'
+      required:
+        - key
+        - summary
+        - workType
+        - status
+    CompletePreviewDto:
+      type: object
+      properties:
+        lastColumnName:
+          type: string
+          description: 'The completing board''s last column: only items in it count as complete (P-07, SC-16).'
+        completed:
+          type: number
+          description: Sub-tasks included.
+        open:
+          type: number
+          description: Sub-tasks included.
+        subtasksMoveWithParent:
+          type: boolean
+          description: Some open sub-task moves along with an open parent (P-09).
+        blockedBy:
+          description: >-
+            Open sub-tasks under a parent already in the last column; completion is blocked while any exist (P-09,
+            P-19). Up to 50.
+          type: array
+          items:
+            $ref: '#/components/schemas/OpenSubtaskDto'
+        blockedCount:
+          type: number
+        openItems:
+          description: Open work items that would move, up to 50.
+          type: array
+          items:
+            $ref: '#/components/schemas/SprintItemRefDto'
+        sharedWith:
+          description: Other boards sharing the sprint; only this board's items move (SC-07).
+          type: array
+          items:
+            $ref: '#/components/schemas/SprintBoardRefDto'
+        destinations:
+          description: 'Where open items can go: future sprints in order, then other active sprints when parallel sprints are on.'
+          type: array
+          items:
+            $ref: '#/components/schemas/SprintDto'
+      required:
+        - lastColumnName
+        - completed
+        - open
+        - subtasksMoveWithParent
+        - blockedBy
+        - blockedCount
+        - openItems
+        - sharedWith
+        - destinations
+    CompleteDestinationDto:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+            - backlog
+            - sprint
+            - new
+        sprintId:
+          type: number
+          description: 'For type sprint: a future sprint, or another active one.'
+      required:
+        - type
+    CompleteSprintDto:
+      type: object
+      properties:
+        boardId:
+          type: number
+          description: The board completing it, for a shared sprint; defaults to the owner. Only its items move.
+        destination:
+          description: Required when open work items exist (400 otherwise).
+          allOf:
+            - $ref: '#/components/schemas/CompleteDestinationDto'
+    CompleteResultDto:
+      type: object
+      properties:
+        completed:
+          type: number
+        moved:
+          type: number
+        destination:
+          description: Where the open items went; null for the backlog or when none were open.
+          type:
+            - object
+            - 'null'
+          allOf:
+            - $ref: '#/components/schemas/SprintDto'
+      required:
+        - completed
+        - moved
+        - destination
+    ParallelSprintsDto:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+      required:
+        - enabled
     PageInfoDto:
       type: object
       properties:

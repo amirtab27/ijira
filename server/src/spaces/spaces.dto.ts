@@ -96,7 +96,7 @@ export class UpdateSpaceDto {
 }
 
 export class CreateSpaceDto {
-  @ApiProperty({ enum: ['kanban'], description: 'Kanban only until Scrum arrives in BE-11 (P-03).' }) @IsEnum(['kanban']) template!: 'kanban';
+  @ApiProperty({ enum: ['kanban', 'scrum'], description: 'The type of the space\'s first board (P-03). Scrum from Phase 2.' }) @IsEnum(['kanban', 'scrum']) template!: 'kanban' | 'scrum';
   @ApiProperty({ type: String, minLength: 1, maxLength: 120 }) @Trim() @IsString() @Length(1, 120) name!: string;
   @ApiProperty({ type: String, pattern: KEY_PATTERN.source, example: 'PTB', description: 'Unique. Keys of archived and trashed spaces stay taken.' })
   @Trim() @IsString() @Matches(KEY_PATTERN, { message: KEY_MESSAGE })

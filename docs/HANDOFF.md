@@ -6,7 +6,7 @@ The first agent team (on Opus) stopped at a usage limit mid-work and is retired 
 
 | Package | What exists |
 |---------|-------------|
-| Plan | PLAN.md (traceability, work packages, working agreement), DECISIONS.md (D-01 to D-07, P-01 to P-58), BACKLOG.md |
+| Plan | PLAN.md (traceability, work packages, working agreement), DECISIONS.md (D-01 to D-07, P-01 to P-59), BACKLOG.md |
 | BE-0 | NestJS server, forward-only SQL migrations, error format, audit log, auth guard, OpenAPI pipeline (`npm run openapi`, `openapi:check`), product name setting, rank helper |
 | BE-1 | Sign-in, sessions (8 h idle), users, profile, site roles. Superseded in part by BE-1R below. |
 | DS-0 to DS-6 | Tokens, components, copy, and Ready screen specs in docs/design/screens/: shell, sign-in, For you, directory, tab bar, notifications, user admin, profile, create space, space settings, work item view, create dialog, status admin, workflow admin, migration mapping, configure columns, Kanban board, release, board admin, Summary tab, global search |
@@ -23,14 +23,15 @@ Committed: BE-4, BE-5, FE-2, FE-3, DS-8 to DS-10 and QA-0 (latest 15307b5, 4e0ba
 | QA-1 | tester | Running against BE-1R to BE-3 and FE-1; specs uncommitted. |
 | DS-11 onward | designer | Next. |
 
-P-44 to P-58 are reflected in PLAN.md. P-53 to P-56 touch work items and bulk edit (BE-4, FE-5, BE-14); P-58 touches saved filters and groups (BE-9).
+P-44 to P-60 are reflected in PLAN.md. P-53 to P-56 touch work items and bulk edit (BE-4, FE-5, BE-14); P-58 touches saved filters and groups (BE-9).
 
-## Next, in order
+## Next, in order (P-59: Scrum first)
 
-1. **Backend:** BE-6, then BE-7 onward per PLAN.md; run tests and `openapi:check`.
-2. **Frontend:** FE-4, then FE-5 onward.
-3. **Designer:** DS-11 onward.
-4. **Tester:** finish QA-1, then QA-2 as packages land.
+1. **Backend:** BE-6, BE-11, BE-12, BE-13, then BE-7, BE-8, BE-9, BE-10, BE-14, BE-15. BE-11 and BE-12 use BE-6's minimal board filter, not IQL.
+2. **Frontend:** FE-4, FE-5, FE-7, FE-10, FE-11, FE-12, then FE-6, FE-8, FE-9, FE-13, FE-14.
+3. **Designer:** remaining screens; Scrum and time specs (DS-7 to DS-9) are done.
+4. **Tester:** finish QA-1, then QA-2 against the Gate 1 scope (P-60).
+5. **Gates (P-60):** Gate 1 is Kanban, Scrum, time tracking and scenario 8; Gate 2 is everything else, then NFR and regression.
 
 ## Ways of working
 
