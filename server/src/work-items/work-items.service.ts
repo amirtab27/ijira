@@ -7,6 +7,7 @@ import { sanitizeRichText } from '../common/sanitize';
 import { parseDuration } from '../common/duration';
 import type { PageQueryDto } from '../common/pagination';
 import { DATABASE, Database } from '../db/database.module';
+import { SettingsService } from '../settings/settings.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { SpaceAccess } from '../spaces/space-access.service';
 import { StandardField } from '../spaces/permissions';
@@ -41,6 +42,7 @@ export class WorkItemsService {
     private readonly views: ItemViewService,
     private readonly notifications: NotificationsService,
     private readonly comments: CommentsService,
+    private readonly settings: SettingsService,
   ) {}
 
   // ---------- Reading ----------
@@ -112,7 +114,13 @@ export class WorkItemsService {
       const labels = cleanLabels(dto.labels ?? []);
       const description = dto.description?.trim() ? sanitizeRichText(dto.description) : null;
       const descriptionMentions = await this.comments.mentionable(trx, spaceId, dto.descriptionMentionedUserIds ?? []);
-      const estimate = dto.originalEstimate == null ? null : parseDuration(dto.originalEstimate);
+      const time = await this.settings.getTimeSettings(trx);
+      const estimate = dto.originalEstimate == null ? null : parseDuration(dto.originalEstimate, time);
+      // Nothing is logged yet, so remaining starts as the original unless the caller says otherwise (TT-03).
+      const remaining = dto.remainingEstimate === undefined ? estimate : dto.remainingEstimate === null ? null : parseDuration(dto.remainingEstimate, time);
+      if (type.level === 1 && (estimate !== null || remaining !== null)) {
+        throw ApiError.validation([{ field: 'originalEstimate', message: 'Epics have no time estimate.' }]);
+      }
 
       await this.checkRequired(trx, type.id, {
         description: !!description && !!plainText(description) || /<img\b/i.test(description ?? ''),
@@ -154,6 +162,7 @@ export class WorkItemsService {
           start_date: dto.startDate ?? null,
           story_points: dto.storyPoints ?? null,
           original_estimate_min: estimate,
+          remaining_estimate_min: remaining,
           rank,
           labels,
           created_by: user.id,
@@ -252,10 +261,22 @@ export class WorkItemsService {
         scalar('story_points', 'story_points', before, dto.storyPoints);
         if (dto.storyPoints === null && before !== null) clears.push('story_points');
       }
-      if (dto.originalEstimate !== undefined) {
-        const minutes = dto.originalEstimate === null ? null : parseDuration(dto.originalEstimate);
-        scalar('original_estimate', 'original_estimate_min', row.original_estimate_min, minutes);
-        if (minutes === null && row.original_estimate_min !== null) clears.push('original_estimate');
+      if (dto.originalEstimate !== undefined || dto.remainingEstimate !== undefined) {
+        if (item.level === 1 && (dto.originalEstimate != null || dto.remainingEstimate != null)) {
+          throw ApiError.validation([{ field: dto.originalEstimate != null ? 'originalEstimate' : 'remainingEstimate', message: 'Epics have no time estimate.' }]);
+        }
+        const time = await this.settings.getTimeSettings(trx);
+        const minutes = (v: string | null | undefined) => (v === undefined ? undefined : v === null ? null : parseDuration(v, time));
+        const original = minutes(dto.originalEstimate);
+        const asDuration = (v: unknown) => (v === null || v === undefined ? null : String(v));
+        if (original !== undefined) {
+          scalar('original_estimate', 'original_estimate_min', row.original_estimate_min, original, asDuration);
+          if (original === null && row.original_estimate_min !== null) clears.push('original_estimate');
+        }
+        // TT-03: with nothing logged, a new original also becomes the remaining; once work is logged remaining is left alone.
+        const remainingGiven = minutes(dto.remainingEstimate);
+        const remaining = remainingGiven !== undefined ? remainingGiven : original !== undefined && row.time_spent_min === 0 ? original : undefined;
+        if (remaining !== undefined) scalar('remaining_estimate', 'remaining_estimate_min', row.remaining_estimate_min, remaining, asDuration);
       }
       if (dto.flagged !== undefined && dto.flagged !== row.flagged) {
         set.flagged = dto.flagged;

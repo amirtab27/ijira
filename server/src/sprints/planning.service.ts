@@ -4,6 +4,7 @@ import type { AuthUser } from '../auth/auth.types';
 import { ApiError } from '../common/api-error';
 import { decodeCursor, encodeCursor } from '../common/pagination';
 import { BoardsService } from '../boards/boards.service';
+import { BoardDisplayService } from '../boards/board-display.service';
 import { BoardCardDto } from '../boards/boards.dto';
 import { filterCondition } from '../boards/board-filter';
 import { DATABASE, Database } from '../db/database.module';
@@ -21,6 +22,7 @@ export class PlanningService {
     @Inject(DATABASE) private readonly db: Database,
     private readonly boards: BoardsService,
     private readonly sprints: SprintsService,
+    private readonly display: BoardDisplayService,
   ) {}
 
   private async scrum(boardId: number, user: AuthUser) {
@@ -45,7 +47,9 @@ export class PlanningService {
     const subs = await this.boards.toCards(subRows as never);
     const byParent = new Map<string, BoardCardDto[]>();
     for (const s of subs) byParent.set(s.parentKey!, [...(byParent.get(s.parentKey!) ?? []), s]);
-    return cards.map((c) => ({ ...c, subtaskCount: (byParent.get(c.key) ?? []).length, subtasks: byParent.get(c.key) ?? [] }));
+    const rows = cards.map((c) => ({ ...c, subtaskCount: (byParent.get(c.key) ?? []).length, subtasks: byParent.get(c.key) ?? [] }));
+    await this.display.annotate(boardId, board.board.space_id, [...rows, ...subs], user);
+    return rows;
   }
 
   async view(boardId: number, user: AuthUser, limit = 50): Promise<PlanningDto> {
@@ -91,7 +95,9 @@ export class PlanningService {
       estimationStatistic: stat as PlanningDto['estimationStatistic'],
       parallelSprints: await this.sprints.parallelAllowed(),
       canManage: context.permissions.has('manage_sprints') && !context.space.archived,
+      canManageSprints: context.permissions.has('manage_sprints') && !context.space.archived,
       canEdit: context.permissions.has('edit_items') && !context.space.archived,
+      display: await this.display.display(boardId, 'backlog'),
       sprints: sections,
       backlog: await this.backlog(boardId, undefined, limit, user),
     };

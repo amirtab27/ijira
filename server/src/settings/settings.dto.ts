@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsString, Length } from 'class-validator';
+import { IsInt, IsString, Length, Max, Min } from 'class-validator';
 
 export class PublicSettingsDto {
   @ApiProperty({ type: String, example: 'iJIRA', description: 'Shown in the top bar, the tab title and on sign-in (BR-01).' })
@@ -24,4 +24,13 @@ export class UpdateProductNameDto {
   @IsString()
   @Length(1, 60)
   productName!: string;
+}
+
+export class TimeSettingsDto {
+  @ApiProperty({ type: Number, minimum: 1, maximum: 24, example: 8 }) @IsInt({ message: 'Enter a number from 1 to 24.' }) @Min(1, { message: 'Enter a number from 1 to 24.' }) @Max(24, { message: 'Enter a number from 1 to 24.' }) hoursPerDay!: number;
+  @ApiProperty({ type: Number, minimum: 1, maximum: 7, example: 5 }) @IsInt({ message: 'Enter a number from 1 to 7.' }) @Min(1, { message: 'Enter a number from 1 to 7.' }) @Max(7, { message: 'Enter a number from 1 to 7.' }) daysPerWeek!: number;
+}
+
+export class TimeSettingsInfoDto extends TimeSettingsDto {
+  @ApiProperty({ type: Boolean, description: 'Some estimate or work log exists: show "Stored times stay the same. Only how days and weeks are read and shown changes." before saving.' }) hasStoredTime!: boolean;
 }

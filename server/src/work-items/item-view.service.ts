@@ -139,6 +139,7 @@ export class ItemViewService {
       flagged: r.flagged,
       rank: r.rank,
       sprint: sprint ? { id: sprint.id, name: sprint.name, state: sprint.state as 'future' | 'active' } : null,
+      rollup: progress.total > 0 && r.type_level !== 1 ? await this.rollup(db, id) : null,
       childProgress: progress,
       watcherCount: watching.n,
       watching: watching.mine ?? false,
@@ -151,6 +152,21 @@ export class ItemViewService {
       updatedAt: iso(r.updated_at)!,
       resolvedAt: iso(r.resolved_at),
     };
+  }
+
+  private async rollup(db: Database, id: number) {
+    const row = await db
+      .selectFrom('work_items as c')
+      .select([
+        sql<number>`coalesce(sum(c.original_estimate_min), 0)::int`.as('o'),
+        sql<number>`coalesce(sum(c.remaining_estimate_min), 0)::int`.as('r'),
+        sql<number>`coalesce(sum(c.time_spent_min), 0)::int`.as('l'),
+      ])
+      .where((eb) => eb.or([eb('c.id', '=', id), eb('c.parent_id', '=', id)]))
+      .where('c.deleted_at', 'is', null)
+      .where('c.archived_at', 'is', null)
+      .executeTakeFirstOrThrow();
+    return { originalMinutes: row.o, remainingMinutes: row.r, loggedMinutes: row.l };
   }
 
   private async progress(db: Database, parentId: number): Promise<ItemProgressDto> {
@@ -220,7 +236,7 @@ export class ItemViewService {
     const kindOf = (field: string): HistoryEntryDto['kind'] => {
       if (field === 'status' || field === 'resolution') return field;
       if (userFields.has(field)) return 'user';
-      if (field === 'original_estimate') return 'duration';
+      if (field === 'original_estimate' || field === 'remaining_estimate' || field === 'work_log') return 'duration';
       if (field === 'due_date' || field === 'start_date') return 'date';
       if (field === 'description') return 'rich_text';
       if (field === 'flagged' || field === 'archived') return 'boolean';

@@ -4,6 +4,7 @@ import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsEnum, IsInt, IsOption
 import { DATE_ONLY, OmitOnly, Trim } from '../common/dto-helpers';
 import { PageInfoDto, PageQueryDto } from '../common/pagination';
 import { UserSummaryDto } from '../users/users.dto';
+import { BoardDisplayDto } from './board-settings.dto';
 import { ItemPriorityDto, ItemStatusDto, ItemWorkTypeDto } from '../work-items/work-items.dto';
 
 export const BOARD_TYPES = ['kanban', 'scrum'] as const;
@@ -36,7 +37,8 @@ export class BoardDto {
   @ApiProperty({ type: Number, description: 'Kanban only (KB-06): hide final-status items this many days after they were resolved.' }) doneHideDays!: number;
   @ApiProperty({ type: [BoardColumnDto] }) columns!: BoardColumnDto[];
   @ApiProperty({ type: [HiddenStatusDto], description: 'Statuses of the space\'s workflows that no column holds; their items are off the board (WF-07).' }) hiddenStatuses!: HiddenStatusDto[];
-  @ApiProperty({ type: Boolean, description: 'Administer space: create, edit, configure columns, release, delete.' }) canAdminister!: boolean;
+  @ApiProperty({ type: Boolean, description: 'Administer space: create, release, delete.' }) canAdminister!: boolean;
+  @ApiProperty({ type: Boolean, description: 'Administer space or board administrator: settings and Configure columns (SC-18).' }) canConfigure!: boolean;
   @ApiProperty({ type: String, format: 'date-time', description: 'Pass back as expectedUpdatedAt when saving columns, to detect another admin\'s publish.' }) updatedAt!: string;
 }
 
@@ -92,6 +94,12 @@ export class BoardCardDto {
   @ApiProperty({ type: Number, nullable: true, description: 'Story points (Scrum cards).' }) storyPoints!: number | null;
   @ApiProperty({ type: Number, nullable: true, description: 'Minutes.' }) originalEstimateMinutes!: number | null;
   @ApiProperty({ type: String, description: 'Sorts in byte order; rank within the whole space.' }) rank!: string;
+  @ApiProperty({ type: UserSummaryDto, nullable: true }) reporter!: UserSummaryDto | null;
+  @ApiProperty({ type: [String], description: 'Component names, for the card layout.' }) components!: string[];
+  @ApiProperty({ type: [String], description: 'Fix version names, for the card layout.' }) fixVersions!: string[];
+  @ApiProperty({ type: Number, nullable: true, description: 'Index into display.swimlaneNames when swimlanes are by queries; null is "Everything else". Set on board data and planning rows.' }) swimlane!: number | null;
+  @ApiProperty({ type: Number, nullable: true, description: 'Index into display.colorRules when colouring by queries; null for no match.' }) colorRule!: number | null;
+  @ApiProperty({ type: [Number], description: 'Indexes into display.quickFilters that this card matches.' }) quickFilters!: number[];
 }
 
 export class BoardDataColumnDto {
@@ -129,6 +137,8 @@ export class BoardDataDto {
   @ApiProperty({ type: Number, description: 'Work items in hidden statuses, for Administer space holders ("{n} work items in hidden statuses"); 0 for others.' }) hiddenStatusItemCount!: number;
   @ApiProperty({ type: Boolean, description: 'Whether the caller may drag, create and flag (Edit work items and Transition).' }) canEdit!: boolean;
   @ApiProperty({ type: Boolean }) canAdminister!: boolean;
+  @ApiProperty({ type: Boolean, description: 'The caller holds Manage sprints in this board\'s space (and it is writable): show Start, Complete and the sprint menu.' }) canManageSprints!: boolean;
+  @ApiProperty({ type: BoardDisplayDto, description: 'Swimlanes, colours, quick filters and extra card fields (SC-19).' }) display!: BoardDisplayDto;
   @ApiProperty({ type: String, format: 'date-time' }) generatedAt!: string;
 }
 

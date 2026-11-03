@@ -67,6 +67,8 @@ export class LiveEvents {
         spaceId = (await this.db.selectFrom('sprints as sp').innerJoin('boards as b', 'b.id', 'sp.board_id').select('b.space_id').where('sp.id', '=', Number(params.id)).executeTakeFirst())?.space_id ?? null;
         const b = await this.db.selectFrom('sprints').select('board_id').where('id', '=', Number(params.id)).executeTakeFirst();
         if (b) boardIds.add(b.board_id);
+      } else if (route.includes('/worklogs/:id')) {
+        spaceId = (await this.db.selectFrom('worklogs as w').innerJoin('work_items as i', 'i.id', 'w.work_item_id').select('i.space_id').where('w.id', '=', Number(params.id)).executeTakeFirst())?.space_id ?? null;
       } else if (route.includes('/comments/:id')) {
         spaceId = (await this.db.selectFrom('comments as c').innerJoin('work_items as i', 'i.id', 'c.work_item_id').select(['i.space_id', 'i.key']).where('c.id', '=', Number(params.id)).executeTakeFirst())?.space_id ?? null;
       } else if (route.includes('/attachments/:id')) {

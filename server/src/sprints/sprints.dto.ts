@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsEnum, IsInt, IsOptional, IsString, Length, Matches, Max, Min, ValidateNested } from 'class-validator';
+import { BoardDisplayDto } from '../boards/board-settings.dto';
 import { BoardCardDto } from '../boards/boards.dto';
 import { DATE_ONLY, OmitOnly, Trim } from '../common/dto-helpers';
 import { PageInfoDto, PageQueryDto } from '../common/pagination';
@@ -156,7 +157,9 @@ export class PlanningDto {
   @ApiProperty({ enum: ESTIMATION, enumName: 'EstimationStatistic' }) estimationStatistic!: (typeof ESTIMATION)[number];
   @ApiProperty({ type: Boolean, description: 'Site setting (SC-09, A-12): off means a second Start is refused.' }) parallelSprints!: boolean;
   @ApiProperty({ type: Boolean, description: 'Manage sprints on this board\'s space: create, move between sprints, start, complete.' }) canManage!: boolean;
+  @ApiProperty({ type: Boolean, description: 'Same as canManage; the name the Active sprints page uses.' }) canManageSprints!: boolean;
   @ApiProperty({ type: Boolean, description: 'Edit work items: reorder within a list, estimates.' }) canEdit!: boolean;
+  @ApiProperty({ type: BoardDisplayDto, description: 'Colours, quick filters and extra row fields (SC-19).' }) display!: BoardDisplayDto;
   @ApiProperty({ type: [SprintSectionDto], description: 'Active sprints in start order, then future sprints in position order.' }) sprints!: SprintSectionDto[];
   @ApiProperty({ type: BacklogSectionDto }) backlog!: BacklogSectionDto;
 }

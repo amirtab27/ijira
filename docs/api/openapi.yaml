@@ -1209,6 +1209,63 @@ paths:
       summary: Change the product name. Site admins only
       tags:
         - settings
+  /api/v1/settings/time-tracking:
+    get:
+      operationId: getTimeSettings
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TimeSettingsInfoDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: 'Hours per day and days per week: how "1d" and "1w" are read and shown (TT-01). Any signed-in user'
+      tags:
+        - settings
+    put:
+      operationId: updateTimeSettings
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TimeSettingsDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TimeSettingsDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Change the time settings. Site admins only. Stored minutes do not change
+      tags:
+        - settings
   /api/v1/statuses:
     get:
       operationId: listStatuses
@@ -5439,6 +5496,308 @@ paths:
       summary: Stop watching (your own id), or remove someone with Edit work items. Safe to repeat
       tags:
         - watchers
+  /api/v1/work-items/{key}/worklogs:
+    get:
+      operationId: listWorkLogs
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: cursor
+          required: false
+          in: query
+          description: Opaque; pass back nextCursor from the previous page.
+          schema:
+            type: string
+        - name: limit
+          required: false
+          in: query
+          schema:
+            minimum: 1
+            maximum: 200
+            default: 50
+            type: number
+        - name: order
+          required: false
+          in: query
+          schema:
+            default: desc
+            type: string
+            enum:
+              - asc
+              - desc
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkLogListDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: The Work log tab, newest first by default, with the total logged (TT-05)
+      tags:
+        - work-logs
+    post:
+      description: >-
+        Spent goes up by the time and remaining estimate comes down by it, never below zero. Returns the log and the
+        item's new totals. 400 INVALID_DURATION; a zero time or a start in the future is a field error. Watchers get a
+        work_logged notification. 409 ITEM_ARCHIVED.
+      operationId: logWork
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateWorkLogDto'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkLoggedDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Log work (TT-04). Needs Log work
+      tags:
+        - work-logs
+  /api/v1/worklogs/{id}:
+    patch:
+      description: >-
+        Remaining moves by the opposite of the change, never below zero. Recorded in history as field work_log, old
+        minutes to new minutes.
+      operationId: updateWorkLog
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateWorkLogDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkLoggedDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: 'Edit a work log: your own with Log work, anyone''s with Edit all work logs (TT-06)'
+      tags:
+        - work-logs
+    delete:
+      description: The time is removed from the total and added back to the remaining estimate. Recorded in history.
+      operationId: deleteWorkLog
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      responses:
+        '204':
+          description: ''
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Delete a work log, with the same rights as editing it (TT-06)
+      tags:
+        - work-logs
+  /api/v1/me/timesheet:
+    get:
+      description: Days are in the caller's time zone (N-TZ), Monday to Sunday. Quick add and edits are the work log endpoints.
+      operationId: getMyTimesheet
+      parameters:
+        - name: week
+          required: false
+          in: query
+          description: Any date in the week; weeks run Monday to Sunday in the caller's time zone. Defaults to this week.
+          schema:
+            example: '2026-10-26'
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TimesheetDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: 'My timesheet: a week of my work logs by item and day (TT-08)'
+      tags:
+        - work-logs
+  /api/v1/me/worklogs:
+    get:
+      description: At most 31 days and 500 logs.
+      operationId: listMyWorkLogs
+      parameters:
+        - name: from
+          required: true
+          in: query
+          description: First day, in the caller's time zone.
+          schema:
+            example: '2026-10-26'
+            type: string
+        - name: to
+          required: true
+          in: query
+          description: Last day, inclusive. At most 31 days.
+          schema:
+            example: '2026-10-26'
+            type: string
+        - name: itemKey
+          required: false
+          in: query
+          schema:
+            example: PTB-3
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyWorkLogListDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: My work logs for a date range, for the timesheet cell popover (TT-08)
+      tags:
+        - work-logs
   /api/v1/spaces/{spaceKey}/boards:
     post:
       description: >-
@@ -5913,6 +6272,477 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponseDto'
       summary: Release the last column to a version (KB-06). Administer space only (P-46)
+      tags:
+        - boards
+  /api/v1/boards/{id}/settings:
+    get:
+      operationId: getBoardSettings
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoardSettingsDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: All board settings sections. Administer space or board administrator (SC-18)
+      tags:
+        - boards
+  /api/v1/boards/{id}/settings/admins:
+    put:
+      operationId: setBoardAdmins
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetBoardAdminsDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoardSettingsDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: 'Board administrators (SC-18): they open these settings and Configure columns for this board only'
+      tags:
+        - boards
+  /api/v1/boards/{id}/settings/filter-impact:
+    post:
+      operationId: getBoardFilterImpact
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FilterImpactRequestDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FilterImpactDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: How many active-sprint items would leave the board if this filter were saved (board settings 7.1)
+      tags:
+        - boards
+  /api/v1/boards/{id}/settings/swimlanes:
+    put:
+      description: 400 INVALID_FILTER names the row; names are unique.
+      operationId: saveBoardSwimlanes
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveSwimlanesDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoardSettingsDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Swimlane base and query lanes (SC-19). Scrum boards
+      tags:
+        - boards
+  /api/v1/boards/{id}/settings/quick-filters:
+    put:
+      operationId: saveBoardQuickFilters
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveQuickFiltersDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoardSettingsDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Quick filters, up to 20 (SC-19). Buttons on the board and backlog; cards say which they match
+      tags:
+        - boards
+  /api/v1/boards/{id}/settings/card-colors:
+    put:
+      operationId: saveBoardCardColors
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveCardColorsDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoardSettingsDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Colour cards by priority, work type, assignee, epic or queries (SC-19)
+      tags:
+        - boards
+  /api/v1/boards/{id}/settings/card-layout:
+    put:
+      description: Send only the pages that change. 400 when a page has more than 3 or repeats a field.
+      operationId: saveBoardCardLayout
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveCardLayoutDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoardSettingsDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Up to 3 extra fields per page on cards and rows (SC-19)
+      tags:
+        - boards
+  /api/v1/boards/{id}/settings/estimation:
+    put:
+      description: >-
+        Stored estimates do not change; only what is shown. custom_field needs a numeric custom field (arrives with
+        custom fields).
+      operationId: saveBoardEstimation
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveEstimationDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoardSettingsDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Estimation statistic and time tracking (SC-20). Scrum boards
+      tags:
+        - boards
+  /api/v1/boards/{id}/settings/working-days:
+    put:
+      description: Sprint duration presets use these (P-49).
+      operationId: saveBoardWorkingDays
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveWorkingDaysDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoardSettingsDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Working days and non-working dates (SC-21). Scrum boards
       tags:
         - boards
   /api/v1/work-items/{key}/rank:
@@ -6857,7 +7687,7 @@ info:
 
     - Durations: whole minutes. Where a person types the value, the request may carry the text form, such as 2w 4d 6h
     45m.
-  version: 0.7.1
+  version: 0.9.0
   contact: {}
 tags: []
 servers: []
@@ -6928,9 +7758,10 @@ components:
         - assignee_changed
         - unassigned
         - updated
+        - work_logged
       description: >-
-        mentioned and assigned are Direct; commented, status_changed, assignee_changed, unassigned and updated are
-        Watching (notification-panel.md section 4).
+        mentioned and assigned are Direct; commented, status_changed, assignee_changed, unassigned, updated and
+        work_logged are Watching (notification-panel.md section 4).
     UserSummaryDto:
       type: object
       properties:
@@ -6998,8 +7829,8 @@ components:
             - $ref: '#/components/schemas/NotificationTab'
         event:
           description: >-
-            mentioned and assigned are Direct; commented, status_changed, assignee_changed, unassigned and updated are
-            Watching (notification-panel.md section 4).
+            mentioned and assigned are Direct; commented, status_changed, assignee_changed, unassigned, updated and
+            work_logged are Watching (notification-panel.md section 4).
           allOf:
             - $ref: '#/components/schemas/NotificationEvent'
         actor:
@@ -7041,6 +7872,11 @@ components:
           type: array
           items:
             type: string
+        minutes:
+          type:
+            - number
+            - 'null'
+          description: 'work_logged: minutes logged; format with the site time settings.'
         read:
           type: boolean
         createdAt:
@@ -7057,6 +7893,7 @@ components:
         - status
         - assignee
         - fields
+        - minutes
         - read
         - createdAt
     NotificationListDto:
@@ -7647,6 +8484,44 @@ components:
           example: iJIRA
       required:
         - productName
+    TimeSettingsInfoDto:
+      type: object
+      properties:
+        hoursPerDay:
+          type: number
+          minimum: 1
+          maximum: 24
+          example: 8
+        daysPerWeek:
+          type: number
+          minimum: 1
+          maximum: 7
+          example: 5
+        hasStoredTime:
+          type: boolean
+          description: >-
+            Some estimate or work log exists: show "Stored times stay the same. Only how days and weeks are read and
+            shown changes." before saving.
+      required:
+        - hoursPerDay
+        - daysPerWeek
+        - hasStoredTime
+    TimeSettingsDto:
+      type: object
+      properties:
+        hoursPerDay:
+          type: number
+          minimum: 1
+          maximum: 24
+          example: 8
+        daysPerWeek:
+          type: number
+          minimum: 1
+          maximum: 7
+          example: 5
+      required:
+        - hoursPerDay
+        - daysPerWeek
     StatusUsageDto:
       type: object
       properties:
@@ -9416,7 +10291,16 @@ components:
             - string
             - 'null'
           example: 2w 4d 6h 45m
-          description: Duration text; a bare number means hours (P-28). 400 INVALID_DURATION when unreadable.
+          description: >-
+            Duration text read with the site time settings (TT-01); a bare number means hours (P-28). 400
+            INVALID_DURATION when unreadable. Epics have none. With nothing logged yet it also sets the remaining
+            estimate (TT-03).
+        remainingEstimate:
+          type:
+            - string
+            - 'null'
+          example: 3h
+          description: Remaining estimate, same format. Editable on its own from the time tracking popover (TT-03).
         workTypeId:
           type: number
           description: A work type of this space.
@@ -9464,6 +10348,20 @@ components:
       required:
         - id
         - name
+    TimeRollupDto:
+      type: object
+      properties:
+        originalMinutes:
+          type: number
+          description: Minutes over the item and its sub-tasks.
+        remainingMinutes:
+          type: number
+        loggedMinutes:
+          type: number
+      required:
+        - originalMinutes
+        - remainingMinutes
+        - loggedMinutes
     OpenSprintState:
       type: string
       enum:
@@ -9633,6 +10531,15 @@ components:
         timeSpentMinutes:
           type: number
           description: Minutes.
+        rollup:
+          description: >-
+            Separate totals including sub-tasks (TT-07); null without sub-tasks and for epics. Never add it to this
+            item's own numbers.
+          type:
+            - object
+            - 'null'
+          allOf:
+            - $ref: '#/components/schemas/TimeRollupDto'
         flagged:
           type: boolean
         rank:
@@ -9714,6 +10621,7 @@ components:
         - originalEstimateMinutes
         - remainingEstimateMinutes
         - timeSpentMinutes
+        - rollup
         - flagged
         - rank
         - sprint
@@ -9805,7 +10713,16 @@ components:
             - string
             - 'null'
           example: 2w 4d 6h 45m
-          description: Duration text; a bare number means hours (P-28). 400 INVALID_DURATION when unreadable.
+          description: >-
+            Duration text read with the site time settings (TT-01); a bare number means hours (P-28). 400
+            INVALID_DURATION when unreadable. Epics have none. With nothing logged yet it also sets the remaining
+            estimate (TT-03).
+        remainingEstimate:
+          type:
+            - string
+            - 'null'
+          example: 3h
+          description: Remaining estimate, same format. Editable on its own from the time tracking popover (TT-03).
         summary:
           type: string
           minLength: 1
@@ -10270,6 +11187,274 @@ components:
         userId:
           type: number
           description: Defaults to the caller. Adding someone else needs Edit work items.
+    WorkLogDto:
+      type: object
+      properties:
+        id:
+          type: number
+        author:
+          type:
+            - object
+            - 'null'
+          allOf:
+            - $ref: '#/components/schemas/UserSummaryDto'
+        timeSpentMinutes:
+          type: number
+          description: Minutes; show with the site time settings.
+        startedAt:
+          type: string
+          format: date-time
+          description: When the work started.
+        description:
+          type:
+            - string
+            - 'null'
+          description: Rich text as HTML.
+        edited:
+          type: boolean
+          description: Show the "edited" mark; updatedAt is its tooltip.
+        canEdit:
+          type: boolean
+          description: The author with Log work, or a holder of Edit all work logs (US-07).
+        canDelete:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - author
+        - timeSpentMinutes
+        - startedAt
+        - description
+        - edited
+        - canEdit
+        - canDelete
+        - createdAt
+        - updatedAt
+    WorkLogListDto:
+      type: object
+      properties:
+        nextCursor:
+          type:
+            - string
+            - 'null'
+          description: Null on the last page.
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkLogDto'
+        totalMinutes:
+          type: number
+          description: All time logged on the item, not just this page ("Total logged").
+      required:
+        - nextCursor
+        - items
+        - totalMinutes
+    CreateWorkLogDto:
+      type: object
+      properties:
+        timeSpent:
+          type: string
+          example: 1h 30m
+          description: >-
+            Read with the site time settings; a bare number is hours. Must be above zero: 400 INVALID_DURATION, or a
+            field error for zero.
+        startedAt:
+          type: string
+          format: date-time
+          example: '2026-11-02T09:00:00.000Z'
+          description: When the work started. Not in the future.
+        description:
+          type:
+            - string
+            - 'null'
+          maxLength: 20000
+          description: Rich text as HTML; sanitised.
+      required:
+        - timeSpent
+        - startedAt
+    WorkLoggedDto:
+      type: object
+      properties:
+        workLog:
+          $ref: '#/components/schemas/WorkLogDto'
+        timeSpentMinutes:
+          type: number
+          description: The item's logged total after this change.
+        remainingEstimateMinutes:
+          type:
+            - number
+            - 'null'
+          description: The item's remaining estimate after this change; null when it has none.
+      required:
+        - workLog
+        - timeSpentMinutes
+        - remainingEstimateMinutes
+    UpdateWorkLogDto:
+      type: object
+      properties:
+        timeSpent:
+          type: string
+          example: 2h
+        startedAt:
+          type: string
+          format: date-time
+        description:
+          type:
+            - string
+            - 'null'
+          maxLength: 20000
+    TimesheetCellDto:
+      type: object
+      properties:
+        minutes:
+          type: number
+          description: Minutes logged on that day.
+        count:
+          type: number
+          description: Number of work logs behind it.
+      required:
+        - minutes
+        - count
+    TimesheetRowDto:
+      type: object
+      properties:
+        key:
+          type: string
+        summary:
+          type: string
+        spaceKey:
+          type: string
+        workType:
+          $ref: '#/components/schemas/ItemWorkTypeDto'
+        cells:
+          description: Seven cells, Monday first.
+          type: array
+          items:
+            $ref: '#/components/schemas/TimesheetCellDto'
+        totalMinutes:
+          type: number
+        canLog:
+          type: boolean
+          description: 'False when the caller can no longer log work on it: the cells are read-only.'
+      required:
+        - key
+        - summary
+        - spaceKey
+        - workType
+        - cells
+        - totalMinutes
+        - canLog
+    TimesheetDto:
+      type: object
+      properties:
+        weekStart:
+          type: string
+          example: '2026-10-26'
+          description: The Monday.
+        days:
+          description: The seven dates, Monday first.
+          type: array
+          items:
+            type: string
+        timeZone:
+          type: string
+          example: Europe/London
+        rows:
+          description: Items by the first day logged in the week, then by key.
+          type: array
+          items:
+            $ref: '#/components/schemas/TimesheetRowDto'
+        dayTotals:
+          description: Minutes per day.
+          type: array
+          items:
+            type: number
+        weekTotalMinutes:
+          type: number
+        capacityMinutes:
+          type: number
+          description: Weekly capacity in minutes (P-31, default 40 hours).
+      required:
+        - weekStart
+        - days
+        - timeZone
+        - rows
+        - dayTotals
+        - weekTotalMinutes
+        - capacityMinutes
+    MyWorkLogDto:
+      type: object
+      properties:
+        id:
+          type: number
+        author:
+          type:
+            - object
+            - 'null'
+          allOf:
+            - $ref: '#/components/schemas/UserSummaryDto'
+        timeSpentMinutes:
+          type: number
+          description: Minutes; show with the site time settings.
+        startedAt:
+          type: string
+          format: date-time
+          description: When the work started.
+        description:
+          type:
+            - string
+            - 'null'
+          description: Rich text as HTML.
+        edited:
+          type: boolean
+          description: Show the "edited" mark; updatedAt is its tooltip.
+        canEdit:
+          type: boolean
+          description: The author with Log work, or a holder of Edit all work logs (US-07).
+        canDelete:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        itemKey:
+          type: string
+        itemSummary:
+          type: string
+        day:
+          type: string
+          example: '2026-10-26'
+          description: The day it belongs to in the caller's time zone.
+      required:
+        - id
+        - author
+        - timeSpentMinutes
+        - startedAt
+        - description
+        - edited
+        - canEdit
+        - canDelete
+        - createdAt
+        - updatedAt
+        - itemKey
+        - itemSummary
+        - day
+    MyWorkLogListDto:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MyWorkLogDto'
+      required:
+        - items
     CreateBoardDto:
       type: object
       properties:
@@ -10406,7 +11591,10 @@ components:
             $ref: '#/components/schemas/HiddenStatusDto'
         canAdminister:
           type: boolean
-          description: 'Administer space: create, edit, configure columns, release, delete.'
+          description: 'Administer space: create, release, delete.'
+        canConfigure:
+          type: boolean
+          description: 'Administer space or board administrator: settings and Configure columns (SC-18).'
         updatedAt:
           type: string
           format: date-time
@@ -10423,6 +11611,7 @@ components:
         - columns
         - hiddenStatuses
         - canAdminister
+        - canConfigure
         - updatedAt
     UpdateBoardDto:
       type: object
@@ -10571,6 +11760,39 @@ components:
         rank:
           type: string
           description: Sorts in byte order; rank within the whole space.
+        reporter:
+          type:
+            - object
+            - 'null'
+          allOf:
+            - $ref: '#/components/schemas/UserSummaryDto'
+        components:
+          description: Component names, for the card layout.
+          type: array
+          items:
+            type: string
+        fixVersions:
+          description: Fix version names, for the card layout.
+          type: array
+          items:
+            type: string
+        swimlane:
+          type:
+            - number
+            - 'null'
+          description: >-
+            Index into display.swimlaneNames when swimlanes are by queries; null is "Everything else". Set on board data
+            and planning rows.
+        colorRule:
+          type:
+            - number
+            - 'null'
+          description: Index into display.colorRules when colouring by queries; null for no match.
+        quickFilters:
+          description: Indexes into display.quickFilters that this card matches.
+          type: array
+          items:
+            type: number
       required:
         - id
         - key
@@ -10588,6 +11810,12 @@ components:
         - storyPoints
         - originalEstimateMinutes
         - rank
+        - reporter
+        - components
+        - fixVersions
+        - swimlane
+        - colorRule
+        - quickFilters
     BoardDataColumnDto:
       type: object
       properties:
@@ -10659,6 +11887,94 @@ components:
         - goal
         - startDate
         - endDate
+    SwimlaneBase:
+      type: string
+      enum:
+        - none
+        - assignee
+        - epic
+        - subtask
+        - queries
+    CardColorBy:
+      type: string
+      enum:
+        - none
+        - priority
+        - work_type
+        - assignee
+        - epic
+        - queries
+    QuickFilterDto:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 40
+        query:
+          type: string
+        description:
+          type:
+            - string
+            - 'null'
+          maxLength: 200
+      required:
+        - name
+        - query
+    EstimationStatistic:
+      type: string
+      enum:
+        - original_estimate
+        - story_points
+        - issue_count
+        - custom_field
+    BoardDisplayDto:
+      type: object
+      properties:
+        swimlaneBase:
+          allOf:
+            - $ref: '#/components/schemas/SwimlaneBase'
+        swimlaneNames:
+          description: >-
+            Lane names for base=queries, in order; a card's swimlane is an index into this, or null for "Everything
+            else".
+          type: array
+          items:
+            type: string
+        colorBy:
+          allOf:
+            - $ref: '#/components/schemas/CardColorBy'
+        colorRules:
+          description: 'For colorBy=queries: the colour of each rule; a card''s colorRule indexes into it.'
+          type: array
+          items:
+            type: string
+        quickFilters:
+          description: >-
+            Toolbar buttons. A card lists the indexes of the ones it matches in quickFilters; the client only shows or
+            hides cards.
+          type: array
+          items:
+            $ref: '#/components/schemas/QuickFilterDto'
+        cardFields:
+          description: Extra fields to show on cards of this page.
+          type: array
+          items:
+            type: string
+        estimationStatistic:
+          allOf:
+            - $ref: '#/components/schemas/EstimationStatistic'
+        timeTracking:
+          type: boolean
+      required:
+        - swimlaneBase
+        - swimlaneNames
+        - colorBy
+        - colorRules
+        - quickFilters
+        - cardFields
+        - estimationStatistic
+        - timeTracking
     BoardDataDto:
       type: object
       properties:
@@ -10696,6 +12012,15 @@ components:
           description: Whether the caller may drag, create and flag (Edit work items and Transition).
         canAdminister:
           type: boolean
+        canManageSprints:
+          type: boolean
+          description: >-
+            The caller holds Manage sprints in this board's space (and it is writable): show Start, Complete and the
+            sprint menu.
+        display:
+          description: Swimlanes, colours, quick filters and extra card fields (SC-19).
+          allOf:
+            - $ref: '#/components/schemas/BoardDisplayDto'
         generatedAt:
           type: string
           format: date-time
@@ -10709,6 +12034,8 @@ components:
         - hiddenStatusItemCount
         - canEdit
         - canAdminister
+        - canManageSprints
+        - display
         - generatedAt
     BacklogDto:
       type: object
@@ -10819,6 +12146,314 @@ components:
         - versionId
         - versionName
         - released
+    SwimlaneQueryDto:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        query:
+          type: string
+          description: Board filter subset; 400 INVALID_FILTER with the position otherwise.
+      required:
+        - name
+        - query
+    SwimlaneSettingsDto:
+      type: object
+      properties:
+        base:
+          description: What the toolbar's Group starts as for people who have not picked their own.
+          allOf:
+            - $ref: '#/components/schemas/SwimlaneBase'
+        queries:
+          description: In order; "Everything else" is implied last.
+          type: array
+          items:
+            $ref: '#/components/schemas/SwimlaneQueryDto'
+      required:
+        - base
+        - queries
+    ColorRuleDto:
+      type: object
+      properties:
+        color:
+          type: string
+          example: blue
+          description: A palette colour name from the design tokens, or grey.
+        query:
+          type: string
+      required:
+        - color
+        - query
+    CardColorSettingsDto:
+      type: object
+      properties:
+        by:
+          allOf:
+            - $ref: '#/components/schemas/CardColorBy'
+        rules:
+          description: 'For by=queries: the first match wins.'
+          type: array
+          items:
+            $ref: '#/components/schemas/ColorRuleDto'
+      required:
+        - by
+        - rules
+    CardLayoutDto:
+      type: object
+      properties:
+        backlog:
+          type: array
+          description: Extra fields on backlog rows, at most 3.
+          items:
+            type: string
+            enum:
+              - labels
+              - due_date
+              - fix_versions
+              - components
+              - story_points
+              - reporter
+        activeSprints:
+          type: array
+          description: Extra fields on Active sprints cards, at most 3.
+          items:
+            type: string
+            enum:
+              - labels
+              - due_date
+              - fix_versions
+              - components
+              - story_points
+              - reporter
+        board:
+          type: array
+          description: Extra fields on a Kanban board's cards, at most 3.
+          items:
+            type: string
+            enum:
+              - labels
+              - due_date
+              - fix_versions
+              - components
+              - story_points
+              - reporter
+      required:
+        - backlog
+        - activeSprints
+        - board
+    EstimationSettingsDto:
+      type: object
+      properties:
+        statistic:
+          allOf:
+            - $ref: '#/components/schemas/EstimationStatistic'
+        customFieldId:
+          type:
+            - number
+            - 'null'
+          description: A numeric custom field, required with custom_field (BE-10).
+        timeTracking:
+          type: boolean
+      required:
+        - statistic
+        - customFieldId
+        - timeTracking
+    NonWorkingDateDto:
+      type: object
+      properties:
+        date:
+          type: string
+          example: '2026-12-25'
+        name:
+          type:
+            - string
+            - 'null'
+          maxLength: 80
+      required:
+        - date
+    WorkingDaysDto:
+      type: object
+      properties:
+        days:
+          description: ISO weekdays, 1 is Monday, 7 is Sunday.
+          type: array
+          items:
+            type: number
+        nonWorkingDates:
+          description: Ordered by date.
+          type: array
+          items:
+            $ref: '#/components/schemas/NonWorkingDateDto'
+      required:
+        - days
+        - nonWorkingDates
+    BoardSettingsDto:
+      type: object
+      properties:
+        boardId:
+          type: number
+        admins:
+          description: >-
+            Board administrators: may open these settings and Configure columns for this board only (SC-18). Deactivated
+            people stay listed.
+          type: array
+          items:
+            $ref: '#/components/schemas/UserSummaryDto'
+        swimlanes:
+          $ref: '#/components/schemas/SwimlaneSettingsDto'
+        quickFilters:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuickFilterDto'
+        cardColors:
+          $ref: '#/components/schemas/CardColorSettingsDto'
+        cardLayout:
+          $ref: '#/components/schemas/CardLayoutDto'
+        estimation:
+          $ref: '#/components/schemas/EstimationSettingsDto'
+        workingDays:
+          $ref: '#/components/schemas/WorkingDaysDto'
+      required:
+        - boardId
+        - admins
+        - swimlanes
+        - quickFilters
+        - cardColors
+        - cardLayout
+        - estimation
+        - workingDays
+    SetBoardAdminsDto:
+      type: object
+      properties:
+        userIds:
+          description: Active people who can see the space.
+          type: array
+          items:
+            type: number
+      required:
+        - userIds
+    FilterImpactRequestDto:
+      type: object
+      properties:
+        filterQuery:
+          type:
+            - string
+            - 'null'
+          description: The filter the admin is about to save; null for all work items of the space.
+      required:
+        - filterQuery
+    FilterImpactDto:
+      type: object
+      properties:
+        leavingActiveSprints:
+          type: number
+          description: '"{n} work items in the active sprint no longer match this filter and will leave the board."'
+      required:
+        - leavingActiveSprints
+    SaveSwimlanesDto:
+      type: object
+      properties:
+        base:
+          allOf:
+            - $ref: '#/components/schemas/SwimlaneBase'
+        queries:
+          description: Names are unique on the board. Kept even when base is not queries.
+          type: array
+          items:
+            $ref: '#/components/schemas/SwimlaneQueryDto'
+      required:
+        - base
+    SaveQuickFiltersDto:
+      type: object
+      properties:
+        filters:
+          description: The whole list in order, at most 20. Names are unique.
+          type: array
+          items:
+            $ref: '#/components/schemas/QuickFilterDto'
+      required:
+        - filters
+    SaveCardColorsDto:
+      type: object
+      properties:
+        by:
+          allOf:
+            - $ref: '#/components/schemas/CardColorBy'
+        rules:
+          type: array
+          items:
+            $ref: '#/components/schemas/ColorRuleDto'
+      required:
+        - by
+    SaveCardLayoutDto:
+      type: object
+      properties:
+        backlog:
+          type: array
+          items:
+            type: string
+            enum:
+              - labels
+              - due_date
+              - fix_versions
+              - components
+              - story_points
+              - reporter
+        activeSprints:
+          type: array
+          items:
+            type: string
+            enum:
+              - labels
+              - due_date
+              - fix_versions
+              - components
+              - story_points
+              - reporter
+        board:
+          type: array
+          items:
+            type: string
+            enum:
+              - labels
+              - due_date
+              - fix_versions
+              - components
+              - story_points
+              - reporter
+    SaveEstimationDto:
+      type: object
+      properties:
+        statistic:
+          allOf:
+            - $ref: '#/components/schemas/EstimationStatistic'
+        customFieldId:
+          type:
+            - number
+            - 'null'
+        timeTracking:
+          type: boolean
+      required:
+        - statistic
+        - timeTracking
+    SaveWorkingDaysDto:
+      type: object
+      properties:
+        days:
+          minItems: 1
+          description: 'At least one: "Pick at least one working day."'
+          type: array
+          items:
+            type: number
+        nonWorkingDates:
+          type: array
+          items:
+            $ref: '#/components/schemas/NonWorkingDateDto'
+      required:
+        - days
+        - nonWorkingDates
     RankDto:
       type: object
       properties:
@@ -10830,13 +12465,6 @@ components:
           type: string
           example: PTB-5
           description: Put the item directly before this one. Give one or both; with neither, the item goes first.
-    EstimationStatistic:
-      type: string
-      enum:
-        - story_points
-        - original_estimate
-        - issue_count
-        - custom_field
     SprintState:
       type: string
       enum:
@@ -10946,6 +12574,39 @@ components:
         rank:
           type: string
           description: Sorts in byte order; rank within the whole space.
+        reporter:
+          type:
+            - object
+            - 'null'
+          allOf:
+            - $ref: '#/components/schemas/UserSummaryDto'
+        components:
+          description: Component names, for the card layout.
+          type: array
+          items:
+            type: string
+        fixVersions:
+          description: Fix version names, for the card layout.
+          type: array
+          items:
+            type: string
+        swimlane:
+          type:
+            - number
+            - 'null'
+          description: >-
+            Index into display.swimlaneNames when swimlanes are by queries; null is "Everything else". Set on board data
+            and planning rows.
+        colorRule:
+          type:
+            - number
+            - 'null'
+          description: Index into display.colorRules when colouring by queries; null for no match.
+        quickFilters:
+          description: Indexes into display.quickFilters that this card matches.
+          type: array
+          items:
+            type: number
         subtaskCount:
           type: number
         subtasks:
@@ -10970,6 +12631,12 @@ components:
         - storyPoints
         - originalEstimateMinutes
         - rank
+        - reporter
+        - components
+        - fixVersions
+        - swimlane
+        - colorRule
+        - quickFilters
         - subtaskCount
         - subtasks
     SprintSectionDto:
@@ -11090,9 +12757,16 @@ components:
         canManage:
           type: boolean
           description: 'Manage sprints on this board''s space: create, move between sprints, start, complete.'
+        canManageSprints:
+          type: boolean
+          description: Same as canManage; the name the Active sprints page uses.
         canEdit:
           type: boolean
           description: 'Edit work items: reorder within a list, estimates.'
+        display:
+          description: Colours, quick filters and extra row fields (SC-19).
+          allOf:
+            - $ref: '#/components/schemas/BoardDisplayDto'
         sprints:
           description: Active sprints in start order, then future sprints in position order.
           type: array
@@ -11105,7 +12779,9 @@ components:
         - estimationStatistic
         - parallelSprints
         - canManage
+        - canManageSprints
         - canEdit
+        - display
         - sprints
         - backlog
     SprintDto:

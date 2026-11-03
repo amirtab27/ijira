@@ -90,6 +90,7 @@ export interface Boards {
   name: string;
   next_sprint_number: Generated<number>;
   non_working_dates: Generated<ArrayType<string>>;
+  non_working_names: Generated<Json>;
   quick_filters: Generated<Json>;
   space_id: number;
   sprint_pattern: Generated<string>;

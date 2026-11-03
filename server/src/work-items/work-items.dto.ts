@@ -64,6 +64,12 @@ export class ItemPermissionsDto {
   @ApiProperty({ type: Boolean, description: 'Administer space: the Configure link, and deleting anyone\'s comment (A-10).' }) administer!: boolean;
 }
 
+export class TimeRollupDto {
+  @ApiProperty({ type: Number, description: 'Minutes over the item and its sub-tasks.' }) originalMinutes!: number;
+  @ApiProperty({ type: Number }) remainingMinutes!: number;
+  @ApiProperty({ type: Number }) loggedMinutes!: number;
+}
+
 export class ItemSprintDto {
   @ApiProperty({ type: Number }) id!: number;
   @ApiProperty({ type: String }) name!: string;
@@ -95,6 +101,7 @@ export class WorkItemDto {
   @ApiProperty({ type: Number, nullable: true, description: 'Minutes. 2w 4d 6h 45m is 7125 under the default time settings.' }) originalEstimateMinutes!: number | null;
   @ApiProperty({ type: Number, nullable: true, description: 'Minutes. Maintained by time tracking (Phase 2); null until then.' }) remainingEstimateMinutes!: number | null;
   @ApiProperty({ type: Number, description: 'Minutes.' }) timeSpentMinutes!: number;
+  @ApiProperty({ type: TimeRollupDto, nullable: true, description: 'Separate totals including sub-tasks (TT-07); null without sub-tasks and for epics. Never add it to this item\'s own numbers.' }) rollup!: TimeRollupDto | null;
   @ApiProperty({ type: Boolean }) flagged!: boolean;
   @ApiProperty({ type: String, description: 'Position among its siblings; sorts in byte order.' }) rank!: string;
   @ApiProperty({ type: ItemSprintDto, nullable: true, description: 'The open sprint the item is in; a sub-task shows its parent\'s (A-06). Move it with POST /boards/{id}/sprint-items.' }) sprint!: ItemSprintDto | null;
@@ -174,8 +181,10 @@ export class ItemFieldsDto {
   @ApiPropertyOptional({ type: String, nullable: true, example: '2026-11-30' }) @IsOptional() @Matches(DATE_ONLY, { message: `dueDate ${DATE_MESSAGE}` }) dueDate?: string | null;
   @ApiPropertyOptional({ type: String, nullable: true, example: '2026-11-02' }) @IsOptional() @Matches(DATE_ONLY, { message: `startDate ${DATE_MESSAGE}` }) startDate?: string | null;
   @ApiPropertyOptional({ type: Number, nullable: true, minimum: 0, maximum: 9999 }) @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) @Min(0) @Max(9999) storyPoints?: number | null;
-  @ApiPropertyOptional({ type: String, nullable: true, example: '2w 4d 6h 45m', description: 'Duration text; a bare number means hours (P-28). 400 INVALID_DURATION when unreadable.' })
+  @ApiPropertyOptional({ type: String, nullable: true, example: '2w 4d 6h 45m', description: 'Duration text read with the site time settings (TT-01); a bare number means hours (P-28). 400 INVALID_DURATION when unreadable. Epics have none. With nothing logged yet it also sets the remaining estimate (TT-03).' })
   @IsOptional() @Trim() @IsString() @Length(1, 40) originalEstimate?: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true, example: '3h', description: 'Remaining estimate, same format. Editable on its own from the time tracking popover (TT-03).' })
+  @IsOptional() @Trim() @IsString() @Length(1, 40) remainingEstimate?: string | null;
 }
 
 export class CreateWorkItemDto extends ItemFieldsDto {

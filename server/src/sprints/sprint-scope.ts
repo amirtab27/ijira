@@ -49,3 +49,12 @@ export function sprintEnd(start: string, weeks: number, workingDays: number[], n
   }
   return day(start, weeks * 7 - 1);
 }
+
+/** In an active sprint that a board shows, directly or through its parent. */
+export function inActiveSprintOf(boardId: number): RawBuilder<boolean> {
+  return sql<boolean>`EXISTS (
+    SELECT 1 FROM sprint_items si JOIN sprints sp ON sp.id = si.sprint_id
+    WHERE si.removed_at IS NULL AND sp.deleted_at IS NULL AND sp.state = 'active'
+      AND (sp.board_id = ${boardId}::int OR EXISTS (SELECT 1 FROM sprint_boards sb WHERE sb.sprint_id = sp.id AND sb.board_id = ${boardId}::int))
+      AND (si.work_item_id = i.id OR (si.work_item_id = i.parent_id AND EXISTS (SELECT 1 FROM work_types pt WHERE pt.id = i.type_id AND pt.level = -1))))`;
+}

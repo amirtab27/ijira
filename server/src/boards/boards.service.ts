@@ -12,6 +12,7 @@ import { SUMMARY_COLUMNS, toSummary } from '../users/users.service';
 import type { UserSummaryDto } from '../users/users.dto';
 import { ItemGate } from '../work-items/item-gate.service';
 import { findItem, recordHistory } from '../work-items/item-support';
+import { BoardDisplayService } from './board-display.service';
 import { allItemsFilter, filterCondition, FilterSyntaxError, ParsedFilter, parseBoardFilter } from './board-filter';
 import {
   BacklogDto,
@@ -53,6 +54,7 @@ type CardRow = {
   status_id: number; status_name: string; status_category: string; status_final: boolean;
   priority_id: number | null; priority_name: string | null; priority_icon: string | null;
   parent_key: string | null; parent_summary: string | null; epic_key: string | null; epic_name: string | null;
+  reporter_id: number | null; component_names: string[]; fix_version_names: string[];
 };
 
 const iso = (d: unknown) => (d as Date).toISOString();
@@ -88,6 +90,7 @@ export class BoardsService {
     private readonly access: SpaceAccess,
     private readonly audit: AuditService,
     private readonly gate: ItemGate,
+    private readonly display: BoardDisplayService,
   ) {}
 
   // ---------- Access ----------
@@ -97,6 +100,17 @@ export class BoardsService {
     if (!board) throw ApiError.notFound();
     const context = await this.access.forId(board.space_id, user);
     return { board: board as BoardRow, context, spaceKey: context.space.key };
+  }
+
+  /** Administer space, or administrator of this board (SC-18): settings and Configure columns. Delete and Release stay with `administer`. */
+  async manage(id: number, user: AuthUser) {
+    const opened = await this.open(id, user);
+    if (!opened.context.permissions.has('administer_space')) {
+      const isAdmin = await this.db.selectFrom('board_admins').select('user_id').where('board_id', '=', id).where('user_id', '=', user.id).executeTakeFirst();
+      if (!isAdmin) throw ApiError.forbidden();
+    }
+    this.access.requireWritable(opened.context);
+    return opened;
   }
 
   private async administer(id: number, user: AuthUser) {
@@ -140,6 +154,7 @@ export class BoardsService {
   }
 
   async toDto(board: BoardRow, spaceKey: string, canAdminister: boolean, user: AuthUser): Promise<BoardDto> {
+    const isBoardAdmin = canAdminister || !!(await this.db.selectFrom('board_admins').select('user_id').where('board_id', '=', board.id).where('user_id', '=', user.id).executeTakeFirst());
     const columns = await this.columnsOf(this.db, board.id);
     const available = await availableStatuses(this.db, board.space_id);
     const byId = new Map(available.map((s) => [s.id, s]));
@@ -169,6 +184,7 @@ export class BoardsService {
       columns: dtoColumns,
       hiddenStatuses,
       canAdminister,
+      canConfigure: isBoardAdmin,
       updatedAt: iso(board.updated_at),
     };
   }
@@ -202,7 +218,7 @@ export class BoardsService {
   }
 
   async update(id: number, dto: UpdateBoardDto, user: AuthUser): Promise<BoardDto> {
-    const { board, context } = await this.administer(id, user);
+    const { board, context } = await this.manage(id, user);
     const set: Record<string, unknown> = {};
     if (dto.name !== undefined) set.name = dto.name;
     if (dto.filterQuery !== undefined) {
@@ -264,7 +280,7 @@ export class BoardsService {
   // ---------- Columns (WF-07, WF-08, WF-10) ----------
 
   async saveColumns(id: number, dto: SaveColumnsDto, user: AuthUser): Promise<BoardDto> {
-    const { board } = await this.administer(id, user);
+    const { board } = await this.manage(id, user);
     await this.db.transaction().execute(async (trx) => {
       const locked = await trx.selectFrom('boards').select('updated_at').where('id', '=', id).forUpdate().executeTakeFirstOrThrow();
       if (dto.expectedUpdatedAt && dto.expectedUpdatedAt !== iso(locked.updated_at)) {
@@ -324,14 +340,16 @@ export class BoardsService {
       't.id as type_id', 't.name as type_name', 't.icon as type_icon', 't.color as type_color', 't.level as type_level',
       's.id as status_id', 's.name as status_name', 's.category as status_category', 's.is_final as status_final',
       'p.id as priority_id', 'p.name as priority_name', 'p.icon as priority_icon',
-      'par.key as parent_key', 'par.summary as parent_summary',
+      'par.key as parent_key', 'par.summary as parent_summary', 'i.reporter_id',
+      sql<string[]>`coalesce((SELECT array_agg(c.name ORDER BY c.name) FROM item_components ic JOIN components c ON c.id = ic.component_id WHERE ic.work_item_id = i.id), '{}')`.as('component_names'),
+      sql<string[]>`coalesce((SELECT array_agg(v.name ORDER BY v.name) FROM item_versions iv JOIN versions v ON v.id = iv.version_id WHERE iv.work_item_id = i.id AND iv.kind = 'fix'), '{}')`.as('fix_version_names'),
       sql<string | null>`CASE WHEN pt.level = 1 THEN par.key WHEN gp.id IS NOT NULL THEN gp.key END`.as('epic_key'),
       sql<string | null>`CASE WHEN pt.level = 1 THEN par.summary WHEN gp.id IS NOT NULL THEN gp.summary END`.as('epic_name'),
     ] as const;
   }
 
   async toCards(rows: CardRow[]): Promise<BoardCardDto[]> {
-    const ids = [...new Set(rows.flatMap((r) => (r.assignee_id ? [r.assignee_id] : [])))];
+    const ids = [...new Set(rows.flatMap((r) => [r.assignee_id, r.reporter_id].filter((x): x is number => x !== null)))];
     const people = new Map<number, UserSummaryDto>((ids.length ? await this.db.selectFrom('users').select(SUMMARY_COLUMNS).where('id', 'in', ids).execute() : []).map((u) => [u.id, toSummary(u)]));
     return rows.map((r) => ({
       id: r.id,
@@ -350,6 +368,12 @@ export class BoardsService {
       storyPoints: r.story_points === null ? null : Number(r.story_points),
       originalEstimateMinutes: r.original_estimate_min,
       rank: r.rank,
+      reporter: r.reporter_id ? (people.get(r.reporter_id) ?? null) : null,
+      components: r.component_names,
+      fixVersions: r.fix_version_names,
+      swimlane: null,
+      colorRule: null,
+      quickFilters: [],
     }));
   }
 
@@ -412,16 +436,19 @@ export class BoardsService {
         hiddenStatusItemCount = Number((await this.cardSelect(this.db, board, parsed, user).where(sprintScope).where('i.status_id', 'in', hiddenIds).select(sql<number>`count(*)`.as('n')).executeTakeFirstOrThrow()).n);
       }
     }
+    await this.display.annotate(board.id, board.space_id, columns.flatMap((c) => c.cards), user);
     return {
       boardId: board.id,
       name: board.name,
       type: board.type,
+      display: await this.display.display(board.id, board.type === 'kanban' ? 'board' : 'activeSprints'),
       columns,
       sprint: shown,
       activeSprints,
       hiddenStatusItemCount,
       canEdit: !context.space.archived && context.permissions.has('edit_items') && context.permissions.has('transition_items'),
       canAdminister,
+      canManageSprints: context.permissions.has('manage_sprints') && !context.space.archived,
       generatedAt: new Date().toISOString(),
     };
   }

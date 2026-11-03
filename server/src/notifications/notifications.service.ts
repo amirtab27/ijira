@@ -81,7 +81,7 @@ export class NotificationsService {
     const rows = await q.orderBy('n.id', 'desc').limit(query.limit + 1).execute();
     const page = rows.slice(0, query.limit);
 
-    const detailOf = (r: (typeof page)[number]) => (r.detail ?? {}) as { excerpt?: string; commentId?: number; status?: string; assigneeId?: number | null; fields?: string[] };
+    const detailOf = (r: (typeof page)[number]) => (r.detail ?? {}) as { excerpt?: string; commentId?: number; status?: string; assigneeId?: number | null; fields?: string[]; minutes?: number };
     const ids = [...page.map((r) => r.actor_id), ...page.map((r) => detailOf(r).assigneeId ?? null)].filter((i): i is number => typeof i === 'number');
     const people = new Map<number, UserSummaryDto>();
     if (ids.length) for (const u of await this.db.selectFrom('users').select(SUMMARY_COLUMNS).where('id', 'in', [...new Set(ids)]).execute()) people.set(u.id, toSummary(u));
@@ -99,6 +99,7 @@ export class NotificationsService {
         status: d.status ?? null,
         assignee: d.assigneeId ? (people.get(d.assigneeId) ?? null) : null,
         fields: d.fields ?? [],
+        minutes: d.minutes ?? null,
         read: r.read_at !== null,
         createdAt: (r.created_at as Date).toISOString(),
       };

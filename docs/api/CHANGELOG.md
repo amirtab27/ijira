@@ -4,6 +4,36 @@ Owned by BE, read by FE (PLAN.md section 6.1). The newest entry comes first. Eve
 
 Each entry ends with the line `Contract: <hash>`, which `npm run openapi` prints. `npm run openapi:check` and `npm test` fail if `openapi.yaml` is out of date or the current contract has no entry.
 
+## 0.9.0 (BE-13, time tracking)
+
+Additions only. For FE-12 (time tracking bar, Log work, Work log tab, timesheet, time settings page).
+
+- `GET /settings/time-tracking` (any signed-in user; also `hasStoredTime` for the "Stored times stay the same" notice) and `PUT /settings/time-tracking` (site admins): hours per day (1 to 24, default 8) and days per week (1 to 7, default 5). Every duration the API reads (`originalEstimate`, `remainingEstimate`, `timeSpent`) uses them, so "1d" follows the setting; stored minutes never change. A bare number is hours (P-28).
+- Estimates on work items: `remainingEstimate` joins `originalEstimate` on create and `PATCH /work-items/{key}`. With nothing logged yet, a new original also sets remaining; once work is logged, changing the original leaves remaining alone (TT-03). Epics have no estimate (400). Create sets remaining to the original. History gained `remaining_estimate`, `work_log` (kind `duration`, values in minutes).
+- `WorkItemDto.rollup` (`originalMinutes`, `remainingMinutes`, `loggedMinutes`) is a separate total over the item and its sub-tasks (TT-07); null for items without sub-tasks and for epics. Do not add it to the item's own numbers.
+- Work logs: `GET /work-items/{key}/worklogs` (with `totalMinutes`), `POST /work-items/{key}/worklogs` (Log work), `PATCH` and `DELETE /worklogs/{id}` (your own with Log work, anyone's with Edit all work logs). Logging adds to the item's spent time and cuts remaining by the same, never below zero; editing moves remaining the opposite way; deleting gives the time back. The response carries the item's new `timeSpentMinutes` and `remainingEstimateMinutes`. A zero time or a start in the future is a field error. Edits and deletes are written to history.
+- Notification event `work_logged` (Watching) with `minutes` on `NotificationDto` (null for other events).
+- My timesheet: `GET /me/timesheet?week=` (Monday to Sunday in the caller's time zone, seven cells per item, day and week totals, capacity in minutes, `canLog` per row) and `GET /me/worklogs?from=&to=&itemKey=` (the logs behind a cell). Quick add is the normal log work call.
+
+Contract: c6fa302bd61ccf2d
+
+## 0.8.0 (BE-12, Scrum board settings)
+
+Additions only. For FE-11 (Active sprints, board settings) and FE-10.
+
+- `GET /boards/{id}/settings` returns every section at once; each section saves by itself with its own PUT: `/settings/swimlanes`, `/quick-filters`, `/card-colors`, `/card-layout`, `/estimation`, `/working-days`, `/admins`. Open to Administer space holders and the board's administrators (SC-18); `BoardDto.canConfigure` says which. Delete board, Create board and Release stay Administer space only. Configure columns (`PUT /boards/{id}/columns`) and `PATCH /boards/{id}` (name, filter) are now open to board administrators too.
+- Swimlane, colour and quick-filter queries use the board filter subset and are validated with the position of the mistake, naming the row: 400 `INVALID_FILTER`, `fieldErrors[].field` such as `queries.1.query`. Names are unique on the board; quick filters are limited to 20; a card layout page holds at most 3 extra fields (`labels`, `due_date`, `fix_versions`, `components`, `story_points`, `reporter`).
+- The client never evaluates queries. Each card in `GET /boards/{id}/data` and each backlog or sprint row carries `swimlane` (index into `display.swimlaneNames`, null is "Everything else"), `colorRule` (index into `display.colorRules`) and `quickFilters` (indexes into `display.quickFilters`). Cards also carry `reporter`, `components` and `fixVersions` for the card layout.
+- Both `GET /boards/{id}/data` and `GET /boards/{id}/planning` gained `display`: swimlane base, lane names, colour mode and rules, quick filters, the extra fields for that page, the estimation statistic and `timeTracking`.
+- `canManageSprints` is on `GET /boards/{id}/data` and `GET /boards/{id}/planning` (`canManage` there is the same value): Manage sprints in the board's space, for Start, Complete and the sprint menu.
+- `POST /boards/{id}/settings/filter-impact` counts active-sprint items that would leave the board under a new filter ("{n} work items in the active sprint no longer match this filter and will leave the board").
+- Estimation (SC-20, Scrum only): the statistic changes sprint totals and nothing stored. `custom_field` needs a numeric custom field, which arrives with custom fields (400 until one exists). Kanban boards refuse estimation, working days and swimlane settings (KB-07).
+- Working days (SC-21): ISO weekdays 1 to 7 (at least one) and named non-working dates; sprint end presets use both (P-49).
+- Colour names are free tokens (`^[a-z][a-zA-Z0-9-]*$`, up to 20 characters); the design palette lives in the client.
+- Fixed: date-array columns now come back as `YYYY-MM-DD` strings.
+
+Contract: e63115b9a06092be
+
 ## 0.7.1 (clarification)
 
 No behaviour change. Migration mappings (`StatusMappingDto`): the server expects exactly one mapping per row the impact returned, that is, per status and work type. A work type belongs to one space, so `workTypeId` already identifies the space and there is no space field. Send each row's own `itemCount`; do not add counts together across work types or spaces. A missing row, an extra mapping or a different count gives 409 `MIGRATION_COUNTS_CHANGED` (a missing row without any mapping at all gives `MIGRATION_REQUIRED`).
