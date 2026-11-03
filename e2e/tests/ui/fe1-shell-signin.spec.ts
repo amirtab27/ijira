@@ -295,7 +295,9 @@ test.describe('NV-01, NV-02, BR-01, BR-02 shell', () => {
     expect(Math.round(bar!.height)).toBe(48);
     // Absent, not disabled, until their package lands (HEAD has FE-1 only).
     const header = page.getByRole('banner');
-    for (const name of [/Create/, /Notifications/, /Search/, /Settings/]) await expect(header.getByRole('button', { name })).toHaveCount(0);
+    for (const name of [/Create/, /Notifications/, /Search/]) await expect(header.getByRole('button', { name })).toHaveCount(0);
+    // The settings gear arrived with FE-2, for site admins.
+    await expect(header.getByRole('button', { name: 'Settings', exact: true })).toHaveCount(1);
     await expect(header.getByRole('searchbox')).toHaveCount(0);
     // Never built in this build (P-02).
     const body = await page.locator('body').innerText();

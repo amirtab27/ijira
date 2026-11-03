@@ -69,7 +69,24 @@ Status: Done = automated and passing on the delivered baseline. Pending = waits 
 | KB-02, P-26 | Multi-status board columns, drop zones, card lozenges | needs the board API | Pending BE-6 (test.fixme in `be3-workflows`) |
 | Scenario 8 (admin setup rehearsal) | UI | | Pending FE-4, QA-2 |
 | FE-1 sign-in, new password, expiry, shell, sidebar | UI | `ui/fe1-shell-signin` | Done; DEF-002, DEF-003 open |
-| FE-2 to FE-4 screens (users, spaces, workflows) | UI | | Pending those packages |
+| FE-2 user admin, profile | UI: add (validation, duplicates on the field, Must change password), edit, reset, deactivate, delete (anonymised), last-admin, search and filter, axe; profile read-only fields (P-31), password change | `ui/fe2-fe3-admin` | Done |
+| FE-3 directory, create space, space settings | UI: members-only directory (P-14), create (key rules), details, archive and delete site-admin only (P-39), people, permissions matrix, space home placeholder | same | Done; DEF-004 open |
+| FE-4 status and workflow screens | UI | | Pending FE-4 (StatusAdmin is in the WIP commit only) |
+
+### 3.3a Work items and collaboration (4.4)
+| ID | Check | Where | Status |
+|----|-------|-------|--------|
+| WI-01, WI-02 | Hierarchy rules (6 refused combinations, edit re-parenting), keys 1-2-3, deleted number not reused, case-insensitive keys, moved item keeps old key with movedFrom; Move needs Delete in source | `api/be4-work-items` | Done |
+| U-FLD, P-28, P-53, WI-04 | All standard fields edit, null clears, lists replace, summary 255, bare number is hours, assignee must be a member and active, required fields on create and clear | same | Done |
+| P-07, P-21 | No resolution at a non-final Done-category status; set on a final one; cleared on leaving; resolution not writable | same | Done |
+| WI-10, U-MNU, P-43 | History (who, when, old, new; no-op edit writes nothing; Former user), clone with sub-tasks, convert, archive and restore need Delete, delete takes sub-tasks | same | Done |
+| U-WAT, P-36 | Creator and commenter watch, assignee does not; watch and stop; Edit holders manage others | `be4`, `be5-collaboration` | Done |
+| WI-07, WI-08, WI-09 | Comments (rights, edited, sanitised HTML, order, paging, archived), attachments (10 MB boundary, 413, inline only for images, SVG and HTML always downloads, history), links (all wordings both ways, duplicates, rights, hidden items) | `api/be5-collaboration` | Done |
+| NT-01, P-05 | Direct and Watching routing, never to the actor, one row when both, counts, mark one and all read, hidden items dropped (P-14) | same | Done |
+| P-32, US-03 | Avatar upload, type read from bytes, SVG and oversize refused, removal, dropped on user delete | same | Done |
+| NV-03 | Stars and recents | same | Done (API only) |
+| P-54 | Mention in a description notifies | same | Pending: contract 0.5.0 says not notified yet (test.fixme) |
+| U-WIV, WI-05, WI-06 screens | UI | | Pending FE-5, FE-6 |
 
 ### 3.4 Later packages
 Work items, boards, search, For you, Summary, Release (P-46), board delete (P-37, P-47) wait for BE-4 to BE-7. Phase 2 (QA-3 to QA-5) is out of the current slice.
@@ -79,4 +96,4 @@ Work items, boards, search, For you, Summary, Release (P-46), board delete (P-37
 - QA-2 Gate 1: scenarios 1 to 8 (PLAN.md 7), side-by-side review (needs the named reviewer), BR-03 audit, a full axe pass per screen.
 
 ## 5. Latest results
-See the tester's report and `docs/DEFECTS.md`. Results at 2026-11-02: delivered baseline (18cfdc3) 55 passed, 3 skipped as expected-pending, 0 failed; WIP commit (51eda51) 58 passed, 0 skipped, 0 failed.
+See the tester's report and `docs/DEFECTS.md`. Totals are given in the report for the commit tested (c6a0f2e at the last run).

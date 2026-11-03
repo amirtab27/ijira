@@ -5,6 +5,19 @@ Owned by the tester. Format and rules are in PLAN.md section 6.3. Add new defect
 ## Open
 
 <!-- Template:
+### DEF-004: Space home placeholder says "No boards" for a space that has a board
+- Severity: S4
+- Owner: FE
+- Requirement: P-55 (minimal /spaces/KEY placeholder), SP-02 (a new space has a board)
+- Work package: FE-3
+- Found: 2026-11-02, HEAD c6a0f2e
+- Steps: 1. Sign in as a site admin. 2. Create a space (or open any space). 3. Open /spaces/KEY.
+- Expected: The placeholder does not contradict the data. `GET /spaces/{key}` returns the space's Kanban board ("{KEY} board").
+- Actual: The Boards section always reads "No boards" (`SpaceHome.tsx` renders the string unconditionally). Misleading, but P-55 makes the page interim until FE-7.
+- Recommendation: list `boards` from the response as plain text, or drop the "No boards" line until FE-7.
+- Evidence: `e2e/tests/ui/fe2-fe3-admin.spec.ts`, "does not claim No boards", marked `test.fail` with this ID; remove the marker when fixed.
+- Status: Open
+
 ### DEF-003: Sidebar state is saved in the browser, not on the server
 - Severity: S3
 - Owner: FE

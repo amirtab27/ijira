@@ -108,3 +108,12 @@ export async function itemRow(id: number) {
     'SELECT status_id, resolution_id, resolved_at FROM work_items WHERE id = $1', [id]);
   return row;
 }
+
+/** Creates a work item through the API (BE-4). */
+export async function createItem(
+  ctx: APIRequestContext, key: string, typeName: string, extra: Record<string, unknown> = {},
+): Promise<{ key: string; id: number; [k: string]: any }> {
+  const res = await ctx.post(`/api/v1/spaces/${key}/work-items`, { data: { workTypeId: await workTypeId(key, typeName), summary: unique(typeName), ...extra } });
+  expect(res.status(), await res.text()).toBe(201);
+  return res.json();
+}
