@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState, type FormEvent } from 'react';
+import { ImagePlus } from 'lucide-react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api, ApiError, unwrap } from '../../api/client';
 import { ME_KEY, useMe, usePageTitle, type Me } from '../../app/session';
 import { Avatar, Button, MessageBanner, Select, Skeleton, TextField, useToast } from '../../components';
@@ -43,8 +44,52 @@ export function Profile() {
           <span className={styles.small}>{me.data.email}</span>
         </div>
       </div>
+      <AvatarControls me={me.data} />
       <DetailsForm me={me.data} />
       <PasswordForm />
+    </div>
+  );
+}
+
+const AVATAR_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
+/** Photo upload (US-03, P-32): JPEG, PNG or WebP up to 2 MB. Saves on its own. */
+function AvatarControls({ me }: { me: Me }) {
+  const queryClient = useQueryClient();
+  const toast = useToast();
+  const input = useRef<HTMLInputElement>(null);
+  const [error, setError] = useState<string>();
+  const [busy, setBusy] = useState(false);
+  const done = (message: string) => { void queryClient.invalidateQueries({ queryKey: ME_KEY }); toast.show({ type: 'success', message }); };
+  const choose = async (file: File | undefined) => {
+    if (!file) return;
+    setError(undefined);
+    if (!AVATAR_TYPES.includes(file.type) || file.size > 2 * 1024 * 1024) { setError(t('avatar.invalid')); return; }
+    setBusy(true);
+    try {
+      const body = new FormData();
+      body.append('file', file);
+      const res = await fetch('/api/v1/me/avatar', { method: 'POST', body, credentials: 'same-origin' });
+      if (!res.ok) throw new Error(String(res.status));
+      done(t('avatar.saved'));
+    } catch {
+      setError(t('avatar.failed'));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const remove = async () => {
+    setBusy(true);
+    try { await unwrap(api.DELETE('/api/v1/me/avatar')); done(t('avatar.removed')); } catch { setError(t('avatar.removeFailed')); } finally { setBusy(false); }
+  };
+  return (
+    <div className={styles.form}>
+      <div style={{ display: 'flex', gap: 8 }}>
+        <Button icon={<ImagePlus size={16} aria-hidden="true" />} loading={busy} onClick={() => input.current?.click()}>{t('avatar.upload')}</Button>
+        {me.avatarUrl && <Button variant="subtle" disabled={busy} onClick={() => void remove()}>{t('avatar.remove')}</Button>}
+        <input ref={input} type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" hidden aria-hidden="true" tabIndex={-1} data-testid="avatar-input" onChange={(e) => { void choose(e.target.files?.[0]); e.target.value = ''; }} />
+      </div>
+      {error && <div role="alert" className={styles.small} style={{ color: 'var(--color-danger-default)' }}>{error}</div>}
     </div>
   );
 }

@@ -14,7 +14,7 @@ const api = (extra: Record<string, (r: Request, b: unknown) => { status: number;
   });
 
 describe('profile (/profile)', () => {
-  it('is reached from the profile menu, with admin-only fields read-only and no avatar controls', async () => {
+  it('is reached from the profile menu, with admin-only fields read-only and with the photo upload', async () => {
     const user = userEvent.setup();
     api();
     renderApp('/for-you');
@@ -23,7 +23,7 @@ describe('profile (/profile)', () => {
     expect(await screen.findByRole('heading', { name: 'Profile' })).toBeInTheDocument();
     expect(screen.getAllByText('Ask a site admin to change this.')).toHaveLength(3);
     expect(screen.getByText('40 hours')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /upload photo/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /upload photo/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
     expect(await axeViolations()).toEqual([]);
   });

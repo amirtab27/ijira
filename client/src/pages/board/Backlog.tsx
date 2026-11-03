@@ -48,7 +48,7 @@ export function Backlog({ board }: { board: { id: number; spaceKey: string } }) 
   if (query.isError) return <div className={styles.section}><MessageBanner type="error" action={<Button size="compact" onClick={() => void query.refetch()}>{t('common.retry')}</Button>}>{t('board.loadFailed')}</MessageBanner></div>;
   const first = query.data.pages[0];
   const items = query.data.pages.flatMap((p) => p.items);
-  const open = (key: string) => setParams((p) => { const n = new URLSearchParams(p); n.set('item', key); return n; });
+  const open = (key: string) => setParams((p) => { const n = new URLSearchParams(p); n.set('item', key); n.set('board', String(board.id)); return n; });
   const reload = () => queryClient.invalidateQueries({ queryKey: ['board', board.id] });
   const fail = () => toast.show({ type: 'error', message: t('item.actionFailed') });
 

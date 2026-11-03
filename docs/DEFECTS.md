@@ -5,6 +5,30 @@ Owned by the tester. Format and rules are in PLAN.md section 6.3. Add new defect
 ## Open
 
 <!-- Template:
+### DEF-006: The keyboard drag announcement names the column by an internal id
+- Severity: S3
+- Owner: FE
+- Requirement: N-A11Y (keyboard path for drag, announced to assistive technology); kanban-board.md drag states
+- Work package: FE-7
+- Found: 2026-11-03, HEAD 35b1208
+- Steps: 1. Open a Kanban board. 2. Focus a card, press Space, then ArrowRight until it is over another column. 3. Read the live region (`[id^=DndLiveRegion]`), or listen with a screen reader. 4. Press Space to drop.
+- Expected: The announcement says which column or status the card is over and where it moved, as the FE-0 preview does ("PTB-61 moved to doing.").
+- Actual: "QYCUPBUT-1 is over 71." and "QYCUPBUT-1 moved to 71.": the id of the drop zone (a status id) is spoken instead of its name. Same on a multi-status column.
+- Evidence: `e2e/tests/ui/fe5-fe7-items-board.spec.ts`, "the drag announcement names the column", marked `test.fail` with this ID.
+- Status: Open
+
+### DEF-005: Statuses and Workflows pages do not follow the permission rule for ordinary Users
+- Severity: S3
+- Owner: FE
+- Requirement: status-admin.md ("Site admins only. Others: shell's permission-denied page"); workflow-admin.md route line ("Site admins only (P-41)"); shell.md section 7 (403 shows "You don't have access")
+- Work package: FE-4
+- Found: 2026-11-03, HEAD 35b1208
+- Steps: 1. Sign in as an ordinary User. 2. Open /settings/statuses. 3. Open /settings/workflows.
+- Expected: Both show the permission-denied page, as /settings/users does.
+- Actual: /settings/statuses shows "Something went wrong" (a server-error page, with Try again). /settings/workflows shows the full list, including a "Create workflow" button; the API refuses the action (403), so no data is exposed, but the page contradicts the spec. (workflow-admin.md also describes a read-only editor for space admins, so the list may be intended to stay readable: the designer should say which.)
+- Evidence: `e2e/tests/ui/fe4-workflows.spec.ts`, the two "ordinary User sees the no-access page" tests, marked `test.fail` with this ID.
+- Status: Open
+
 ### DEF-004: Space home placeholder says "No boards" for a space that has a board
 - Severity: S4
 - Owner: FE
@@ -66,5 +90,6 @@ Owned by the tester. Format and rules are in PLAN.md section 6.3. Add new defect
 - Actual: `label-content-name-mismatch` on `li[role=treeitem][data-node-id=s1]`: the accessible name is "PTB, Starred" (aria-labelledby the link) while the item's text content also includes its nested child group. Not raised for collapsed items. The nested group is the standard tree pattern, so this is probably an axe false positive; reporting for the frontend to confirm or to give the rule an exception with a reason. Voice-control users say the visible text ("PTB"), which does match the name, so the user impact looks nil.
 - Evidence: `e2e/tests/ui/fe0-components.spec.ts` (axe test disables this one rule, with a comment pointing here)
 - Status: Open
+- Update 2026-11-03: the same axe rule also fires on inline-edit value buttons on the work item page (accessible name is the label plus the value, e.g. "Original estimate Add…", which does contain the visible text). Likely the same false positive; the axe tests for FE-5 and FE-7 disable the rule.
 
 ## Closed

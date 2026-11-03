@@ -66,7 +66,7 @@ export const keyFromName = (name: string): string => {
 export const SPACE_KEY_PATTERN = /^[A-Z]{2,10}$/;
 
 export const PRIORITY_ICON_KEYS: ApiSchemas['PriorityIcon'][] = ['chevrons-up', 'chevron-up', 'equal', 'chevron-down', 'chevrons-down'];
-const PRIORITY_FOR_ICON = { 'chevrons-up': 'highest', 'chevron-up': 'high', equal: 'medium', 'chevron-down': 'low', 'chevrons-down': 'lowest' } as const;
+export const PRIORITY_FOR_ICON = { 'chevrons-up': 'highest', 'chevron-up': 'high', equal: 'medium', 'chevron-down': 'low', 'chevrons-down': 'lowest' } as const;
 
 /** A priority's glyph, from the API's icon name. */
 export function PriorityGlyph({ icon, label }: { icon: ApiSchemas['PriorityIcon']; label: string }) {

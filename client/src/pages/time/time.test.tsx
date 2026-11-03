@@ -113,6 +113,7 @@ describe('time tracking on the work item', () => {
     const user = userEvent.setup();
     const { calls } = mock(me, { 'DELETE /api/v1/worklogs/3': () => ({ status: 204 }) });
     renderApp('/browse/PTB-1');
+    await user.click(await screen.findByRole('tab', { name: 'Work log' }));
     const section = await screen.findByRole('region', { name: 'Work log' });
     expect(await within(section).findByText(/Asha Rao logged 3h/)).toBeInTheDocument();
     expect(within(section).getByText('Total logged 3h')).toBeInTheDocument();

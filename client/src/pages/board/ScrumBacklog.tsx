@@ -1,11 +1,12 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronDown, ChevronRight, Flag, Inbox, MoreHorizontal, Target, TriangleAlert } from 'lucide-react';
+import { ChevronDown, ChevronRight, Flag, GripVertical, Inbox, MoreHorizontal, Target, TriangleAlert } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import type { DragEndEvent } from '@dnd-kit/core';
 import { api, unwrap, type ApiSchemas } from '../../api/client';
 import { useMe } from '../../app/session';
 import {
-  Avatar, AvatarGroup, Button, Checkbox, DropdownMenu, EmptyState, InlineEdit, Lozenge, MessageBanner, Select, Skeleton, Tag, TextField, Tooltip, useToast, type MenuEntry,
+  Avatar, AvatarGroup, Button, Checkbox, DragDrop, DragHandleItem, DropdownMenu, DropZone, EmptyState, InlineEdit, Lozenge, MessageBanner, Select, Skeleton, Tag, TextField, Tooltip, useToast, type MenuEntry,
 } from '../../components';
 import { t } from '../../i18n';
 import { cx } from '../../lib/cx';
@@ -52,6 +53,7 @@ export function ScrumBacklog({ board }: { board: { id: number; spaceKey: string 
   const [cursor, setCursor] = useState<string | null | undefined>(undefined);
   const [loadingMore, setLoadingMore] = useState(false);
   const [renameId, setRenameId] = useState<number | null>(null);
+  const [dragKey, setDragKey] = useState<string | null>(null);
 
   const query = useQuery({ queryKey: planningKey(board.id), queryFn: () => unwrap(api.GET('/api/v1/boards/{id}/planning', { params: { path: { id: board.id } } })), retry: false });
   useEffect(() => { setExtra([]); setCursor(undefined); }, [query.data]);
@@ -144,15 +146,49 @@ export function ScrumBacklog({ board }: { board: { id: number; spaceKey: string 
     ];
   };
 
-  const open = (key: string) => setParam({ item: key });
+  const open = (key: string) => setParam({ item: key, board: String(board.id) });
+  const sectionOf = (key: string): number | null | undefined => {
+    for (const sp of data.sprints) if (sp.rows.some((r) => r.key === key)) return sp.id;
+    return backlogRows.some((r) => r.key === key) ? null : undefined;
+  };
+  const rowsOf = (section: number | null): Row[] => (section === null ? backlogRows : data.sprints.find((x) => x.id === section)?.rows ?? []);
+  const onDragEnd = (e: DragEndEvent) => {
+    setDragKey(null);
+    const key = String(e.active.id);
+    const over = e.over ? String(e.over.id) : null;
+    const from = sectionOf(key);
+    if (!over || from === undefined) return;
+    const keys = selected.has(key) && selected.size > 1 ? [...selected] : [key];
+    if (over.startsWith('row:')) {
+      const target = over.slice(4);
+      const to = sectionOf(target);
+      if (to === undefined || target === key) return;
+      if (to === from) {
+        const rows = rowsOf(from);
+        void rankRow(key, rows.findIndex((r) => r.key === key) < rows.findIndex((r) => r.key === target) ? { afterKey: target } : { beforeKey: target });
+      } else if (canManage) {
+        const label = targets.find((x) => x.id === to)?.label ?? '';
+        void moveTo(keys, to, label).then(() => { if (keys.length === 1) void rankRow(key, { beforeKey: target }); });
+      }
+    } else if (over.startsWith('sec:') && canManage) {
+      const to = over === 'sec:backlog' ? null : Number(over.slice(4));
+      if (to === from && keys.length === 1) return;
+      void moveTo(keys, to, targets.find((x) => x.id === to)?.label ?? '');
+    }
+  };
+  const dragRow = dragKey ? allRows.find((r) => r.key === dragKey) : undefined;
   const statistic = data.estimationStatistic;
   const active = data.sprints.filter((s) => s.state === 'active');
   const emptyAll = data.sprints.length === 0 && backlogRows.length === 0;
 
   const renderRows = (rows: Row[], sectionId: number | null) => {
     const shown = rows.filter(matches);
-    return shown.map((r) => <PlanRow key={r.key} row={r} statistic={statistic} canSelect={canManage} selected={selected.has(r.key)} anySelected={selected.size > 0} timeZone={me?.timeZone}
-      menu={rowMenu(r, sectionId, rows)} onToggle={() => toggleSelect(r.key)} onOpen={() => open(r.key)} />);
+    return shown.map((r) => (
+      <DropZone key={r.key} id={`row:${r.key}`} invalid={!data.canEdit}>
+        <PlanRow row={r} statistic={statistic} canSelect={canManage} selected={selected.has(r.key)} anySelected={selected.size > 0} timeZone={me?.timeZone} draggable={data.canEdit}
+          menu={rowMenu(r, sectionId, rows)} onToggle={() => toggleSelect(r.key)} onOpen={() => open(r.key)} />
+      </DropZone>
+    ));
   };
   const count = (rows: Row[], total: number) => (filtered ? t('scrum.sectionCountOf', { shown: rows.filter(matches).length, total }) : t('scrum.sectionCount', { count: total }));
 
@@ -177,6 +213,8 @@ export function ScrumBacklog({ board }: { board: { id: number; spaceKey: string 
         <FilterPopover cards={allRows} values={popover} count={popoverCount} onChange={(name, v) => setParam({ [name]: v.join('|') || null })} onClear={() => setParam({ type: null, label: null, epic: null, priority: null, fix: null })} />
         {filtered && <Button variant="subtle" onClick={clearAll}>{t('scrum.clearFilters')}</Button>}
       </div>
+      <DragDrop describe={(id) => String(id).replace(/^(row|sec):/, '')} activeId={dragKey} onDragStart={(e) => setDragKey(String(e.active.id))} onDragEnd={onDragEnd} onDragCancel={() => setDragKey(null)}
+        renderOverlay={() => (dragRow ? <div className={styles.row}>{dragRow.key} {dragRow.summary}</div> : null)}>
       <div className={styles.section}>
         {data.sprints.map((s) => {
           const isCollapsed = collapsed.has(s.id);
@@ -198,6 +236,7 @@ export function ScrumBacklog({ board }: { board: { id: number; spaceKey: string 
           const shown = s.rows.filter(matches);
           return (
             <section key={s.id} aria-label={s.name}>
+              <DropZone id={`sec:${s.id}`} invalid={!canManage}>
               <div className={styles.sprintHeader}>
                 <button type="button" className={styles.sprintToggle} aria-expanded={!isCollapsed} aria-label={t('scrum.toggle', { name: s.name })} onClick={() => toggleCollapse(s.id)}>
                   {isCollapsed ? <ChevronRight size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />}
@@ -230,9 +269,10 @@ export function ScrumBacklog({ board }: { board: { id: number; spaceKey: string 
                 {canManage && s.state === 'active' && <Button onClick={() => setDialog({ kind: 'complete', sprint })}>{t('scrum.completeSprint')}</Button>}
                 {menu.length > 0 && <DropdownMenu align="end" items={menu} trigger={<Button variant="icon" size="compact" label={t('scrum.sprintMenu', { name: s.name })} icon={<MoreHorizontal size={16} aria-hidden="true" />} />} />}
               </div>
+              </DropZone>
               {!isCollapsed && (
                 <>
-                  {s.rows.length === 0 ? <div className={styles.emptyBox}>{t('scrum.emptySprint')}</div>
+                  {s.rows.length === 0 ? <DropZone id={`sec:${s.id}`} invalid={!canManage}><div className={styles.emptyBox}>{t('scrum.emptySprint')}</div></DropZone>
                     : shown.length === 0 ? <p className={styles.meta}>{t('scrum.noMatch')}</p> : <div className={styles.rowList}>{renderRows(s.rows, s.id)}</div>}
                   {data.canEdit && <PlanCreate boardId={board.id} spaceKey={board.spaceKey} sprintId={s.id} />}
                 </>
@@ -241,10 +281,12 @@ export function ScrumBacklog({ board }: { board: { id: number; spaceKey: string 
           );
         })}
         <section aria-label={t('scrum.backlogHeading')}>
+          <DropZone id="sec:backlog" invalid={!canManage}>
           <div className={styles.sprintHeader}>
             <strong style={{ flex: 1 }}>{t('scrum.backlogHeading')} <span className={styles.meta}>({count(backlogRows, data.backlog.count)})</span></strong>
             {canManage && <Button onClick={() => void createSprint()}>{t('scrum.createSprint')}</Button>}
           </div>
+          </DropZone>
           {backlogRows.length === 0 ? (
             emptyAll ? (
               <EmptyState variant="compact" icon={Inbox} title={t('scrum.emptyBacklogTitle')} description={t('scrum.emptyBacklog')} />
@@ -255,6 +297,7 @@ export function ScrumBacklog({ board }: { board: { id: number; spaceKey: string 
           {emptyAll && canManage && <p className={styles.meta}>{t('scrum.createSprintHint')}</p>}
         </section>
       </div>
+      </DragDrop>
       {selected.size > 0 && (
         <div className={styles.selectionBar} role="region" aria-label={t('scrum.selected', { count: selected.size })}>
           <span aria-live="polite">{t('scrum.selected', { count: selected.size })}</span>
@@ -287,15 +330,18 @@ function PlanCreate({ boardId, spaceKey, sprintId }: { boardId: number; spaceKey
   );
 }
 
-function PlanRow({ row, statistic, canSelect, selected, anySelected, timeZone, menu, onToggle, onOpen }: {
-  row: Row; statistic: Planning['estimationStatistic']; canSelect: boolean; selected: boolean; anySelected: boolean; timeZone?: string; menu: MenuEntry[]; onToggle: () => void; onOpen: () => void;
+function PlanRow({ row, statistic, canSelect, selected, anySelected, timeZone, menu, onToggle, onOpen, draggable }: {
+  draggable?: boolean; row: Row; statistic: Planning['estimationStatistic']; canSelect: boolean; selected: boolean; anySelected: boolean; timeZone?: string; menu: MenuEntry[]; onToggle: () => void; onOpen: () => void;
 }) {
   const [expanded, setExpanded] = useState(false);
   const overdue = row.dueDate && !row.status.isFinal && row.dueDate <= todayDateOnly(new Date(), timeZone);
   const estimate = estimateText(statistic, { minutes: row.originalEstimateMinutes, points: row.storyPoints });
   return (
     <>
+      <DragHandleItem id={row.key} disabled={!draggable}>
+      {({ handleRef, handleProps }) => (
       <div className={cx(styles.row, row.flagged && styles.cardFlagged, selected && styles.rowSelected)} role="group" aria-label={`${row.key} ${row.summary}`}>
+        {draggable ? <button type="button" ref={handleRef as never} className={styles.dragHandle} aria-label={t('scrum.dragHandle', { key: row.key })} {...handleProps}><GripVertical size={16} aria-hidden="true" /></button> : <span style={{ width: 16 }} />}
         {row.subtaskCount > 0
           ? <button type="button" className={styles.linkButton} aria-expanded={expanded} aria-label={t('scrum.expand', { key: row.key })} onClick={() => setExpanded((e) => !e)}>{expanded ? <ChevronDown size={16} aria-hidden="true" /> : <ChevronRight size={16} aria-hidden="true" />}</button>
           : <span style={{ width: 16 }} />}
@@ -315,6 +361,8 @@ function PlanRow({ row, statistic, canSelect, selected, anySelected, timeZone, m
         <Avatar user={row.assignee ? toAvatarUser(row.assignee) : null} size="small" />
         <DropdownMenu align="end" items={menu} trigger={<Button variant="icon" size="compact" label={t('scrum.rowMenu', { key: row.key })} icon={<MoreHorizontal size={16} aria-hidden="true" />} />} />
       </div>
+      )}
+      </DragHandleItem>
       {expanded && row.subtasks.map((s) => (
         <div key={s.key} className={styles.row} style={{ paddingLeft: 32 }} role="group" aria-label={`${s.key} ${s.summary}`}>
           <WorkTypeTile icon={s.workType.icon as never} color={s.workType.color as never} label={s.workType.name} />

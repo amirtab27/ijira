@@ -106,3 +106,21 @@ export function DropZone({ id, invalid, active, children, className }: DropZoneP
     </div>
   );
 }
+
+export interface DragHandleItemProps {
+  id: UniqueIdentifier;
+  disabled?: boolean;
+  className?: string;
+  /** Spread `handleProps` and `handleRef` on a single button: only it lifts the item, so the item can hold other controls. */
+  children: (handle: { handleRef: (el: HTMLElement | null) => void; handleProps: Record<string, unknown> }) => ReactNode;
+}
+
+/** A draggable whose handle is a dedicated button, for rows with their own checkbox, links and menu. */
+export function DragHandleItem({ id, disabled, className, children }: DragHandleItemProps) {
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, isDragging } = useDraggable({ id, disabled });
+  return (
+    <div ref={setNodeRef} className={cx(isDragging && styles.placeholder, className)}>
+      {children({ handleRef: setActivatorNodeRef, handleProps: { ...attributes, ...listeners } })}
+    </div>
+  );
+}

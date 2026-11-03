@@ -9,15 +9,17 @@ export function ItemPanelHost() {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const key = params.get('item');
+  const boardId = Number(params.get('board')) || undefined;
   if (!key) return null;
   const close = () => {
     const next = new URLSearchParams(params);
     next.delete('item');
+    next.delete('board');
     setParams(next);
   };
   return (
     <SidePanel open onOpenChange={(open) => { if (!open) close(); }} title={t('item.page')} closeOnOutsideClick={false}>
-      <WorkItemView itemKey={key} form="panel" onClose={close} onOpenFull={() => navigate(itemUrl(key))} />
+      <WorkItemView itemKey={key} form="panel" boardId={boardId} onClose={close} onOpenFull={() => navigate(itemUrl(key))} />
     </SidePanel>
   );
 }

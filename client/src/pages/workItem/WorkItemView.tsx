@@ -12,9 +12,11 @@ import {
 import { t } from '../../i18n';
 import { formatDate, formatDuration, formatRelativeTime, todayDateOnly } from '../../lib/format';
 import { PageState, pageStateFor } from '../../shell/PageState';
-import { PriorityGlyph, WorkTypeTile, toAvatarUser } from '../spaces/shared';
+import { PriorityGlyph, WorkTypeTile, lookupUsers, toAvatarUser } from '../spaces/shared';
 import { TimeSection } from '../time/TimeSection';
-import { WorkLogList } from '../time/WorkLogList';
+import { Activity, mentionedIds } from './Activity';
+import { Attachments, AttachButton } from './Attachments';
+import { Links } from './Links';
 import { LogWorkDialog } from '../time/LogWorkDialog';
 import { useCreateDialog } from './CreateDialog';
 import { itemKey, itemUrl, useSpaceMeta, useWorkItem, type UserSummary, type WorkItem } from './data';
@@ -44,7 +46,7 @@ function useUpdate(item: WorkItem) {
 }
 
 /** The work item view (U-WIV) as a page or a side panel's body. */
-export function WorkItemView({ itemKey: key, form, onClose, onOpenFull }: { itemKey: string; form: ItemForm; onClose?: () => void; onOpenFull?: () => void }) {
+export function WorkItemView({ itemKey: key, form, boardId, onClose, onOpenFull }: { itemKey: string; form: ItemForm; /** The board the panel was opened from, for its time tracking setting (SC-20). */ boardId?: number; onClose?: () => void; onOpenFull?: () => void }) {
   const query = useWorkItem(key);
   const navigate = useNavigate();
   if (query.isPending) return <div className={styles.page} aria-busy="true"><Skeleton width="60%" height="var(--space-300)" /><Skeleton height="120px" /><Skeleton height="80px" /></div>;
@@ -56,10 +58,10 @@ export function WorkItemView({ itemKey: key, form, onClose, onOpenFull }: { item
   if (form === 'page' && item.movedFrom && item.key.toLowerCase() !== key.toLowerCase()) {
     navigate(itemUrl(item.key), { replace: true, state: { movedFrom: item.movedFrom } });
   }
-  return <ItemBody item={item} form={form} onClose={onClose} onOpenFull={onOpenFull} />;
+  return <ItemBody item={item} form={form} boardId={boardId} onClose={onClose} onOpenFull={onOpenFull} />;
 }
 
-function ItemBody({ item, form, onClose, onOpenFull }: { item: WorkItem; form: ItemForm; onClose?: () => void; onOpenFull?: () => void }) {
+function ItemBody({ item, form, boardId, onClose, onOpenFull }: { item: WorkItem; form: ItemForm; boardId?: number; onClose?: () => void; onOpenFull?: () => void }) {
   const update = useUpdate(item);
   const toast = useToast();
   const queryClient = useQueryClient();
@@ -68,6 +70,9 @@ function ItemBody({ item, form, onClose, onOpenFull }: { item: WorkItem; form: I
   const create = useCreateDialog();
   const meta = useSpaceMeta(item.spaceKey);
   const meId = useMe().data?.id ?? 0;
+  const [linking, setLinking] = useState(false);
+  const cached = useQueryClient();
+  const timeOff = form === 'panel' && boardId !== undefined && cached.getQueriesData<{ display?: { timeTracking: boolean } }>({ queryKey: ['board', boardId] }).some(([, d]) => d?.display?.timeTracking === false);
 
   const watch = async () => {
     try {
@@ -123,6 +128,8 @@ function ItemBody({ item, form, onClose, onOpenFull }: { item: WorkItem; form: I
       </h1>
       {edit && (
         <div className={styles.actionRow}>
+          <Button size="compact" icon={<LinkIcon size={16} aria-hidden="true" />} onClick={() => setLinking(true)}>{t('links.link')}</Button>
+          <AttachButton item={item} />
           {item.workType.level >= 0 && !isEpic && item.workType.level !== -1 && item.permissions.create && (
             <Button size="compact" icon={<ListPlus size={16} aria-hidden="true" />} onClick={() => create.open({ spaceKey: item.spaceKey, parentKey: item.key, workTypeId: meta.workTypes.find((w) => w.level === -1)?.id })}>{t('item.addChild')}</Button>
           )}
@@ -135,13 +142,15 @@ function ItemBody({ item, form, onClose, onOpenFull }: { item: WorkItem; form: I
         <div className={styles.left}>
           <Description item={item} edit={edit} />
           {item.workType.level !== -1 && (isLevel0 || isEpic) && <ChildItems item={item} />}
-          <WorkLogList item={item} />
+          <Links item={item} adding={linking} onAddingChange={setLinking} />
+          <Attachments item={item} />
+          <Activity item={item} hideWorkLog={timeOff} />
         </div>
         <div className={styles.right}>
           <StatusButton item={item} />
           {item.flagged && <span className={styles.small}><Flag size={14} aria-hidden="true" /> {t('item.flagged')}</span>}
           <Details item={item} edit={edit} />
-          <TimeSection item={item} />
+          {!timeOff && <TimeSection item={item} />}
           <div className={styles.small}>
             <div>{t('item.created', { time: formatRelativeTime(item.createdAt) })}</div>
             <div>{t('item.updated', { time: formatRelativeTime(item.updatedAt) })}</div>
@@ -175,11 +184,11 @@ function Description({ item, edit }: { item: WorkItem; edit: boolean }) {
     <section className={styles.section} aria-labelledby="item-desc">
       <h2 id="item-desc" className={styles.sectionTitle}>{t('item.description')}</h2>
       <RichTextEditor
-        key={item.updatedAt} label={t('item.description')} html={item.description} readOnly={!edit} saving={saving}
+        key={item.updatedAt} label={t('item.description')} html={item.description} readOnly={!edit} saving={saving} searchMentions={edit ? (q) => lookupUsers(q, item.spaceKey).then((l) => l.map(toAvatarUser)) : undefined}
         collapsedPlaceholder={edit && !item.description ? t('item.descriptionPlaceholder') : undefined}
         onSave={(_json, html) => {
           setSaving(true);
-          update({ description: html }).then(() => toast.show({ type: 'success', message: t('item.descriptionSave') })).catch(() => {}).finally(() => setSaving(false));
+          update({ description: html, descriptionMentionedUserIds: mentionedIds(html) }).then(() => toast.show({ type: 'success', message: t('item.descriptionSave') })).catch(() => {}).finally(() => setSaving(false));
         }}
       />
     </section>

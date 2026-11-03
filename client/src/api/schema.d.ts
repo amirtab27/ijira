@@ -2233,6 +2233,140 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Global search: a key jump, work items, spaces, boards and people (SE-01)
+         * @description Limited to what the caller may see (P-14). Work items match by key, summary and description, recently viewed first. A key such as ptb-60 gives keyJump when the caller can see it. People are active users with name, email and time zone only (P-45). For the empty query use GET /me/recent-items, /me/recent-boards and /me/recent-spaces.
+         */
+        get: operations["globalSearch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/recent-boards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Boards the caller opened, most recent first, up to 20
+         * @description Opening a board with GET /boards/{id} records it.
+         */
+        get: operations["listRecentBoards"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/for-you/assigned": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * For you, Assigned to me: not in a final status (P-34)
+         * @description Due date soonest first, undated last, then most recent update. Archived items and spaces the caller cannot see are left out.
+         */
+        get: operations["listAssignedToMe"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/for-you/recent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** For you, Recent: items the caller opened, most recent first, up to 50 */
+        get: operations["listForYouRecent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/for-you/watching": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** For you, Watching: items the caller watches, most recently updated first */
+        get: operations["listForYouWatching"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{key}/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The Summary tab: counts and breakdowns for the whole space (U-SUM)
+         * @description Archived items are left out. Completed counts final statuses by resolved time (P-20); due soon leaves out final statuses (P-48); "7 days" is 7 x 24 hours back and today plus 6 dates forward in the caller's time zone. Starred spaces and boards come from GET /me/stars.
+         */
+        get: operations["getSpaceSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{key}/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recent activity in the space: created, changed and commented, newest first (U-SUM)
+         * @description Ask for limit=10, then page on with the cursor.
+         */
+        get: operations["listSpaceActivity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4362,6 +4496,153 @@ export interface components {
         };
         ParallelSprintsDto: {
             enabled: boolean;
+        };
+        ItemHitDto: {
+            /** @example PTB-60 */
+            key: string;
+            summary: string;
+            spaceKey: string;
+            spaceName: string;
+            workType: components["schemas"]["ItemWorkTypeDto"];
+            status: components["schemas"]["ItemStatusDto"];
+        };
+        SpaceHitDto: {
+            id: number;
+            key: string;
+            name: string;
+            /** @description Lucide icon. */
+            icon: string;
+        };
+        BoardHitDto: {
+            id: number;
+            name: string;
+            type: components["schemas"]["BoardType"];
+            spaceKey: string;
+            spaceName: string;
+        };
+        PersonHitDto: {
+            id: number;
+            displayName: string;
+            email: string;
+            /** @example Europe/London */
+            timeZone: string;
+            avatarUrl: string | null;
+            initials: string;
+        };
+        SearchResultDto: {
+            /** @description When the text is a key such as PTB-60 (any case, or an old key) and the caller can see that item: the "Go to PTB-60" row. Null otherwise, with no hint that a hidden key exists (P-14). */
+            keyJump: (components["schemas"]["ItemHitDto"] | null) & components["schemas"]["ItemHitDto"];
+            /** @description Up to 6. Matches key, summary and description; recently viewed matches first (SE-01), then relevance. The key-jump item is not repeated. */
+            items: components["schemas"]["ItemHitDto"][];
+            /** @description Up to 3. */
+            spaces: components["schemas"]["SpaceHitDto"][];
+            /** @description Up to 3. */
+            boards: components["schemas"]["BoardHitDto"][];
+            /** @description Up to 3 active people (P-45). */
+            people: components["schemas"]["PersonHitDto"][];
+        };
+        RecentBoardDto: {
+            id: number;
+            name: string;
+            type: components["schemas"]["BoardType"];
+            spaceKey: string;
+            spaceName: string;
+            /** Format: date-time */
+            viewedAt: string;
+        };
+        RecentBoardListDto: {
+            /** @description Most recently opened first, up to 20. Opening a board with GET /boards/{id} records it. */
+            items: components["schemas"]["RecentBoardDto"][];
+        };
+        ForYouItemDto: {
+            key: string;
+            summary: string;
+            spaceKey: string;
+            spaceName: string;
+            workType: components["schemas"]["ItemWorkTypeDto"];
+            /** @description Colour by category only (P-07); isFinal drives the overdue rule (P-17). */
+            status: components["schemas"]["ItemStatusDto"];
+            priority: (components["schemas"]["ItemPriorityDto"] | null) & components["schemas"]["ItemPriorityDto"];
+            assignee: (components["schemas"]["UserSummaryDto"] | null) & components["schemas"]["UserSummaryDto"];
+            /** @example 2026-11-30 */
+            dueDate: string | null;
+            /** Format: date-time */
+            updatedAt: string;
+            /**
+             * Format: date-time
+             * @description Recent tab only.
+             */
+            viewedAt: string | null;
+        };
+        ForYouListDto: {
+            /** @description Null on the last page. */
+            nextCursor: string | null;
+            items: components["schemas"]["ForYouItemDto"][];
+        };
+        SummaryTilesDto: {
+            /** @description In a final status and resolved in the last 7 x 24 hours (P-20). */
+            completed: number;
+            /** @description Updated in the last 7 x 24 hours. */
+            updated: number;
+            /** @description Created in the last 7 x 24 hours. */
+            created: number;
+            /** @description Due today or in the next 6 days (the caller's time zone), not in a final status (P-48). */
+            dueSoon: number;
+        };
+        StatusBreakdownDto: {
+            status: components["schemas"]["ItemStatusDto"];
+            count: number;
+        };
+        PriorityBreakdownDto: {
+            /** @description Null is "No priority". */
+            priority: (components["schemas"]["ItemPriorityDto"] | null) & components["schemas"]["ItemPriorityDto"];
+            count: number;
+        };
+        WorkTypeBreakdownDto: {
+            workType: components["schemas"]["ItemWorkTypeDto"];
+            count: number;
+        };
+        WorkloadDto: {
+            /** @description Null is "Unassigned" (last). */
+            assignee: (components["schemas"]["UserSummaryDto"] | null) & components["schemas"]["UserSummaryDto"];
+            /** @description Open work items: not in a final status. */
+            count: number;
+        };
+        SpaceSummaryDto: {
+            /** @description Work items in the space, archived and deleted excluded: the base of every percentage. */
+            total: number;
+            tiles: components["schemas"]["SummaryTilesDto"];
+            /** @description Each status in use, by category (to do, in progress, done), then count. */
+            statuses: components["schemas"]["StatusBreakdownDto"][];
+            /** @description The space's priorities in order, then "No priority" when some items have none. */
+            priorities: components["schemas"]["PriorityBreakdownDto"][];
+            /** @description Count, high to low. */
+            workTypes: components["schemas"]["WorkTypeBreakdownDto"][];
+            /** @description Top 10 people by open items, "Unassigned" last. */
+            workload: components["schemas"]["WorkloadDto"][];
+            /** @description People beyond the top 10 ("Other ({n} people)"). */
+            otherPeople: number;
+            /** @description Open items held by those other people. */
+            otherCount: number;
+        };
+        /** @enum {string} */
+        ActivityKind: "created" | "changed" | "commented";
+        ActivityDto: {
+            kind: components["schemas"]["ActivityKind"];
+            actor: (components["schemas"]["UserSummaryDto"] | null) & components["schemas"]["UserSummaryDto"];
+            itemKey: string;
+            itemSummary: string;
+            /** @description For changed: the history field, such as status or priority. */
+            field: string | null;
+            newValue: string | null;
+            /** Format: date-time */
+            at: string;
+        };
+        ActivityListDto: {
+            /** @description Null on the last page. */
+            nextCursor: string | null;
+            /** @description Newest first. */
+            items: components["schemas"]["ActivityDto"][];
         };
         PageInfoDto: {
             /** @description Null on the last page. */
@@ -13736,6 +14017,292 @@ export interface operations {
             };
             /** @description Signed in but not permitted */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    globalSearch: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchResultDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    listRecentBoards: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecentBoardListDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    listAssignedToMe: {
+        parameters: {
+            query?: {
+                /** @description Opaque; pass back nextCursor from the previous page. */
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForYouListDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    listForYouRecent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForYouListDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    listForYouWatching: {
+        parameters: {
+            query?: {
+                /** @description Opaque; pass back nextCursor from the previous page. */
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForYouListDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    getSpaceSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpaceSummaryDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    listSpaceActivity: {
+        parameters: {
+            query?: {
+                /** @description Opaque; pass back nextCursor from the previous page. */
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityListDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

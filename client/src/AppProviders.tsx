@@ -5,15 +5,14 @@ import { createQueryClient } from './api/queryClient';
 import { SessionWatcher } from './app/session';
 import { ShortcutProvider } from './app/shortcuts';
 import { ToastProvider } from './components';
-import { createMockSource } from './pages/forYou/mockSource';
+import { createApiSource } from './pages/forYou/apiSource';
 import { ForYouSourceProvider } from './pages/forYou/ForYou';
-import { unavailableSource } from './pages/forYou/source';
 
 /**
  * For you runs on fictional data in development until BE-7 and BE-5 publish their endpoints.
  * A production build has no mock: the lists show their error state rather than fake work items.
  */
-const forYouSource = import.meta.env.DEV ? createMockSource() : unavailableSource;
+const forYouSource = createApiSource();
 
 export function AppProviders({ children }: { children: ReactNode }) {
   const [queryClient] = useState(createQueryClient);

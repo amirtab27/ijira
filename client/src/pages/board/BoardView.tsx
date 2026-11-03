@@ -234,7 +234,7 @@ export function BoardView({ board, data }: { board: { id: number; spaceKey: stri
   };
   const cardNode = (card: Card, column: Column) => (
     <DropZone key={card.key} id={`card:${card.key}`} invalid={!canEdit}>
-      <div className={styles.cardWrap} onClick={() => setParam({ item: card.key })} onKeyDown={(e) => { if (e.key === 'Enter' && (e.target as HTMLElement).getAttribute('aria-roledescription') === 'draggable') setParam({ item: card.key }); }}>
+      <div className={styles.cardWrap} onClick={() => setParam({ item: card.key, board: String(board.id) })} onKeyDown={(e) => { if (e.key === 'Enter' && (e.target as HTMLElement).getAttribute('aria-roledescription') === 'draggable') setParam({ item: card.key, board: String(board.id) }); }}>
         <DraggableItem id={card.key} disabled={!canEdit}>
           <CardView card={card} display={display} isLast={column.isLast} timeZone={me?.timeZone} selected={selectedKey === card.key} busy={busyKeys.has(card.key)} showStatus={column.statuses.length > 1} />
         </DraggableItem>

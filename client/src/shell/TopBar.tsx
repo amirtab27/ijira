@@ -2,6 +2,8 @@ import { Plus, Settings } from 'lucide-react';
 import { useCreateDialog } from '../pages/workItem/CreateDialog';
 import { Link, useNavigate } from 'react-router-dom';
 import { useProductName, useSignOut, type Me } from '../app/session';
+import { SearchField } from './SearchField';
+import { NotificationBell } from './NotificationBell';
 import { Avatar, Button, DropdownMenu, Skeleton, useToast } from '../components';
 import { t } from '../i18n';
 import styles from './Shell.module.css';
@@ -24,8 +26,10 @@ export function TopBar({ me }: { me: Me | undefined }) {
         <img src="/integra-logo.png" alt="" width={56} height={24} className={styles.logo} />
         <span className={styles.productName}>{productName}</span>
       </Link>
+      {me && <SearchField />}
       <div className={styles.spacer} />
       {me && <Button variant="primary" size="compact" icon={<Plus size={16} aria-hidden="true" />} onClick={() => create.open()}>{t('topBar.create')}</Button>}
+      {me && <NotificationBell />}
       {me?.siteRole === 'admin' && (
         <DropdownMenu
           align="end"
