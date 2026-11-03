@@ -28,3 +28,5 @@
 .panelBody { padding: var(--space-200); }
 @media (max-width: 1023px) { .columns { grid-template-columns: 1fr; } .right { position: static; order: -1; } }
 @media print { .headerActions, .actionRow { display: none; } }
+.valueButton { background: none; border: 0; padding: var(--space-050) var(--space-100); margin: 0 calc(-1 * var(--space-100)); border-radius: var(--radius-control); cursor: pointer; font: inherit; color: inherit; text-align: left; width: 100%; min-height: var(--size-control-default); display: inline-flex; align-items: center; }
+.valueButton:hover { background: var(--color-surface-hovered); }

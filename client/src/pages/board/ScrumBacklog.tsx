@@ -13,6 +13,7 @@ import { formatDate, formatDuration, todayDateOnly } from '../../lib/format';
 import { PriorityGlyph, WorkTypeTile, toAvatarUser } from '../spaces/shared';
 import { InlineCreate } from '../workItem/InlineCreate';
 import { boardUrl } from './data';
+import { FilterPopover } from './FilterPopover';
 import { CompleteSprintDialog, DeleteSprintDialog, SprintDialog, type Sprint } from './SprintDialogs';
 import styles from './board.module.css';
 
@@ -38,6 +39,10 @@ export function ScrumBacklog({ board }: { board: { id: number; spaceKey: string 
   const [params, setParams] = useSearchParams();
   const q = params.get('q') ?? '';
   const assignees = (params.get('assignees') ?? '').split(',').filter(Boolean);
+  const quick = (params.get('quick') ?? '').split(',').filter(Boolean).map(Number);
+  const pf = (name: string) => (params.get(name) ?? '').split('|').filter(Boolean);
+  const popover: Record<'type' | 'label' | 'epic' | 'priority' | 'fix', string[]> = { type: pf('type'), label: pf('label'), epic: pf('epic'), priority: pf('priority'), fix: pf('fix') };
+  const popoverCount = Object.values(popover).filter((v) => v.length > 0).length;
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [collapsed, setCollapsed] = useState<Set<number>>(() => {
     try { return new Set(JSON.parse(localStorage.getItem(`ijira.sprints.collapsed.${board.id}`) ?? '[]') as number[]); } catch { return new Set(); }
@@ -65,13 +70,20 @@ export function ScrumBacklog({ board }: { board: { id: number; spaceKey: string 
     for (const [k, v] of Object.entries(changes)) { if (v) next.set(k, v); else next.delete(k); }
     setParams(next, { replace: true });
   };
-  const filtered = Boolean(q || assignees.length);
+  const filtered = Boolean(q || assignees.length || quick.length || popoverCount);
   const matches = (r: Row) => {
     const needle = q.trim().toLowerCase();
     if (needle && !(r.key.toLowerCase().includes(needle) || r.summary.toLowerCase().includes(needle) || r.labels.some((l) => l.toLowerCase().includes(needle)))) return false;
     if (assignees.length && !assignees.includes(r.assignee ? String(r.assignee.id) : UNASSIGNED)) return false;
+    if (quick.length && !quick.every((i) => r.quickFilters.includes(i))) return false;
+    if (popover.type.length && !popover.type.includes(r.workType.name)) return false;
+    if (popover.label.length && !popover.label.some((l) => r.labels.includes(l))) return false;
+    if (popover.epic.length && !(r.epic && popover.epic.includes(r.epic.name))) return false;
+    if (popover.priority.length && !(r.priority && popover.priority.includes(r.priority.name))) return false;
+    if (popover.fix.length && !popover.fix.some((v) => r.fixVersions.includes(v))) return false;
     return true;
   };
+  const clearAll = () => setParam({ q: null, assignees: null, quick: null, type: null, label: null, epic: null, priority: null, fix: null });
   const people = [...new Map(allRows.filter((r) => r.assignee).map((r) => [r.assignee?.id, r.assignee as ApiSchemas['UserSummaryDto']])).values()];
   const toggleAssignee = (id: string) => setParam({ assignees: (assignees.includes(id) ? assignees.filter((x) => x !== id) : [...assignees, id]).join(',') || null });
   const toggleSelect = (key: string) => setSelected((s) => { const n = new Set(s); if (n.has(key)) n.delete(key); else n.add(key); return n; });
@@ -82,7 +94,7 @@ export function ScrumBacklog({ board }: { board: { id: number; spaceKey: string 
     return n;
   });
 
-  const canManage = data.canManage;
+  const canManage = data.canManageSprints;
   const moveTo = async (keys: string[], sprintId: number | null, label: string, placement: 'top' | 'bottom' = 'bottom') => {
     try {
       await unwrap(api.POST('/api/v1/boards/{id}/sprint-items', { params: { path: { id: board.id } }, body: { keys, sprintId, placement } }));
@@ -155,7 +167,15 @@ export function ScrumBacklog({ board }: { board: { id: number; spaceKey: string 
             </button>
           ))}
         </div>
-        {filtered && <Button variant="subtle" onClick={() => setParam({ q: null, assignees: null })}>{t('scrum.clearFilters')}</Button>}
+        {data.display.quickFilters.length > 0 && (
+          <div role="group" aria-label={t('lanes.quickFilters')} style={{ display: 'flex', gap: 4 }}>
+            {data.display.quickFilters.map((qf, i) => (
+              <Button key={qf.name} size="compact" selected={quick.includes(i)} aria-pressed={quick.includes(i)} title={qf.description ?? undefined} onClick={() => setParam({ quick: (quick.includes(i) ? quick.filter((x) => x !== i) : [...quick, i]).join(',') || null })}>{qf.name}</Button>
+            ))}
+          </div>
+        )}
+        <FilterPopover cards={allRows} values={popover} count={popoverCount} onChange={(name, v) => setParam({ [name]: v.join('|') || null })} onClear={() => setParam({ type: null, label: null, epic: null, priority: null, fix: null })} />
+        {filtered && <Button variant="subtle" onClick={clearAll}>{t('scrum.clearFilters')}</Button>}
       </div>
       <div className={styles.section}>
         {data.sprints.map((s) => {

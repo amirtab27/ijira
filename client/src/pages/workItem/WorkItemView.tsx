@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Archive, ChevronDown, Copy, Eye, Flag, ListPlus, Maximize2, MoreHorizontal, Printer, Share2, Trash2, X, Link as LinkIcon } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { Archive, ChevronDown, Copy, Eye, Flag, ListPlus, Maximize2, MoreHorizontal, Printer, Share2, Trash2, TriangleAlert, X, Link as LinkIcon } from 'lucide-react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api, ApiError, unwrap, type ApiSchemas } from '../../api/client';
 import { useMe } from '../../app/session';
@@ -14,7 +14,7 @@ import { formatDate, formatDuration, formatRelativeTime, todayDateOnly } from '.
 import { PageState, pageStateFor } from '../../shell/PageState';
 import { PriorityGlyph, WorkTypeTile, toAvatarUser } from '../spaces/shared';
 import { useCreateDialog } from './CreateDialog';
-import { itemKey, itemUrl, useSpaceMeta, useWorkItem, type WorkItem } from './data';
+import { itemKey, itemUrl, useSpaceMeta, useWorkItem, type UserSummary, type WorkItem } from './data';
 import { LabelsField, PersonField, PrioritySelect, RefMultiSelect } from './fields';
 import { InlineCreate } from './InlineCreate';
 import styles from './workItem.module.css';
@@ -337,6 +337,52 @@ export function TransitionDialog({ item, transition, onClose, onRun }: {
   );
 }
 
+/**
+ * A Details row (work-item-view.md section 5): the value reads as text; click or Enter opens its
+ * editor, which closes on Esc or when focus leaves. Empty values read "Add…".
+ */
+function EditableRow({ label, display, empty, readOnly, children }: {
+  label: string; display: ReactNode; empty?: boolean; readOnly?: boolean; children: (close: () => void) => ReactNode;
+}) {
+  const [editing, setEditing] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const labelId = useId();
+  const buttonId = useId();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const restore = useRef(false);
+  useEffect(() => {
+    if (editing) {
+      box.current?.querySelector<HTMLElement>('input, button, [role="combobox"], textarea')?.focus();
+    } else if (restore.current) {
+      restore.current = false;
+      trigger.current?.focus();
+    }
+  }, [editing]);
+  const close = () => { restore.current = true; setEditing(false); };
+  let body: ReactNode;
+  if (readOnly) body = <span>{empty ? t('item.none') : display}</span>;
+  else if (editing) {
+    body = (
+      <div
+        ref={box}
+        onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } }}
+        onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null) && !(e.relatedTarget as HTMLElement | null)?.closest('[role="listbox"], [role="dialog"], [data-radix-popper-content-wrapper]')) setEditing(false); }}
+      >
+        {children(close)}
+      </div>
+    );
+  } else {
+    body = (
+      <button ref={trigger} id={buttonId} type="button" className={styles.valueButton} aria-labelledby={`${labelId} ${buttonId}`} onClick={() => setEditing(true)}>
+        {empty ? <span className={styles.small}>{t('item.add')}</span> : display}
+      </button>
+    );
+  }
+  return (<div className={styles.detailRow}><div id={labelId} className={styles.detailLabel}>{label}</div><div>{body}</div></div>);
+}
+
+const names = (list: Array<{ name: string }>) => list.map((x) => x.name).join(', ');
+
 function Details({ item, edit }: { item: WorkItem; edit: boolean }) {
   const update = useUpdate(item);
   const me = useMe().data;
@@ -347,53 +393,83 @@ function Details({ item, edit }: { item: WorkItem; edit: boolean }) {
   const canAssign = item.permissions.assign && !item.archived;
   const isFinal = item.status.isFinal;
   const overdue = item.dueDate && !isFinal && item.dueDate <= todayDateOnly(new Date(), me?.timeZone);
-  const row = (label: string, control: ReactNode) => (<div className={styles.detailRow}><div className={styles.detailLabel}>{label}</div><div>{control}</div></div>);
   const meUser = me ? { id: String(me.id), name: me.displayName, avatarUrl: me.avatarUrl, initials: me.initials } : undefined;
-  const text = (v: ReactNode) => v ?? t('item.none');
+  const person = (u: UserSummary | null, fallback: string) => (u ? <span className={styles.keyCell}><Avatar user={toAvatarUser(u)} size="small" showTooltip={false} />{u.displayName}</span> : fallback);
+  const save = (patch: Patch) => update(patch).catch(() => {});
 
   return (
     <div className={styles.details}>
       <h2 className={styles.sectionTitle}>{t('item.details')}</h2>
-      {row(t('item.assignee'), canAssign ? (
-        <>
-          <PersonField label={t('item.assignee')} hideLabel spaceKey={item.spaceKey} allowUnassigned value={item.assignee} currentUser={meUser} onChange={(u) => void update({ assigneeId: u?.id ?? null }).catch(() => {})} />
-          {me && item.assignee?.id !== me.id && <button type="button" className={styles.link} style={{ background: 'none', border: 0, cursor: 'pointer', color: 'var(--color-text-link)' }} onClick={() => void update({ assigneeId: me.id }).catch(() => {})}>{t('item.assignToMe')}</button>}
-        </>
-      ) : text(item.assignee?.displayName ?? t('item.unassigned')))}
-      {row(t('item.reporter'), edit ? <PersonField label={t('item.reporter')} hideLabel spaceKey={item.spaceKey} value={item.reporter} onChange={(u) => u && void update({ reporterId: u.id }).catch(() => {})} /> : text(item.reporter?.displayName))}
-      {row(t('item.priority'), edit ? <PrioritySelect label={t('item.priority')} hideLabel priorities={meta.priorities} value={item.priority?.id ?? null} onChange={(id) => void update({ priorityId: id }).catch(() => {})} /> : text(item.priority?.name))}
-      {!isEpic(item) && row(t('item.parent'), edit ? (
-        <TextField
-          hideLabel label={t('item.parent')} value={parent} error={parentError} helper={undefined} placeholder={t('item.add')}
-          onValueChange={(v) => { setParent(v.toUpperCase()); setParentError(undefined); }}
-          onBlur={() => {
-            if (parent === (item.parent?.key ?? '')) return;
-            if (!parent && item.workType.level === -1) { setParent(item.parent?.key ?? ''); return; }
-            update({ parentKey: parent || null }).catch((e) => { setParentError(e instanceof ApiError && e.fieldError('parentKey') ? t('item.parentNotFound') : t('item.saveFailed')); });
-          }}
-        />
-      ) : text(item.parent ? <Link to={itemUrl(item.parent.key)}>{item.parent.key}</Link> : null))}
-      {row(t('item.labels'), edit ? <LabelsField label={t('item.labels')} hideLabel value={item.labels} onChange={(labels) => void update({ labels }).catch(() => {})} /> : text(item.labels.join(', ') || null))}
-      {row(t('item.components'), edit ? <RefMultiSelect label={t('item.components')} hideLabel items={meta.components} value={item.components} onChange={(ids) => void update({ componentIds: ids }).catch(() => {})} /> : text(item.components.map((c) => c.name).join(', ') || null))}
-      {row(t('item.fixVersions'), edit ? <RefMultiSelect label={t('item.fixVersions')} hideLabel items={meta.versions} value={item.fixVersions} onChange={(ids) => void update({ fixVersionIds: ids }).catch(() => {})} /> : text(item.fixVersions.map((c) => c.name).join(', ') || null))}
-      {row(t('item.dueDate'), edit ? (
-        <>
-          <DatePicker label={t('item.dueDate')} hideLabel value={item.dueDate} onChange={(v) => void update({ dueDate: v }).catch(() => {})} />
-          {overdue && <span className={styles.overdue}>{t('item.overdue')}</span>}
-        </>
-      ) : <span className={overdue ? styles.overdue : undefined}>{item.dueDate ? formatDate(item.dueDate, { withYear: true }) : t('item.none')}</span>)}
-      {row(t('item.resolution'), item.resolution?.name ?? t('item.none'))}
-      {row(t('item.originalEstimate'), edit ? (
-        <DurationField hideLabel label={t('item.originalEstimate')} value={estimate} onValueChange={setEstimate} onBlur={() => {
-          const was = item.originalEstimateMinutes ? formatDuration(item.originalEstimateMinutes) : '';
-          if (estimate !== was) update({ originalEstimate: estimate.trim() || null }).catch(() => {});
-        }} />
-      ) : text(item.originalEstimateMinutes ? formatDuration(item.originalEstimateMinutes) : null))}
+      <EditableRow label={t('item.assignee')} readOnly={!canAssign} empty={false} display={person(item.assignee, t('item.unassigned'))}>
+        {(close) => (
+          <>
+            <PersonField label={t('item.assignee')} hideLabel spaceKey={item.spaceKey} allowUnassigned value={item.assignee} currentUser={meUser} onChange={(u) => { void save({ assigneeId: u?.id ?? null }); close(); }} />
+          </>
+        )}
+      </EditableRow>
+      {canAssign && me && item.assignee?.id !== me.id && (
+        <div className={styles.detailRow}><div /><button type="button" className={styles.valueButton} style={{ color: 'var(--color-text-link)' }} onClick={() => void save({ assigneeId: me.id })}>{t('item.assignToMe')}</button></div>
+      )}
+      <EditableRow label={t('item.reporter')} readOnly={!edit} empty={!item.reporter} display={person(item.reporter, '')}>
+        {(close) => <PersonField label={t('item.reporter')} hideLabel spaceKey={item.spaceKey} value={item.reporter} onChange={(u) => { if (u) void save({ reporterId: u.id }); close(); }} />}
+      </EditableRow>
+      <EditableRow label={t('item.priority')} readOnly={!edit} empty={!item.priority} display={item.priority ? <span className={styles.keyCell}><PriorityGlyph icon={item.priority.icon as never} label={item.priority.name} />{item.priority.name}</span> : null}>
+        {(close) => <PrioritySelect label={t('item.priority')} hideLabel priorities={meta.priorities} value={item.priority?.id ?? null} onChange={(id) => { void save({ priorityId: id }); close(); }} />}
+      </EditableRow>
+      {!isEpic(item) && (
+        <EditableRow label={t('item.parent')} readOnly={!edit} empty={!item.parent} display={item.parent ? <Link to={itemUrl(item.parent.key)}>{item.parent.key}</Link> : null}>
+          {(close) => (
+            <TextField
+              hideLabel label={t('item.parent')} value={parent} error={parentError} helper={t('item.parentHelp')}
+              onValueChange={(v) => { setParent(v.toUpperCase()); setParentError(undefined); }}
+              onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLElement).blur(); }}
+              onBlur={() => {
+                if (parent === (item.parent?.key ?? '')) { close(); return; }
+                if (!parent && item.workType.level === -1) { setParent(item.parent?.key ?? ''); close(); return; }
+                update({ parentKey: parent || null }).then(close).catch((e) => { setParentError(e instanceof ApiError && e.fieldError('parentKey') ? t('item.parentNotFound') : t('item.saveFailed')); });
+              }}
+            />
+          )}
+        </EditableRow>
+      )}
+      <EditableRow label={t('item.labels')} readOnly={!edit} empty={item.labels.length === 0} display={item.labels.join(', ')}>
+        {() => <LabelsField label={t('item.labels')} hideLabel value={item.labels} onChange={(labels) => void save({ labels })} />}
+      </EditableRow>
+      <EditableRow label={t('item.components')} readOnly={!edit} empty={item.components.length === 0} display={names(item.components)}>
+        {() => <RefMultiSelect label={t('item.components')} hideLabel items={meta.components} value={item.components} onChange={(ids) => void save({ componentIds: ids })} />}
+      </EditableRow>
+      <EditableRow label={t('item.fixVersions')} readOnly={!edit} empty={item.fixVersions.length === 0} display={names(item.fixVersions)}>
+        {() => <RefMultiSelect label={t('item.fixVersions')} hideLabel items={meta.versions} value={item.fixVersions} onChange={(ids) => void save({ fixVersionIds: ids })} />}
+      </EditableRow>
+      <EditableRow
+        label={t('item.dueDate')} readOnly={!edit} empty={!item.dueDate}
+        display={item.dueDate ? <span className={overdue ? styles.overdue : undefined}>{overdue && <TriangleAlert size={16} aria-label={t('item.overdue')} role="img" />}{formatDate(item.dueDate, { withYear: true })}</span> : null}
+      >
+        {(close) => <DatePicker label={t('item.dueDate')} hideLabel value={item.dueDate} onChange={(v) => { void save({ dueDate: v }); close(); }} />}
+      </EditableRow>
+      <div className={styles.detailRow}><div className={styles.detailLabel}>{t('item.resolution')}</div><div>{item.resolution?.name ?? t('item.none')}</div></div>
+      <EditableRow label={t('item.originalEstimate')} readOnly={!edit} empty={!item.originalEstimateMinutes} display={item.originalEstimateMinutes ? formatDuration(item.originalEstimateMinutes) : null}>
+        {(close) => (
+          <DurationField
+            hideLabel label={t('item.originalEstimate')} value={estimate} onValueChange={setEstimate}
+            onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLElement).blur(); }}
+            onBlur={() => {
+              const was = item.originalEstimateMinutes ? formatDuration(item.originalEstimateMinutes) : '';
+              if (estimate !== was) void save({ originalEstimate: estimate.trim() || null });
+              close();
+            }}
+          />
+        )}
+      </EditableRow>
       <details>
         <summary>{t('item.moreFields')}</summary>
-        {row(t('item.affectsVersions'), edit ? <RefMultiSelect label={t('item.affectsVersions')} hideLabel items={meta.versions} value={item.affectsVersions} onChange={(ids) => void update({ affectsVersionIds: ids }).catch(() => {})} /> : text(item.affectsVersions.map((c) => c.name).join(', ') || null))}
-        {row(t('item.startDate'), edit ? <DatePicker label={t('item.startDate')} hideLabel value={item.startDate} onChange={(v) => void update({ startDate: v }).catch(() => {})} /> : text(item.startDate ? formatDate(item.startDate, { withYear: true }) : null))}
-        {row(t('item.flagged'), <Toggle checked={item.flagged} disabled={!edit} aria-label={t('item.flagged')} onCheckedChange={(v) => void update({ flagged: v }).catch(() => {})} />)}
+        <EditableRow label={t('item.affectsVersions')} readOnly={!edit} empty={item.affectsVersions.length === 0} display={names(item.affectsVersions)}>
+          {() => <RefMultiSelect label={t('item.affectsVersions')} hideLabel items={meta.versions} value={item.affectsVersions} onChange={(ids) => void save({ affectsVersionIds: ids })} />}
+        </EditableRow>
+        <EditableRow label={t('item.startDate')} readOnly={!edit} empty={!item.startDate} display={item.startDate ? formatDate(item.startDate, { withYear: true }) : null}>
+          {(close) => <DatePicker label={t('item.startDate')} hideLabel value={item.startDate} onChange={(v) => { void save({ startDate: v }); close(); }} />}
+        </EditableRow>
+        <div className={styles.detailRow}><div className={styles.detailLabel}>{t('item.flagged')}</div><div><Toggle checked={item.flagged} disabled={!edit} aria-label={t('item.flagged')} onCheckedChange={(v) => void save({ flagged: v })} /></div></div>
       </details>
     </div>
   );

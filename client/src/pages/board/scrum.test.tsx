@@ -10,17 +10,18 @@ const me = { ...userFixture, passwordChangeRequired: null };
 const lead = { id: 7, username: 'asha.rao', displayName: 'Asha Rao', avatarUrl: null, initials: 'AR', active: true };
 const task = { id: 2, name: 'Task', icon: 'check', color: 'task', level: 0 };
 const st = (id: number, name: string, category: string, isFinal = false) => ({ id, name, category, isFinal });
+const display = { swimlaneBase: 'none', swimlaneNames: [], colorBy: 'none', colorRules: [], quickFilters: [], cardFields: [], estimationStatistic: 'original_estimate', timeTracking: false };
 const row = (n: number, over: object = {}) => ({
   id: n, key: `DLV-${n}`, summary: `Story ${n}`, workType: task, status: st(1, 'To Do', 'todo'), priority: null, assignee: n === 1 ? lead : null, labels: [], epic: null, parentKey: null, parentSummary: null,
-  dueDate: null, flagged: false, storyPoints: null, originalEstimateMinutes: n === 1 ? 150 : null, rank: `0|${n}`, subtaskCount: 0, subtasks: [], ...over,
+  dueDate: null, flagged: false, storyPoints: null, originalEstimateMinutes: n === 1 ? 150 : null, rank: `0|${n}`, reporter: null, components: [], fixVersions: [], swimlane: null, colorRule: null, quickFilters: [], subtaskCount: 0, subtasks: [], ...over,
 });
 const totals = (e = 0) => ({ todo: { count: 1, estimate: e }, in_progress: { count: 0, estimate: 0 }, done: { count: 0, estimate: 0 } });
 const sprint = (id: number, state: string, over: object = {}) => ({
   id, name: `DLV Sprint ${id}`, goal: null, state, startDate: state === 'active' ? '2026-10-26' : null, endDate: state === 'active' ? '2026-10-30' : null, position: id, completedAt: null,
   ownerBoard: { id: 4, name: 'DLV board', spaceKey: 'DLV' }, sharedWith: [], itemCount: 1, canManage: true, canEdit: true, totals: totals(150), assignees: [lead], fromOtherBoard: false, rows: [row(id)], ...over,
 });
-const planning = (over: object = {}) => ({ boardId: 4, estimationStatistic: 'original_estimate', parallelSprints: false, canManage: true, canEdit: true, sprints: [sprint(1, 'active'), sprint(2, 'future')], backlog: { nextCursor: null, rows: [row(5), row(6)], count: 2 }, ...over });
-const boardDto = { id: 4, name: 'DLV board', type: 'scrum', spaceKey: 'DLV', filterQuery: '', columnMode: 'simplified', kanbanBacklog: false, doneHideDays: 14, columns: [], hiddenStatuses: [], canAdminister: true, updatedAt: '2026-10-01T00:00:00.000Z' };
+const planning = (over: object = {}) => ({ boardId: 4, estimationStatistic: 'original_estimate', parallelSprints: false, canManage: true, canManageSprints: true, display, canEdit: true, sprints: [sprint(1, 'active'), sprint(2, 'future')], backlog: { nextCursor: null, rows: [row(5), row(6)], count: 2 }, ...over });
+const boardDto = { id: 4, name: 'DLV board', type: 'scrum', spaceKey: 'DLV', filterQuery: '', columnMode: 'simplified', kanbanBacklog: false, doneHideDays: 14, columns: [], hiddenStatuses: [], canAdminister: true, canConfigure: true, updatedAt: '2026-10-01T00:00:00.000Z' };
 type Routes = Record<string, (r: Request, b: unknown) => { status: number; body?: unknown }>;
 const mock = (extra: Routes = {}) =>
   fakeApi({
@@ -30,7 +31,7 @@ const mock = (extra: Routes = {}) =>
     'GET /api/v1/spaces/DLV': () => ({ status: 200, body: { id: 1, key: 'DLV', name: 'Delivery', icon: 'rocket', lead, canAdminister: true, boards: [{ id: 4, name: 'DLV board', type: 'scrum' }, { id: 5, name: 'Other', type: 'kanban' }] } }),
     'GET /api/v1/boards/4': () => ({ status: 200, body: boardDto }),
     'GET /api/v1/boards/4/planning': () => ({ status: 200, body: planning() }),
-    'GET /api/v1/boards/4/data': () => ({ status: 200, body: { boardId: 4, name: 'DLV board', type: 'scrum', columns: [], sprint: null, activeSprints: [], hiddenStatusItemCount: 0, canEdit: true, canAdminister: true, generatedAt: '' } }),
+    'GET /api/v1/boards/4/data': () => ({ status: 200, body: { boardId: 4, name: 'DLV board', type: 'scrum', columns: [], sprint: null, activeSprints: [], hiddenStatusItemCount: 0, canEdit: true, canAdminister: true, canManageSprints: true, display, generatedAt: '' } }),
     ...extra,
   });
 
@@ -153,7 +154,7 @@ describe('Scrum backlog', () => {
   });
 
   it('a user without Manage sprints sees no sprint buttons, menus or checkboxes', async () => {
-    mock({ 'GET /api/v1/boards/4/planning': () => ({ status: 200, body: planning({ canManage: false, sprints: [sprint(1, 'active', { canManage: false })] }) }) });
+    mock({ 'GET /api/v1/boards/4/planning': () => ({ status: 200, body: planning({ canManage: false, canManageSprints: false, sprints: [sprint(1, 'active', { canManage: false })] }) }) });
     renderApp('/spaces/DLV/boards/4/backlog');
     await screen.findByRole('region', { name: 'DLV Sprint 1' });
     expect(screen.queryByRole('button', { name: 'Complete sprint' })).not.toBeInTheDocument();
@@ -166,5 +167,117 @@ describe('Scrum backlog', () => {
     renderApp('/spaces/DLV/boards/4');
     expect(await screen.findByText('No active sprint')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Go to Backlog' })).toHaveAttribute('href', '/spaces/DLV/boards/4/backlog');
+  });
+});
+
+describe('quick filters, group and filter popover', () => {
+  const qDisplay = { ...display, quickFilters: [{ name: 'Only mine', query: 'assignee = currentUser()', description: null }] };
+  it('backlog quick filters toggle and hide non-matching rows', async () => {
+    const user = userEvent.setup();
+    mock({ 'GET /api/v1/boards/4/planning': () => ({ status: 200, body: planning({ display: qDisplay, sprints: [], backlog: { nextCursor: null, rows: [row(5, { quickFilters: [0] }), row(6)], count: 2 } }) }) });
+    renderApp('/spaces/DLV/boards/4/backlog');
+    await user.click(await screen.findByRole('button', { name: 'Only mine' }));
+    await waitFor(() => expect(screen.queryByText('Story 6')).not.toBeInTheDocument());
+    expect(screen.getByText('Story 5')).toBeInTheDocument();
+    expect(screen.getByText('1 of 2 work items', { exact: false })).toBeInTheDocument();
+  });
+
+  it('the board groups into swimlanes by assignee with Unassigned last, and collapses a lane', async () => {
+    const user = userEvent.setup();
+    const col = (id: number, name: string, cards: object[]) => ({ id, name, statuses: [{ id, name, category: 'todo', isFinal: false }], minItems: null, maxItems: null, isLast: false, count: cards.length, truncated: false, cards });
+    const card = (n: number, assignee: object | null) => ({ ...row(n), assignee, sprint: null });
+    mock({
+      'GET /api/v1/boards/4/data': () => ({ status: 200, body: { boardId: 4, name: 'DLV board', type: 'scrum', columns: [col(1, 'To Do', [card(1, null), card(2, lead)])], sprint: { id: 1, name: 'DLV Sprint 1', goal: null, startDate: '2026-10-26', endDate: '2026-10-30' }, activeSprints: [], hiddenStatusItemCount: 0, canEdit: true, canAdminister: true, canManageSprints: false, display, generatedAt: '' } }),
+    });
+    renderApp('/spaces/DLV/boards/4');
+    await user.click(await screen.findByRole('combobox', { name: 'Group' }));
+    await user.click(await screen.findByRole('option', { name: 'Assignee' }));
+    const lanes = await screen.findAllByRole('region', { name: /Asha Rao|Unassigned/ });
+    expect(lanes.map((l) => l.getAttribute('aria-label'))).toEqual(['Asha Rao', 'Unassigned']);
+    expect(screen.queryByRole('button', { name: 'Complete sprint' })).not.toBeInTheDocument();
+    await user.click(within(lanes[0]).getByRole('button', { name: 'Toggle Asha Rao' }));
+    expect(within(lanes[0]).queryByText('Story 2')).not.toBeInTheDocument();
+  });
+
+  it('the Kanban Filter popover narrows by type and shows a count', async () => {
+    const user = userEvent.setup();
+    const bug = { id: 9, name: 'Bug', icon: 'bug', color: 'bug', level: 0 };
+    mock({
+      'GET /api/v1/boards/4': () => ({ status: 200, body: { ...boardDto, type: 'kanban' } }),
+      'GET /api/v1/boards/4/data': () => ({ status: 200, body: { boardId: 4, name: 'DLV board', type: 'kanban', columns: [{ id: 1, name: 'To Do', statuses: [st(1, 'To Do', 'todo')], minItems: null, maxItems: null, isLast: false, count: 2, truncated: false, cards: [row(1), row(2, { workType: bug })] }], sprint: null, activeSprints: [], hiddenStatusItemCount: 0, canEdit: true, canAdminister: true, canManageSprints: true, display, generatedAt: '' } }),
+    });
+    renderApp('/spaces/DLV/boards/4');
+    await user.click(await screen.findByRole('button', { name: /^Filter/ }));
+    await user.click(await screen.findByRole('combobox', { name: 'Type' }));
+    await user.click(await screen.findByRole('option', { name: 'Bug' }));
+    await waitFor(() => expect(screen.queryByText('Story 1')).not.toBeInTheDocument());
+    expect(screen.getByText('Story 2')).toBeInTheDocument();
+  });
+});
+
+describe('board settings page (Scrum)', () => {
+  const settings = (over: object = {}) => ({ boardId: 4, admins: [lead], swimlanes: { base: 'queries', queries: [{ name: 'Urgent', query: 'labels = urgent' }] }, quickFilters: [], cardColors: { by: 'none', rules: [] }, cardLayout: { backlog: ['labels'], activeSprints: [], board: [] }, estimation: { statistic: 'original_estimate', customFieldId: null, timeTracking: false }, workingDays: { days: [1, 2, 3, 4, 5], nonWorkingDates: [] }, ...over });
+  const setup = (extra: Routes = {}) => mock({ 'GET /api/v1/boards/4/settings': () => ({ status: 200, body: settings() }), ...extra });
+
+  it('shows the Scrum sections, and denies someone who cannot configure', async () => {
+    setup();
+    const first = renderApp('/spaces/DLV/boards/4/settings');
+    const nav = await screen.findByRole('navigation', { name: 'Board settings pages' });
+    expect(within(nav).getAllByRole('link').map((l) => l.textContent)).toEqual(['Back to board', 'General', 'Columns', 'Swimlanes', 'Quick filters', 'Card colours', 'Card layout', 'Estimation', 'Working days']);
+    expect(await axeViolations()).toEqual([]);
+    first.unmount();
+    mock({ 'GET /api/v1/boards/4': () => ({ status: 200, body: { ...boardDto, canConfigure: false } }) });
+    renderApp('/spaces/DLV/boards/4/settings/general');
+    expect(await screen.findByText(/Ask a space admin for access/)).toBeInTheDocument();
+  });
+
+  it('swimlane queries save with their order and show the server error under the row', async () => {
+    const user = userEvent.setup();
+    let fail = true;
+    const { calls } = setup({
+      'PUT /api/v1/boards/4/settings/swimlanes': () => (fail ? { status: 400, body: { code: 'INVALID_FILTER', message: 'x', fieldErrors: [{ field: 'queries.1.query', message: 'Line 1, column 3: expected a value.' }] } } : { status: 200, body: {} }),
+    });
+    renderApp('/spaces/DLV/boards/4/settings/swimlanes');
+    await user.click(await screen.findByRole('button', { name: 'Add swimlane' }));
+    const names = await screen.findAllByLabelText(/^Name/);
+    await user.type(names[1], 'Later');
+    const queries = screen.getAllByLabelText(/^Query/);
+    await user.type(queries[1], 'type =');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Line 1, column 3: expected a value.')).toBeInTheDocument();
+    fail = false;
+    await user.clear(queries[1]);
+    await user.type(queries[1], 'type = Bug');
+    await user.click(screen.getByRole('button', { name: 'Move Later up' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(calls.filter((c) => c.method === 'PUT').at(-1)?.body).toMatchObject({ base: 'queries', queries: [{ name: 'Later', query: 'type = Bug' }, { name: 'Urgent' }] }));
+    expect(await screen.findByText('Saved')).toBeInTheDocument();
+  });
+
+  it('working days needs at least one day', async () => {
+    const user = userEvent.setup();
+    const { calls } = setup({ 'PUT /api/v1/boards/4/settings/working-days': () => ({ status: 200, body: {} }) });
+    renderApp('/spaces/DLV/boards/4/settings/working-days');
+    for (const d of ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']) await user.click(await screen.findByRole('checkbox', { name: d }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Pick at least one working day.')).toBeInTheDocument();
+    expect(calls.some((c) => c.method === 'PUT')).toBe(false);
+  });
+
+  it('card layout allows only three extra fields', async () => {
+    const user = userEvent.setup();
+    setup({ 'GET /api/v1/boards/4/settings': () => ({ status: 200, body: settings({ cardLayout: { backlog: ['labels', 'due_date'], activeSprints: [], board: [] } }) }) });
+    renderApp('/spaces/DLV/boards/4/settings/card-layout');
+    await user.click(await screen.findByRole('button', { name: 'Add field' }));
+    expect(screen.getByRole('button', { name: 'Add field' })).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByText('A card can show up to 3 extra fields.')).toBeInTheDocument();
+  });
+
+  it('estimation explains that stored estimates stay as they are', async () => {
+    const user = userEvent.setup();
+    setup();
+    renderApp('/spaces/DLV/boards/4/settings/estimation');
+    await user.click(await screen.findByRole('radio', { name: 'Story points' }));
+    expect(await screen.findByText("Existing estimates stay as they are. Only what's shown changes.")).toBeInTheDocument();
   });
 });

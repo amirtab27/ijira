@@ -132,6 +132,11 @@ export class BoardsService {
 
   async get(id: number, user: AuthUser): Promise<BoardDto> {
     const { board, context, spaceKey } = await this.open(id, user);
+    await this.db
+      .insertInto('recent_boards')
+      .values({ user_id: user.id, board_id: id })
+      .onConflict((oc) => oc.columns(['user_id', 'board_id']).doUpdateSet({ viewed_at: sql`now()` }))
+      .execute();
     return this.toDto(board, spaceKey, context.permissions.has('administer_space'), user);
   }
 

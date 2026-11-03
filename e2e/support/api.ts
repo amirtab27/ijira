@@ -98,7 +98,7 @@ export async function expectError(res: APIResponse, status: number, code?: strin
   const text = await res.text();
   expect(res.status(), text).toBe(status);
   const body = JSON.parse(text);
-  expect(Object.keys(body).sort()).toEqual(['code', 'fieldErrors', 'message']);
+  expect(Object.keys(body).filter((k) => k !== 'details').sort()).toEqual(['code', 'fieldErrors', 'message']); // details is optional (contract 0.7.0)
   expect(typeof body.message).toBe('string');
   expect(Array.isArray(body.fieldErrors)).toBe(true);
   if (code) expect(body.code).toBe(code);

@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { Inbox, MoreHorizontal } from 'lucide-react';
+import { ChevronDown, ChevronRight, Inbox, MoreHorizontal } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core';
@@ -11,10 +11,12 @@ import {
 import { TriangleAlert } from 'lucide-react';
 import { t } from '../../i18n';
 import { cx } from '../../lib/cx';
+import { formatDate, todayDateOnly } from '../../lib/format';
 import { toAvatarUser } from '../spaces/shared';
 import { InlineCreate } from '../workItem/InlineCreate';
 import { itemKey, itemUrl } from '../workItem/data';
 import { TransitionDialog } from '../workItem/WorkItemView';
+import { FilterPopover } from './FilterPopover';
 import { CompleteSprintDialog } from './SprintDialogs';
 import { CardView } from './CardView';
 import type { BoardData, Card, Column } from './data';
@@ -34,6 +36,22 @@ function moved(data: BoardData, key: string, toColumn: number, statusId?: number
   if (!card) return data;
   const placed = statusId ? { ...card, status: { ...card.status, ...(columns.find((c) => c.id === toColumn)?.statuses.find((s) => s.id === statusId) ?? {}) } } : card;
   return { ...data, columns: columns.map((c) => (c.id === toColumn ? { ...c, cards: [...c.cards, placed], count: c.count } : c)) };
+}
+
+/** Working days left including today (Mon to Fri; the board's own working days arrive with its settings page). */
+function TimeLeft({ end, tz }: { end: string; tz?: string }) {
+  const today = todayDateOnly(new Date(), tz);
+  const days = (from: string, to: string) => {
+    let n = 0;
+    for (const d = new Date(`${from}T00:00:00Z`); d <= new Date(`${to}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + 1)) if (d.getUTCDay() !== 0 && d.getUTCDay() !== 6) n += 1;
+    return n;
+  };
+  if (end < today) {
+    const ago = Math.max(1, days(end, today) - 1);
+    return <span className={styles.overdue}><TriangleAlert size={16} aria-hidden="true" />{t('lanes.endedAgo', { count: ago })}</span>;
+  }
+  if (end === today) return <span className={styles.meta}>{t('lanes.endsToday')}</span>;
+  return <span className={styles.meta}>{t('lanes.daysLeft', { count: days(today, end) })}</span>;
 }
 
 export function BoardView({ board, data }: { board: { id: number; spaceKey: string; canAdminister: boolean }; data: BoardData }) {
@@ -58,6 +76,17 @@ export function BoardView({ board, data }: { board: { id: number; spaceKey: stri
     for (const [k, v] of Object.entries(changes)) { if (v) next.set(k, v); else next.delete(k); }
     setParams(next, { replace: true });
   };
+  const display = data.display;
+  const quick = (params.get('quick') ?? '').split(',').filter(Boolean).map(Number);
+  const filterParam = (name: string) => (params.get(name) ?? '').split('|').filter(Boolean);
+  const popoverFilters: Record<'type' | 'label' | 'epic' | 'priority' | 'fix', string[]> = { type: filterParam('type'), label: filterParam('label'), epic: filterParam('epic'), priority: filterParam('priority'), fix: filterParam('fix') };
+  const popoverCount = Object.values(popoverFilters).filter((v) => v.length > 0).length;
+  const groupKey = `ijira.group.${board.id}`;
+  const [group, setGroupState] = useState<string>(() => localStorage.getItem(groupKey) ?? display.swimlaneBase);
+  const setGroup = (g: string) => { setGroupState(g); localStorage.setItem(groupKey, g); };
+  const [collapsedLanes, setCollapsedLanes] = useState<Set<string>>(() => { try { return new Set(JSON.parse(localStorage.getItem(`${groupKey}.collapsed`) ?? '[]') as string[]); } catch { return new Set(); } });
+  const toggleLane = (id: string) => setCollapsedLanes((c) => { const n = new Set(c); if (n.has(id)) n.delete(id); else n.add(id); localStorage.setItem(`${groupKey}.collapsed`, JSON.stringify([...n])); return n; });
+  const sprintMode = data.type === 'scrum';
   const canEdit = data.canEdit;
   const allCards = data.columns.flatMap((c) => c.cards);
   const people = useMemo(() => {
@@ -65,7 +94,7 @@ export function BoardView({ board, data }: { board: { id: number; spaceKey: stri
     allCards.forEach((c) => { if (c.assignee) map.set(c.assignee.id, c.assignee); });
     return [...map.values()].sort((a, b) => a.displayName.localeCompare(b.displayName));
   }, [allCards]);
-  const filtered = Boolean(search || assignees.length);
+  const filtered = Boolean(search || assignees.length || quick.length || popoverCount > 0);
   const matches = (c: Card) => {
     const q = search.trim().toLowerCase();
     if (q && !(c.key.toLowerCase().includes(q) || c.summary.toLowerCase().includes(q) || c.labels.some((l) => l.toLowerCase().includes(q)))) return false;
@@ -73,9 +102,16 @@ export function BoardView({ board, data }: { board: { id: number; spaceKey: stri
       const id = c.assignee ? String(c.assignee.id) : UNASSIGNED;
       if (!assignees.includes(id)) return false;
     }
+    if (quick.length && !quick.every((i) => c.quickFilters.includes(i))) return false;
+    if (popoverFilters.type.length && !popoverFilters.type.includes(c.workType.name)) return false;
+    if (popoverFilters.label.length && !popoverFilters.label.some((l) => c.labels.includes(l))) return false;
+    if (popoverFilters.epic.length && !(c.epic && popoverFilters.epic.includes(c.epic.name))) return false;
+    if (popoverFilters.priority.length && !(c.priority && popoverFilters.priority.includes(c.priority.name))) return false;
+    if (popoverFilters.fix.length && !popoverFilters.fix.some((v) => c.fixVersions.includes(v))) return false;
     return true;
   };
   const shownCount = data.columns.reduce((n, c) => n + c.cards.filter(matches).length, 0);
+
 
   const fetchTransitions = async (key: string): Promise<Transition[]> => {
     const list = (await unwrap(api.GET('/api/v1/work-items/{key}/transitions', { params: { path: { key } } }))).items;
@@ -148,7 +184,8 @@ export function BoardView({ board, data }: { board: { id: number; spaceKey: stri
         void rank(key, fromIndex < toIndex ? { afterKey: targetKey } : { beforeKey: targetKey });
       } else void moveToColumn(card, column);
     } else if (over.startsWith('col:')) {
-      const column = data.columns.find((c) => `col:${c.id}` === over);
+      const colId = Number(over.split(':')[1]);
+      const column = data.columns.find((c) => c.id === colId);
       if (!column) return;
       if (column.id === from.id) {
         const last = column.cards[column.cards.length - 1];
@@ -182,8 +219,72 @@ export function BoardView({ board, data }: { board: { id: number; spaceKey: stri
   const describe = (id: string | number) => String(id).replace(/^(card|col):/, '');
   const activeCard = activeKey ? allCards.find((c) => c.key === activeKey) : null;
 
+  const header = (column: Column, cards: Card[]) => {
+    const over = column.maxItems !== null && column.cards.length > column.maxItems;
+    const under = column.minItems !== null && column.cards.length < column.minItems;
+    return (
+      <div className={cx(styles.columnHeader, (over || under) && styles.breach)}>
+        <span className={styles.columnName}>{filtered ? t('board.columnCountOf', { name: column.name, shown: cards.length, count: column.cards.length }) : t('board.columnCount', { name: column.name, count: column.cards.length })}</span>
+        {(over || under) && <TriangleAlert size={16} role="img" aria-label={over ? t('board.overLimit', { n: column.maxItems ?? 0 }) : t('board.underMin', { n: column.minItems ?? 0 })} />}
+        {(column.minItems !== null || column.maxItems !== null) && (
+          <span className={styles.limit}>{column.minItems !== null && column.maxItems !== null ? t('board.minMax', { min: column.minItems, max: column.maxItems }) : column.maxItems !== null ? t('board.max', { n: column.maxItems }) : t('board.min', { n: column.minItems ?? 0 })}</span>
+        )}
+      </div>
+    );
+  };
+  const cardNode = (card: Card, column: Column) => (
+    <DropZone key={card.key} id={`card:${card.key}`} invalid={!canEdit}>
+      <div className={styles.cardWrap} onClick={() => setParam({ item: card.key })} onKeyDown={(e) => { if (e.key === 'Enter' && (e.target as HTMLElement).getAttribute('aria-roledescription') === 'draggable') setParam({ item: card.key }); }}>
+        <DraggableItem id={card.key} disabled={!canEdit}>
+          <CardView card={card} display={display} isLast={column.isLast} timeZone={me?.timeZone} selected={selectedKey === card.key} busy={busyKeys.has(card.key)} showStatus={column.statuses.length > 1} />
+        </DraggableItem>
+        <div className={styles.cardMenu} onClick={(e) => e.stopPropagation()}>
+          <DropdownMenu align="end" items={cardMenu(card, column)} trigger={<Button variant="icon" size="compact" label={t('board.cardMenu', { key: card.key })} icon={<MoreHorizontal size={16} aria-hidden="true" />} />} />
+        </div>
+      </div>
+    </DropZone>
+  );
+
+  // Swimlanes (SC-14): the server tags query lanes; the other groupings are derived from the cards.
+  const laneOf = (c: Card): { id: string; name: string } => {
+    switch (group) {
+      case 'assignee': return c.assignee ? { id: `a${c.assignee.id}`, name: c.assignee.displayName } : { id: 'a-none', name: t('lanes.unassigned') };
+      case 'epic': return c.epic ? { id: `e${c.epic.key}`, name: c.epic.name } : { id: 'e-none', name: t('lanes.noEpic') };
+      case 'subtask': return c.parentKey ? { id: `p${c.parentKey}`, name: `${c.parentKey} ${c.parentSummary ?? ''}`.trim() } : { id: 'p-none', name: t('lanes.other') };
+      case 'queries': return c.swimlane === null ? { id: 'q-none', name: t('lanes.everything') } : { id: `q${c.swimlane}`, name: display.swimlaneNames[c.swimlane] ?? '' };
+      default: return { id: 'all', name: '' };
+    }
+  };
+  const laneList = (() => {
+    if (group === 'none') return null;
+    const map = new Map<string, { id: string; name: string; count: number }>();
+    for (const col of data.columns) for (const c of col.cards.filter(matches)) {
+      const l = laneOf(c);
+      const e = map.get(l.id);
+      if (e) e.count += 1; else map.set(l.id, { ...l, count: 1 });
+    }
+    const last = new Set(['a-none', 'e-none', 'p-none', 'q-none']);
+    return [...map.values()].sort((x, y) => (last.has(x.id) ? 1 : 0) - (last.has(y.id) ? 1 : 0) || (group === 'queries' ? Number(x.id.slice(1)) - Number(y.id.slice(1)) : x.name.localeCompare(y.name)));
+  })();
+  const activeLane = activeCard ? laneOf(activeCard).id : null;
+
   return (
     <>
+      {data.sprint && (
+        <div className={styles.sprintBar}>
+          <div className={styles.sprintTitle}>
+            {data.activeSprints.length > 1 ? (
+              <Select hideLabel label={t('scrum.sprintSelect')} options={data.activeSprints.map((x) => ({ value: String(x.id), label: x.name }))} value={{ value: String(data.sprint.id), label: data.sprint.name }} onChange={(o) => o && setParam({ sprint: o.value })} />
+            ) : <h2 className={styles.title} style={{ fontSize: 'var(--font-style-section-title-size)' }}>{data.sprint.name}</h2>}
+            <span className={styles.meta}>
+              {data.sprint.startDate && data.sprint.endDate ? `${formatDate(data.sprint.startDate)} – ${formatDate(data.sprint.endDate)}` : ''}
+              {data.sprint.goal ? ` · ${data.sprint.goal}` : ''}
+            </span>
+          </div>
+          {data.sprint.endDate && <TimeLeft end={data.sprint.endDate} tz={me?.timeZone} />}
+          {data.canManageSprints && <Button variant="primary" onClick={() => setCompleting(true)}>{t('scrum.completeSprint')}</Button>}
+        </div>
+      )}
       <div className={styles.toolbar} role="toolbar" aria-label={t('board.search')}>
         <TextField variant="search" hideLabel label={t('board.search')} placeholder={t('board.search')} className={styles.search} value={search} onValueChange={(v) => setParam({ q: v || null })} />
         <div role="group" aria-label={t('board.assignees')} style={{ display: 'flex', gap: 4 }}>
@@ -198,65 +299,84 @@ export function BoardView({ board, data }: { board: { id: number; spaceKey: stri
             </button>
           )}
         </div>
-        {filtered && <Button variant="subtle" onClick={() => setParam({ q: null, assignees: null })}>{t('board.clearFilters')}</Button>}
-        <span className={styles.metaSpacer} />
-        {data.sprint && data.activeSprints.length > 1 && (
-          <Select
-            hideLabel label={t('scrum.sprintSelect')} options={data.activeSprints.map((s) => ({ value: String(s.id), label: s.name }))}
-            value={{ value: String(data.sprint.id), label: data.sprint.name }} onChange={(o) => o && setParam({ sprint: o.value })}
-          />
+        {display.quickFilters.length > 0 && (
+          <div role="group" aria-label={t('lanes.quickFilters')} style={{ display: 'flex', gap: 4 }}>
+            {display.quickFilters.map((qf, i) => (
+              <Button key={qf.name} size="compact" selected={quick.includes(i)} aria-pressed={quick.includes(i)} title={qf.description ?? undefined} onClick={() => setParam({ quick: (quick.includes(i) ? quick.filter((x) => x !== i) : [...quick, i]).join(',') || null })}>{qf.name}</Button>
+            ))}
+          </div>
         )}
-        {data.sprint && data.sprint.name && data.activeSprints.length === 1 && <strong>{data.sprint.name}</strong>}
-        {data.sprint && data.canEdit && <Button variant="primary" onClick={() => setCompleting(true)}>{t('scrum.completeSprint')}</Button>}
+        {!sprintMode && <FilterPopover cards={allCards} values={popoverFilters} count={popoverCount} onChange={(name, v) => setParam({ [name]: v.join('|') || null })} onClear={() => setParam({ type: null, label: null, epic: null, priority: null, fix: null })} />}
+        <Select
+          hideLabel label={t('lanes.groupLabel')} className={styles.filter}
+          options={[{ value: 'none', label: t('lanes.none') }, { value: 'assignee', label: t('lanes.assignee') }, { value: 'epic', label: t('lanes.epic') }, { value: 'subtask', label: t('lanes.subtask') }, ...(display.swimlaneNames.length ? [{ value: 'queries', label: t('lanes.queries') }] : [])]}
+          value={{ value: group, label: t('lanes.group', { choice: t(`lanes.${group === 'none' ? 'none' : group}` as 'lanes.none') }) }}
+          onChange={(o) => o && setGroup(o.value)}
+        />
+        {filtered && <Button variant="subtle" onClick={() => setParam({ q: null, assignees: null, quick: null, type: null, label: null, epic: null, priority: null, fix: null })}>{t('board.clearFilters')}</Button>}
+        <span className={styles.metaSpacer} />
         {board.canAdminister && data.hiddenStatusItemCount > 0 && <span className={styles.meta}>{t('board.hiddenItems', { count: data.hiddenStatusItemCount })}</span>}
       </div>
       {filtered && shownCount === 0 && allCards.length > 0 && (
-        <div className={styles.pad}><MessageBanner type="information" action={<Button size="compact" onClick={() => setParam({ q: null, assignees: null })}>{t('board.clearFilters')}</Button>}>{t('board.noMatch')}</MessageBanner></div>
+        <div className={styles.pad}><MessageBanner type="information" action={<Button size="compact" onClick={() => setParam({ q: null, assignees: null, quick: null, type: null, label: null, epic: null, priority: null, fix: null })}>{t('board.clearFilters')}</Button>}>{t('board.noMatch')}</MessageBanner></div>
       )}
       <div role="status" className="sr-only">{announce}</div>
       <DragDrop describe={describe} activeId={activeKey} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => setActiveKey(null)}
         renderOverlay={() => (activeCard ? <div className={styles.card}><p className={styles.summary}>{activeCard.summary}</p></div> : null)}>
-        <div className={styles.board}>
-          {data.columns.map((column) => {
-            const cards = column.cards.filter(matches);
-            const over = column.maxItems !== null && column.cards.length > column.maxItems;
-            const under = column.minItems !== null && column.cards.length < column.minItems;
-            const invalid = !allowedFor(column);
-            return (
-              <section key={column.id} className={cx(styles.column, invalid && styles.invalid)} aria-label={t('board.columnLabel', { name: column.name })} aria-disabled={invalid || undefined}>
-                <div className={cx(styles.columnHeader, (over || under) && styles.breach)}>
-                  <span className={styles.columnName}>{filtered ? t('board.columnCountOf', { name: column.name, shown: cards.length, count: column.cards.length }) : t('board.columnCount', { name: column.name, count: column.cards.length })}</span>
-                  {(over || under) && <TriangleAlert size={16} role="img" aria-label={over ? t('board.overLimit', { n: column.maxItems ?? 0 }) : t('board.underMin', { n: column.minItems ?? 0 })} />}
-                  {(column.minItems !== null || column.maxItems !== null) && (
-                    <span className={styles.limit}>{column.minItems !== null && column.maxItems !== null ? t('board.minMax', { min: column.minItems, max: column.maxItems }) : column.maxItems !== null ? t('board.max', { n: column.maxItems }) : t('board.min', { n: column.minItems ?? 0 })}</span>
-                  )}
-                </div>
-                <DropZone id={`col:${column.id}`} invalid={invalid || !canEdit} active={Boolean(activeKey)} className={styles.columnDrop}>
-                  <div className={styles.cards}>
-                    {cards.length === 0 && column.cards.length === 0 && (
-                      <EmptyState variant="compact" icon={Inbox} title={t('board.emptyTitle')} description={t('board.emptyBody')} />
-                    )}
-                    {cards.map((card) => (
-                      <DropZone key={card.key} id={`card:${card.key}`} invalid={!canEdit}>
-                        <div className={styles.cardWrap} onClick={() => setParam({ item: card.key })} onKeyDown={(e) => { if (e.key === 'Enter' && (e.target as HTMLElement).getAttribute('aria-roledescription') === 'draggable') setParam({ item: card.key }); }}>
-                          <DraggableItem id={card.key} disabled={!canEdit}>
-                            <CardView
-                              card={card} isLast={column.isLast} timeZone={me?.timeZone} selected={selectedKey === card.key} busy={busyKeys.has(card.key)} showStatus={column.statuses.length > 1}
-                            />
-                          </DraggableItem>
-                          <div className={styles.cardMenu} onClick={(e) => e.stopPropagation()}>
-                            <DropdownMenu align="end" items={cardMenu(card, column)} trigger={<Button variant="icon" size="compact" label={t('board.cardMenu', { key: card.key })} icon={<MoreHorizontal size={16} aria-hidden="true" />} />} />
+        {laneList ? (
+          <div className={styles.board} style={{ flexDirection: 'column' }}>
+            <div className={styles.laneRow}>
+              {data.columns.map((column) => <div key={column.id} className={cx(styles.laneCell, styles.column)} style={{ background: 'none', padding: 0 }}>{header(column, column.cards.filter(matches))}</div>)}
+            </div>
+            {laneList.map((lane) => {
+              const open = !collapsedLanes.has(lane.id);
+              return (
+                <section key={lane.id} aria-label={lane.name}>
+                  <button type="button" className={styles.laneHeader} aria-expanded={open} aria-label={t('lanes.toggleLane', { name: lane.name })} onClick={() => toggleLane(lane.id)}>
+                    {open ? <ChevronDown size={16} aria-hidden="true" /> : <ChevronRight size={16} aria-hidden="true" />}
+                    <strong>{lane.name}</strong> <span className={styles.limit}>{t('lanes.laneCount', { count: lane.count })}</span>
+                  </button>
+                  {open && (
+                    <div className={styles.laneRow}>
+                      {data.columns.map((column) => {
+                        const cards = column.cards.filter((c) => matches(c) && laneOf(c).id === lane.id);
+                        const invalid = !allowedFor(column) || Boolean(activeKey && activeLane !== lane.id);
+                        return (
+                          <div key={column.id} className={cx(styles.laneCell, styles.column, invalid && styles.invalid)}>
+                            <DropZone id={`col:${column.id}:${lane.id}`} invalid={invalid || !canEdit} active={Boolean(activeKey)} className={styles.columnDrop}>
+                              <div className={styles.cards}>{cards.map((card) => cardNode(card, column))}</div>
+                            </DropZone>
                           </div>
-                        </div>
-                      </DropZone>
-                    ))}
-                  </div>
-                  {data.canEdit && <InlineCreate spaceKey={board.spaceKey} />}
-                </DropZone>
-              </section>
-            );
-          })}
-        </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </section>
+              );
+            })}
+          </div>
+        ) : (
+          <div className={styles.board}>
+            {data.columns.map((column) => {
+              const cards = column.cards.filter(matches);
+              const invalid = !allowedFor(column);
+              return (
+                <section key={column.id} className={cx(styles.column, invalid && styles.invalid)} aria-label={t('board.columnLabel', { name: column.name })} aria-disabled={invalid || undefined}>
+                  {header(column, cards)}
+                  <DropZone id={`col:${column.id}`} invalid={invalid || !canEdit} active={Boolean(activeKey)} className={styles.columnDrop}>
+                    <div className={styles.cards}>
+                      {cards.length === 0 && column.cards.length === 0 && (
+                        <EmptyState variant="compact" icon={Inbox} title={t('board.emptyTitle')} description={t('board.emptyBody')} />
+                      )}
+                      {cards.map((card) => cardNode(card, column))}
+                    </div>
+                    {data.canEdit && !sprintMode && <InlineCreate spaceKey={board.spaceKey} statusId={column.statuses[0]?.id} />}
+                  </DropZone>
+                </section>
+              );
+            })}
+          </div>
+        )}
       </DragDrop>
       {pendingTransition && (
         <TransitionDialog item={pendingTransition.item} transition={pendingTransition.transition} onClose={() => { setPendingTransition(null); void reload(); }}

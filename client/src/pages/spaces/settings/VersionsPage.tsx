@@ -10,7 +10,7 @@ import { isCode, LoadFailed, useInvalidateSpace } from './common';
 import type { SettingsPageProps } from './SpaceSettings';
 
 type Version = ApiSchemas['VersionDto'];
-const STATUS_LABEL: Record<Version['status'], StringKey> = { unreleased: 'spaceSettings.statusUnreleased', released: 'spaceSettings.statusReleased', archived: 'spaceSettings.statusArchived' };
+export const STATUS_LABEL: Record<Version['status'], StringKey> = { unreleased: 'spaceSettings.statusUnreleased', released: 'spaceSettings.statusReleased', archived: 'spaceSettings.statusArchived' };
 
 /** Versions (space-settings.md section 10). */
 export function VersionsPage({ space }: SettingsPageProps) {
@@ -64,7 +64,7 @@ export function VersionsPage({ space }: SettingsPageProps) {
   );
 }
 
-function VersionDialog({ spaceKey, version, onClose, onSaved }: { spaceKey: string; version: Version | null; onClose: () => void; onSaved: () => void }) {
+export function VersionDialog({ spaceKey, version, onClose, onSaved }: { spaceKey: string; version: Version | null; onClose: () => void; onSaved: () => void }) {
   const [name, setName] = useState(version?.name ?? '');
   const [start, setStart] = useState<string | null>(version?.startDate ?? null);
   const [release, setRelease] = useState<string | null>(version?.releaseDate ?? null);
@@ -102,7 +102,7 @@ function VersionDialog({ spaceKey, version, onClose, onSaved }: { spaceKey: stri
   );
 }
 
-function DeleteVersion({ spaceKey, version, onClose, onDone }: { spaceKey: string; version: Version; onClose: () => void; onDone: () => void }) {
+export function DeleteVersion({ spaceKey, version, onClose, onDone }: { spaceKey: string; version: Version; onClose: () => void; onDone: () => void }) {
   const [failure, setFailure] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const run = async () => {

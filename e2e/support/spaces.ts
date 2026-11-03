@@ -117,3 +117,25 @@ export async function createItem(
   expect(res.status(), await res.text()).toBe(201);
   return res.json();
 }
+
+/** Moves an item to the named status through its available transitions, as the given session. */
+export async function moveItem(ctx: APIRequestContext, itemKey: string, toStatus: string) {
+  const list = (await (await ctx.get(`/api/v1/work-items/${itemKey}/transitions`)).json()).items as { transitionId: number; toStatusName: string }[];
+  const t = list.find((x) => x.toStatusName === toStatus);
+  expect(t, `no transition to ${toStatus} for ${itemKey}`).toBeTruthy();
+  const r = await ctx.post(`/api/v1/work-items/${itemKey}/transitions`, { data: { transitionId: t!.transitionId } });
+  expect(r.status(), await r.text()).toBe(200);
+}
+
+/** A space of the given template with an Administrator, a Member and a Viewer; the first board's id. */
+export async function boardSpace(template: 'kanban' | 'scrum' = 'kanban') {
+  const { key, body } = await createSpace(undefined, { template });
+  const boss = await member(key, 'Administrator');
+  const dev = await member(key, 'Member');
+  const viewer = await member(key, 'Viewer');
+  const boardId = body.boards[0].id as number;
+  const create = (typeName = 'Task', extra: Record<string, unknown> = {}) => createItem(dev.ctx, key, typeName, extra);
+  const data = async (who: Person = dev, id = boardId, params: Record<string, unknown> = {}) =>
+    (await (await who.ctx.get(`/api/v1/boards/${id}/data`, { params: params as any })).json()) as any;
+  return { key, boardId, boss, dev, viewer, create, data };
+}

@@ -9,7 +9,7 @@ import { useSpaceMeta, type WorkItem } from './data';
 import styles from './workItem.module.css';
 
 /** Inline create (WI-06): Summary alone is enough; otherwise the full dialog opens with the text kept. */
-export function InlineCreate({ spaceKey, workTypeId, parentKey, onCreated }: { spaceKey: string; workTypeId?: number; parentKey?: string; onCreated?: (item: WorkItem) => void }) {
+export function InlineCreate({ spaceKey, workTypeId, parentKey, statusId, onCreated }: { spaceKey: string; workTypeId?: number; parentKey?: string; /** Where the item should land: applied as a transition after creating (kanban-board.md section 6). */ statusId?: number; onCreated?: (item: WorkItem) => void }) {
   const [editing, setEditing] = useState(false);
   const [summary, setSummary] = useState('');
   const [error, setError] = useState<string>();
@@ -27,6 +27,20 @@ export function InlineCreate({ spaceKey, workTypeId, parentKey, onCreated }: { s
     try {
       const created = await unwrap(api.POST('/api/v1/spaces/{spaceKey}/work-items', { params: { path: { spaceKey } }, body: { workTypeId: type.id, summary: summary.trim(), parentKey } }));
       setSummary('');
+      if (statusId !== undefined && created.status.id !== statusId) {
+        try {
+          const list = (await unwrap(api.GET('/api/v1/work-items/{key}/transitions', { params: { path: { key: created.key } } }))).items;
+          const tr = list.find((x) => x.toStatusId === statusId);
+          if (tr && !tr.requiresComment && tr.missingFields.length === 0) {
+            await unwrap(api.POST('/api/v1/work-items/{key}/transitions', { params: { path: { key: created.key } }, body: { transitionId: tr.transitionId } }));
+          } else {
+            toast.show({ type: 'information', message: t('board.createdIn', { key: created.key, status: created.status.name }) });
+          }
+        } catch {
+          toast.show({ type: 'information', message: t('board.createdIn', { key: created.key, status: created.status.name }) });
+        }
+      }
+      void queryClient.invalidateQueries({ queryKey: ['board'] });
       void queryClient.invalidateQueries({ queryKey: ['children'] });
       void queryClient.invalidateQueries({ queryKey: ['item'] });
       onCreated?.(created);

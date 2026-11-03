@@ -47,3 +47,7 @@
 .rowSelected { background: var(--color-brand-selected-bg); }
 .selectionBar { position: fixed; bottom: var(--space-200); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: var(--space-150); padding: var(--space-100) var(--space-200); min-height: 48px; background: var(--color-surface-default); box-shadow: var(--shadow-overlay); border-radius: var(--radius-container); z-index: 100; }
 .linkButton { background: none; border: 0; padding: 0; cursor: pointer; font: inherit; color: var(--color-text-link); display: inline-flex; align-items: center; }
+.laneRow { display: flex; gap: var(--layout-board-column-gap); }
+.laneCell { width: var(--layout-board-column-width); flex: none; }
+.laneHeader { display: flex; align-items: center; gap: var(--space-100); width: 100%; min-height: 32px; background: none; border: 0; padding: 0 var(--space-050); cursor: pointer; font: inherit; text-align: left; }
+.sprintBar { display: flex; align-items: center; gap: var(--space-200); padding: var(--space-200) var(--space-300) 0; flex-wrap: wrap; }

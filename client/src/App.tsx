@@ -15,6 +15,7 @@ import { WorkflowEditor } from './pages/workflows/WorkflowEditor';
 import { WorkflowList } from './pages/workflows/WorkflowList';
 import { WorkItemPage } from './pages/workItem/WorkItemPage';
 import { BoardPage } from './pages/board/BoardPage';
+import { BoardSettingsPage } from './pages/board/BoardSettingsPage';
 import { PageState } from './shell/PageState';
 import { SignedInShell } from './shell/Shell';
 
@@ -45,6 +46,8 @@ export function AppRoutes() {
         <Route path="/settings/workflows" element={<WorkflowList />} />
         <Route path="/settings/workflows/:id" element={<WorkflowEditor />} />
         <Route path="/browse/:key" element={<WorkItemPage />} />
+        <Route path="/spaces/:key/boards/:id/settings" element={<BoardSettingsPage />} />
+        <Route path="/spaces/:key/boards/:id/settings/:section" element={<BoardSettingsPage />} />
         <Route path="/spaces/:key/boards/:id/*" element={<BoardPage />} />
         <Route path="*" element={<PageState kind="notFound" />} />
       </Route>

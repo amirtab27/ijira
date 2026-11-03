@@ -10,16 +10,17 @@ const me = { ...userFixture, passwordChangeRequired: null };
 const lead = { id: 7, username: 'asha.rao', displayName: 'Asha Rao', avatarUrl: null, initials: 'AR', active: true };
 const task = { id: 2, name: 'Task', icon: 'check', color: 'task', level: 0 };
 const st = (id: number, name: string, category: string, isFinal = false) => ({ id, name, category, isFinal });
+const display = { swimlaneBase: 'none', swimlaneNames: [], colorBy: 'none', colorRules: [], quickFilters: [], cardFields: [], estimationStatistic: 'original_estimate', timeTracking: false };
 const card = (n: number, over: object = {}) => ({
   id: n, key: `PTB-${n}`, summary: `Card ${n}`, workType: task, status: st(1, 'To Do', 'todo'), priority: { id: 1, name: 'Medium', icon: 'equal' }, assignee: n === 1 ? lead : null,
-  labels: [], epic: null, parentKey: null, parentSummary: null, dueDate: null, flagged: false, storyPoints: null, originalEstimateMinutes: null, rank: `0|${n}`, ...over,
+  labels: [], epic: null, parentKey: null, parentSummary: null, dueDate: null, flagged: false, storyPoints: null, originalEstimateMinutes: null, rank: `0|${n}`, reporter: null, components: [], fixVersions: [], swimlane: null, colorRule: null, quickFilters: [], ...over,
 });
 const column = (id: number, name: string, cards: object[], over: object = {}) => ({
   id, name, statuses: [st(id, name, id === 1 ? 'todo' : id === 2 ? 'in_progress' : 'done', id === 3)], minItems: null, maxItems: null, isLast: id === 3, count: cards.length, truncated: false, cards, ...over,
 });
-const boardDto = (over: object = {}) => ({ id: 4, name: 'Portal board', type: 'kanban', spaceKey: 'PTB', filterQuery: '', columnMode: 'simplified', kanbanBacklog: false, doneHideDays: 14, columns: [], hiddenStatuses: [], canAdminister: true, updatedAt: '2026-10-01T00:00:00.000Z', ...over });
+const boardDto = (over: object = {}) => ({ id: 4, name: 'Portal board', type: 'kanban', spaceKey: 'PTB', filterQuery: '', columnMode: 'simplified', kanbanBacklog: false, doneHideDays: 14, columns: [], hiddenStatuses: [], canAdminister: true, canConfigure: true, updatedAt: '2026-10-01T00:00:00.000Z', ...over });
 const data = (over: object = {}) => ({
-  boardId: 4, name: 'Portal board', type: 'kanban', hiddenStatusItemCount: 0, canEdit: true, canAdminister: true, generatedAt: '2026-11-01T00:00:00.000Z',
+  boardId: 4, name: 'Portal board', type: 'kanban', hiddenStatusItemCount: 0, canEdit: true, canAdminister: true, canManageSprints: true, sprint: null, activeSprints: [], display, generatedAt: '2026-11-01T00:00:00.000Z',
   columns: [column(1, 'To Do', [card(1), card(2)]), column(2, 'In Progress', [card(3, { status: st(2, 'In Progress', 'in_progress'), flagged: true, dueDate: '2020-01-01' })], { maxItems: 0 }), column(3, 'Done', [])], ...over,
 });
 type Routes = Record<string, (r: Request, b: unknown) => { status: number; body?: unknown }>;
@@ -183,22 +184,27 @@ describe('board admin', () => {
     expect(screen.getByText('A space needs at least one board.')).toBeInTheDocument();
   });
 
-  it('board settings validates the sub-filter days and saves the backlog toggle', async () => {
+  it('board settings is a page: validates the sub-filter days, and saves the backlog toggle', async () => {
     const user = userEvent.setup();
-    const { calls } = mock({ 'PATCH /api/v1/boards/4': () => ({ status: 200, body: boardDto() }) });
+    const { calls } = mock({
+      'GET /api/v1/boards/4/settings': () => ({ status: 200, body: { boardId: 4, admins: [], swimlanes: { base: 'none', queries: [] }, quickFilters: [], cardColors: { by: 'none', rules: [] }, cardLayout: { backlog: [], activeSprints: [], board: [] }, estimation: { statistic: 'original_estimate', customFieldId: null, timeTracking: false }, workingDays: { days: [1, 2, 3, 4, 5], nonWorkingDates: [] } } }),
+      'PATCH /api/v1/boards/4': () => ({ status: 200, body: boardDto() }),
+      'PUT /api/v1/boards/4/settings/admins': () => ({ status: 200, body: {} }),
+    });
     renderApp('/spaces/PTB/boards/4');
     await openMenu(user, 'Board settings');
-    const dialog = await screen.findByRole('dialog', { name: 'Board settings' });
-    const days = within(dialog).getByLabelText(/Hide completed work items after/);
+    expect(await screen.findByRole('heading', { name: 'General' })).toBeInTheDocument();
+    const days = await screen.findByLabelText(/Hide completed work items after/);
     await user.clear(days);
     await user.type(days, '999');
-    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
-    expect(await within(dialog).findByText('Enter a number from 1 to 365.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Enter a number from 1 to 365.')).toBeInTheDocument();
     await user.clear(days);
     await user.type(days, '30');
-    await user.click(within(dialog).getByRole('switch', { name: /Show the first column/ }));
-    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await user.click(screen.getByRole('switch', { name: /Show the first column/ }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(calls.find((c) => c.method === 'PATCH')?.body).toMatchObject({ kanbanBacklog: true, doneHideDays: 30 }));
+    expect(await screen.findByText('Saved')).toBeInTheDocument();
   });
 
   it('release says what will happen and sends a new version', async () => {

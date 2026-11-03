@@ -230,6 +230,12 @@ export interface Priorities {
   updated_at: Generated<Timestamp>;
 }
 
+export interface RecentBoards {
+  board_id: number;
+  user_id: number;
+  viewed_at: Generated<Timestamp>;
+}
+
 export interface RecentItems {
   user_id: number;
   viewed_at: Generated<Timestamp>;
@@ -559,6 +565,7 @@ export interface DB {
   notifications: Notifications;
   old_keys: OldKeys;
   priorities: Priorities;
+  recent_boards: RecentBoards;
   recent_items: RecentItems;
   recent_spaces: RecentSpaces;
   resolutions: Resolutions;

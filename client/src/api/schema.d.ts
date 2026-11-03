@@ -493,6 +493,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/settings/time-tracking": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hours per day and days per week: how "1d" and "1w" are read and shown (TT-01). Any signed-in user */
+        get: operations["getTimeSettings"];
+        /** Change the time settings. Site admins only. Stored minutes do not change */
+        put: operations["updateTimeSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/statuses": {
         parameters: {
             query?: never;
@@ -1555,6 +1573,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/work-items/{key}/worklogs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The Work log tab, newest first by default, with the total logged (TT-05) */
+        get: operations["listWorkLogs"];
+        put?: never;
+        /**
+         * Log work (TT-04). Needs Log work
+         * @description Spent goes up by the time and remaining estimate comes down by it, never below zero. Returns the log and the item's new totals. 400 INVALID_DURATION; a zero time or a start in the future is a field error. Watchers get a work_logged notification. 409 ITEM_ARCHIVED.
+         */
+        post: operations["logWork"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/worklogs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a work log, with the same rights as editing it (TT-06)
+         * @description The time is removed from the total and added back to the remaining estimate. Recorded in history.
+         */
+        delete: operations["deleteWorkLog"];
+        options?: never;
+        head?: never;
+        /**
+         * Edit a work log: your own with Log work, anyone's with Edit all work logs (TT-06)
+         * @description Remaining moves by the opposite of the change, never below zero. Recorded in history as field work_log, old minutes to new minutes.
+         */
+        patch: operations["updateWorkLog"];
+        trace?: never;
+    };
+    "/api/v1/me/timesheet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My timesheet: a week of my work logs by item and day (TT-08)
+         * @description Days are in the caller's time zone (N-TZ), Monday to Sunday. Quick add and edits are the work log endpoints.
+         */
+        get: operations["getMyTimesheet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/worklogs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My work logs for a date range, for the timesheet cell popover (TT-08)
+         * @description At most 31 days and 500 logs.
+         */
+        get: operations["listMyWorkLogs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/spaces/{spaceKey}/boards": {
         parameters: {
             query?: never;
@@ -1691,6 +1794,171 @@ export interface paths {
          * @description Every item in the last column, whatever its status or final flag, gets the version as a fix version, and the version is marked released; the items leave the board and show under Releases. Give versionId or name. 409 NOTHING_TO_RELEASE, NAME_TAKEN, NOT_A_KANBAN_BOARD.
          */
         post: operations["releaseBoard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/boards/{id}/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** All board settings sections. Administer space or board administrator (SC-18) */
+        get: operations["getBoardSettings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/boards/{id}/settings/admins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Board administrators (SC-18): they open these settings and Configure columns for this board only */
+        put: operations["setBoardAdmins"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/boards/{id}/settings/filter-impact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** How many active-sprint items would leave the board if this filter were saved (board settings 7.1) */
+        post: operations["getBoardFilterImpact"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/boards/{id}/settings/swimlanes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Swimlane base and query lanes (SC-19). Scrum boards
+         * @description 400 INVALID_FILTER names the row; names are unique.
+         */
+        put: operations["saveBoardSwimlanes"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/boards/{id}/settings/quick-filters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Quick filters, up to 20 (SC-19). Buttons on the board and backlog; cards say which they match */
+        put: operations["saveBoardQuickFilters"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/boards/{id}/settings/card-colors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Colour cards by priority, work type, assignee, epic or queries (SC-19) */
+        put: operations["saveBoardCardColors"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/boards/{id}/settings/card-layout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Up to 3 extra fields per page on cards and rows (SC-19)
+         * @description Send only the pages that change. 400 when a page has more than 3 or repeats a field.
+         */
+        put: operations["saveBoardCardLayout"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/boards/{id}/settings/estimation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Estimation statistic and time tracking (SC-20). Scrum boards
+         * @description Stored estimates do not change; only what is shown. custom_field needs a numeric custom field (arrives with custom fields).
+         */
+        put: operations["saveBoardEstimation"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/boards/{id}/settings/working-days": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Working days and non-working dates (SC-21). Scrum boards
+         * @description Sprint duration presets use these (P-49).
+         */
+        put: operations["saveBoardWorkingDays"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2000,10 +2268,10 @@ export interface components {
         /** @enum {string} */
         NotificationTab: "direct" | "watching";
         /**
-         * @description mentioned and assigned are Direct; commented, status_changed, assignee_changed, unassigned and updated are Watching (notification-panel.md section 4).
+         * @description mentioned and assigned are Direct; commented, status_changed, assignee_changed, unassigned, updated and work_logged are Watching (notification-panel.md section 4).
          * @enum {string}
          */
-        NotificationEvent: "mentioned" | "assigned" | "commented" | "status_changed" | "assignee_changed" | "unassigned" | "updated";
+        NotificationEvent: "mentioned" | "assigned" | "commented" | "status_changed" | "assignee_changed" | "unassigned" | "updated" | "work_logged";
         UserSummaryDto: {
             id: number;
             /** @description Null for a deleted user. */
@@ -2030,7 +2298,7 @@ export interface components {
         NotificationDto: {
             id: number;
             tab: components["schemas"]["NotificationTab"];
-            /** @description mentioned and assigned are Direct; commented, status_changed, assignee_changed, unassigned and updated are Watching (notification-panel.md section 4). */
+            /** @description mentioned and assigned are Direct; commented, status_changed, assignee_changed, unassigned, updated and work_logged are Watching (notification-panel.md section 4). */
             event: components["schemas"]["NotificationEvent"];
             actor: (components["schemas"]["UserSummaryDto"] | null) & components["schemas"]["UserSummaryDto"];
             workItem: (components["schemas"]["NotificationItemDto"] | null) & components["schemas"]["NotificationItemDto"];
@@ -2044,6 +2312,8 @@ export interface components {
             assignee: (components["schemas"]["UserSummaryDto"] | null) & components["schemas"]["UserSummaryDto"];
             /** @description updated: the fields changed, as in work item history. */
             fields: string[];
+            /** @description work_logged: minutes logged; format with the site time settings. */
+            minutes: number | null;
             read: boolean;
             /** Format: date-time */
             createdAt: string;
@@ -2326,6 +2596,20 @@ export interface components {
         ProductNameDto: {
             /** @example iJIRA */
             productName: string;
+        };
+        TimeSettingsInfoDto: {
+            /** @example 8 */
+            hoursPerDay: number;
+            /** @example 5 */
+            daysPerWeek: number;
+            /** @description Some estimate or work log exists: show "Stored times stay the same. Only how days and weeks are read and shown changes." before saving. */
+            hasStoredTime: boolean;
+        };
+        TimeSettingsDto: {
+            /** @example 8 */
+            hoursPerDay: number;
+            /** @example 5 */
+            daysPerWeek: number;
         };
         StatusUsageDto: {
             /** @description Items in this status, across the site: what a final flag change touches (P-24). */
@@ -2978,10 +3262,15 @@ export interface components {
             startDate?: string | null;
             storyPoints?: number | null;
             /**
-             * @description Duration text; a bare number means hours (P-28). 400 INVALID_DURATION when unreadable.
+             * @description Duration text read with the site time settings (TT-01); a bare number means hours (P-28). 400 INVALID_DURATION when unreadable. Epics have none. With nothing logged yet it also sets the remaining estimate (TT-03).
              * @example 2w 4d 6h 45m
              */
             originalEstimate?: string | null;
+            /**
+             * @description Remaining estimate, same format. Editable on its own from the time tracking popover (TT-03).
+             * @example 3h
+             */
+            remainingEstimate?: string | null;
             /** @description A work type of this space. */
             workTypeId: number;
             summary: string;
@@ -3000,6 +3289,12 @@ export interface components {
         ItemNamedRefDto: {
             id: number;
             name: string;
+        };
+        TimeRollupDto: {
+            /** @description Minutes over the item and its sub-tasks. */
+            originalMinutes: number;
+            remainingMinutes: number;
+            loggedMinutes: number;
         };
         /** @enum {string} */
         OpenSprintState: "future" | "active";
@@ -3071,6 +3366,8 @@ export interface components {
             remainingEstimateMinutes: number | null;
             /** @description Minutes. */
             timeSpentMinutes: number;
+            /** @description Separate totals including sub-tasks (TT-07); null without sub-tasks and for epics. Never add it to this item's own numbers. */
+            rollup: (components["schemas"]["TimeRollupDto"] | null) & components["schemas"]["TimeRollupDto"];
             flagged: boolean;
             /** @description Position among its siblings; sorts in byte order. */
             rank: string;
@@ -3122,10 +3419,15 @@ export interface components {
             startDate?: string | null;
             storyPoints?: number | null;
             /**
-             * @description Duration text; a bare number means hours (P-28). 400 INVALID_DURATION when unreadable.
+             * @description Duration text read with the site time settings (TT-01); a bare number means hours (P-28). 400 INVALID_DURATION when unreadable. Epics have none. With nothing logged yet it also sets the remaining estimate (TT-03).
              * @example 2w 4d 6h 45m
              */
             originalEstimate?: string | null;
+            /**
+             * @description Remaining estimate, same format. Editable on its own from the time tracking popover (TT-03).
+             * @example 3h
+             */
+            remainingEstimate?: string | null;
             summary?: string;
             /** @description Add or remove the flag. Logged in history. */
             flagged?: boolean;
@@ -3323,6 +3625,131 @@ export interface components {
             /** @description Defaults to the caller. Adding someone else needs Edit work items. */
             userId?: number;
         };
+        WorkLogDto: {
+            id: number;
+            author: (components["schemas"]["UserSummaryDto"] | null) & components["schemas"]["UserSummaryDto"];
+            /** @description Minutes; show with the site time settings. */
+            timeSpentMinutes: number;
+            /**
+             * Format: date-time
+             * @description When the work started.
+             */
+            startedAt: string;
+            /** @description Rich text as HTML. */
+            description: string | null;
+            /** @description Show the "edited" mark; updatedAt is its tooltip. */
+            edited: boolean;
+            /** @description The author with Log work, or a holder of Edit all work logs (US-07). */
+            canEdit: boolean;
+            canDelete: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        WorkLogListDto: {
+            /** @description Null on the last page. */
+            nextCursor: string | null;
+            items: components["schemas"]["WorkLogDto"][];
+            /** @description All time logged on the item, not just this page ("Total logged"). */
+            totalMinutes: number;
+        };
+        CreateWorkLogDto: {
+            /**
+             * @description Read with the site time settings; a bare number is hours. Must be above zero: 400 INVALID_DURATION, or a field error for zero.
+             * @example 1h 30m
+             */
+            timeSpent: string;
+            /**
+             * Format: date-time
+             * @description When the work started. Not in the future.
+             * @example 2026-11-02T09:00:00.000Z
+             */
+            startedAt: string;
+            /** @description Rich text as HTML; sanitised. */
+            description?: string | null;
+        };
+        WorkLoggedDto: {
+            workLog: components["schemas"]["WorkLogDto"];
+            /** @description The item's logged total after this change. */
+            timeSpentMinutes: number;
+            /** @description The item's remaining estimate after this change; null when it has none. */
+            remainingEstimateMinutes: number | null;
+        };
+        UpdateWorkLogDto: {
+            /** @example 2h */
+            timeSpent?: string;
+            /** Format: date-time */
+            startedAt?: string;
+            description?: string | null;
+        };
+        TimesheetCellDto: {
+            /** @description Minutes logged on that day. */
+            minutes: number;
+            /** @description Number of work logs behind it. */
+            count: number;
+        };
+        TimesheetRowDto: {
+            key: string;
+            summary: string;
+            spaceKey: string;
+            workType: components["schemas"]["ItemWorkTypeDto"];
+            /** @description Seven cells, Monday first. */
+            cells: components["schemas"]["TimesheetCellDto"][];
+            totalMinutes: number;
+            /** @description False when the caller can no longer log work on it: the cells are read-only. */
+            canLog: boolean;
+        };
+        TimesheetDto: {
+            /**
+             * @description The Monday.
+             * @example 2026-10-26
+             */
+            weekStart: string;
+            /** @description The seven dates, Monday first. */
+            days: string[];
+            /** @example Europe/London */
+            timeZone: string;
+            /** @description Items by the first day logged in the week, then by key. */
+            rows: components["schemas"]["TimesheetRowDto"][];
+            /** @description Minutes per day. */
+            dayTotals: number[];
+            weekTotalMinutes: number;
+            /** @description Weekly capacity in minutes (P-31, default 40 hours). */
+            capacityMinutes: number;
+        };
+        MyWorkLogDto: {
+            id: number;
+            author: (components["schemas"]["UserSummaryDto"] | null) & components["schemas"]["UserSummaryDto"];
+            /** @description Minutes; show with the site time settings. */
+            timeSpentMinutes: number;
+            /**
+             * Format: date-time
+             * @description When the work started.
+             */
+            startedAt: string;
+            /** @description Rich text as HTML. */
+            description: string | null;
+            /** @description Show the "edited" mark; updatedAt is its tooltip. */
+            edited: boolean;
+            /** @description The author with Log work, or a holder of Edit all work logs (US-07). */
+            canEdit: boolean;
+            canDelete: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            itemKey: string;
+            itemSummary: string;
+            /**
+             * @description The day it belongs to in the caller's time zone.
+             * @example 2026-10-26
+             */
+            day: string;
+        };
+        MyWorkLogListDto: {
+            items: components["schemas"]["MyWorkLogDto"][];
+        };
         CreateBoardDto: {
             /** @description Kanban or Scrum. */
             type: components["schemas"]["BoardType"];
@@ -3375,8 +3802,10 @@ export interface components {
             columns: components["schemas"]["BoardColumnDto"][];
             /** @description Statuses of the space's workflows that no column holds; their items are off the board (WF-07). */
             hiddenStatuses: components["schemas"]["HiddenStatusDto"][];
-            /** @description Administer space: create, edit, configure columns, release, delete. */
+            /** @description Administer space: create, release, delete. */
             canAdminister: boolean;
+            /** @description Administer space or board administrator: settings and Configure columns (SC-18). */
+            canConfigure: boolean;
             /**
              * Format: date-time
              * @description Pass back as expectedUpdatedAt when saving columns, to detect another admin's publish.
@@ -3440,6 +3869,17 @@ export interface components {
             originalEstimateMinutes: number | null;
             /** @description Sorts in byte order; rank within the whole space. */
             rank: string;
+            reporter: (components["schemas"]["UserSummaryDto"] | null) & components["schemas"]["UserSummaryDto"];
+            /** @description Component names, for the card layout. */
+            components: string[];
+            /** @description Fix version names, for the card layout. */
+            fixVersions: string[];
+            /** @description Index into display.swimlaneNames when swimlanes are by queries; null is "Everything else". Set on board data and planning rows. */
+            swimlane: number | null;
+            /** @description Index into display.colorRules when colouring by queries; null for no match. */
+            colorRule: number | null;
+            /** @description Indexes into display.quickFilters that this card matches. */
+            quickFilters: number[];
         };
         BoardDataColumnDto: {
             id: number;
@@ -3464,6 +3904,31 @@ export interface components {
             /** @example 2026-11-06 */
             endDate: string | null;
         };
+        /** @enum {string} */
+        SwimlaneBase: "none" | "assignee" | "epic" | "subtask" | "queries";
+        /** @enum {string} */
+        CardColorBy: "none" | "priority" | "work_type" | "assignee" | "epic" | "queries";
+        QuickFilterDto: {
+            name: string;
+            query: string;
+            description?: string | null;
+        };
+        /** @enum {string} */
+        EstimationStatistic: "original_estimate" | "story_points" | "issue_count" | "custom_field";
+        BoardDisplayDto: {
+            swimlaneBase: components["schemas"]["SwimlaneBase"];
+            /** @description Lane names for base=queries, in order; a card's swimlane is an index into this, or null for "Everything else". */
+            swimlaneNames: string[];
+            colorBy: components["schemas"]["CardColorBy"];
+            /** @description For colorBy=queries: the colour of each rule; a card's colorRule indexes into it. */
+            colorRules: string[];
+            /** @description Toolbar buttons. A card lists the indexes of the ones it matches in quickFilters; the client only shows or hides cards. */
+            quickFilters: components["schemas"]["QuickFilterDto"][];
+            /** @description Extra fields to show on cards of this page. */
+            cardFields: string[];
+            estimationStatistic: components["schemas"]["EstimationStatistic"];
+            timeTracking: boolean;
+        };
         BoardDataDto: {
             boardId: number;
             name: string;
@@ -3479,6 +3944,10 @@ export interface components {
             /** @description Whether the caller may drag, create and flag (Edit work items and Transition). */
             canEdit: boolean;
             canAdminister: boolean;
+            /** @description The caller holds Manage sprints in this board's space (and it is writable): show Start, Complete and the sprint menu. */
+            canManageSprints: boolean;
+            /** @description Swimlanes, colours, quick filters and extra card fields (SC-19). */
+            display: components["schemas"]["BoardDisplayDto"];
             /** Format: date-time */
             generatedAt: string;
         };
@@ -3526,6 +3995,106 @@ export interface components {
             versionName: string;
             released: number;
         };
+        SwimlaneQueryDto: {
+            name: string;
+            /** @description Board filter subset; 400 INVALID_FILTER with the position otherwise. */
+            query: string;
+        };
+        SwimlaneSettingsDto: {
+            /** @description What the toolbar's Group starts as for people who have not picked their own. */
+            base: components["schemas"]["SwimlaneBase"];
+            /** @description In order; "Everything else" is implied last. */
+            queries: components["schemas"]["SwimlaneQueryDto"][];
+        };
+        ColorRuleDto: {
+            /**
+             * @description A palette colour name from the design tokens, or grey.
+             * @example blue
+             */
+            color: string;
+            query: string;
+        };
+        CardColorSettingsDto: {
+            by: components["schemas"]["CardColorBy"];
+            /** @description For by=queries: the first match wins. */
+            rules: components["schemas"]["ColorRuleDto"][];
+        };
+        CardLayoutDto: {
+            /** @description Extra fields on backlog rows, at most 3. */
+            backlog: ("labels" | "due_date" | "fix_versions" | "components" | "story_points" | "reporter")[];
+            /** @description Extra fields on Active sprints cards, at most 3. */
+            activeSprints: ("labels" | "due_date" | "fix_versions" | "components" | "story_points" | "reporter")[];
+            /** @description Extra fields on a Kanban board's cards, at most 3. */
+            board: ("labels" | "due_date" | "fix_versions" | "components" | "story_points" | "reporter")[];
+        };
+        EstimationSettingsDto: {
+            statistic: components["schemas"]["EstimationStatistic"];
+            /** @description A numeric custom field, required with custom_field (BE-10). */
+            customFieldId: number | null;
+            timeTracking: boolean;
+        };
+        NonWorkingDateDto: {
+            /** @example 2026-12-25 */
+            date: string;
+            name?: string | null;
+        };
+        WorkingDaysDto: {
+            /** @description ISO weekdays, 1 is Monday, 7 is Sunday. */
+            days: number[];
+            /** @description Ordered by date. */
+            nonWorkingDates: components["schemas"]["NonWorkingDateDto"][];
+        };
+        BoardSettingsDto: {
+            boardId: number;
+            /** @description Board administrators: may open these settings and Configure columns for this board only (SC-18). Deactivated people stay listed. */
+            admins: components["schemas"]["UserSummaryDto"][];
+            swimlanes: components["schemas"]["SwimlaneSettingsDto"];
+            quickFilters: components["schemas"]["QuickFilterDto"][];
+            cardColors: components["schemas"]["CardColorSettingsDto"];
+            cardLayout: components["schemas"]["CardLayoutDto"];
+            estimation: components["schemas"]["EstimationSettingsDto"];
+            workingDays: components["schemas"]["WorkingDaysDto"];
+        };
+        SetBoardAdminsDto: {
+            /** @description Active people who can see the space. */
+            userIds: number[];
+        };
+        FilterImpactRequestDto: {
+            /** @description The filter the admin is about to save; null for all work items of the space. */
+            filterQuery: string | null;
+        };
+        FilterImpactDto: {
+            /** @description "{n} work items in the active sprint no longer match this filter and will leave the board." */
+            leavingActiveSprints: number;
+        };
+        SaveSwimlanesDto: {
+            base: components["schemas"]["SwimlaneBase"];
+            /** @description Names are unique on the board. Kept even when base is not queries. */
+            queries?: components["schemas"]["SwimlaneQueryDto"][];
+        };
+        SaveQuickFiltersDto: {
+            /** @description The whole list in order, at most 20. Names are unique. */
+            filters: components["schemas"]["QuickFilterDto"][];
+        };
+        SaveCardColorsDto: {
+            by: components["schemas"]["CardColorBy"];
+            rules?: components["schemas"]["ColorRuleDto"][];
+        };
+        SaveCardLayoutDto: {
+            backlog?: ("labels" | "due_date" | "fix_versions" | "components" | "story_points" | "reporter")[];
+            activeSprints?: ("labels" | "due_date" | "fix_versions" | "components" | "story_points" | "reporter")[];
+            board?: ("labels" | "due_date" | "fix_versions" | "components" | "story_points" | "reporter")[];
+        };
+        SaveEstimationDto: {
+            statistic: components["schemas"]["EstimationStatistic"];
+            customFieldId?: number | null;
+            timeTracking: boolean;
+        };
+        SaveWorkingDaysDto: {
+            /** @description At least one: "Pick at least one working day." */
+            days: number[];
+            nonWorkingDates: components["schemas"]["NonWorkingDateDto"][];
+        };
         RankDto: {
             /**
              * @description Put the item directly after this one.
@@ -3538,8 +4107,6 @@ export interface components {
              */
             beforeKey?: string;
         };
-        /** @enum {string} */
-        EstimationStatistic: "story_points" | "original_estimate" | "issue_count" | "custom_field";
         /** @enum {string} */
         SprintState: "future" | "active" | "closed";
         SprintBoardRefDto: {
@@ -3581,6 +4148,17 @@ export interface components {
             originalEstimateMinutes: number | null;
             /** @description Sorts in byte order; rank within the whole space. */
             rank: string;
+            reporter: (components["schemas"]["UserSummaryDto"] | null) & components["schemas"]["UserSummaryDto"];
+            /** @description Component names, for the card layout. */
+            components: string[];
+            /** @description Fix version names, for the card layout. */
+            fixVersions: string[];
+            /** @description Index into display.swimlaneNames when swimlanes are by queries; null is "Everything else". Set on board data and planning rows. */
+            swimlane: number | null;
+            /** @description Index into display.colorRules when colouring by queries; null for no match. */
+            colorRule: number | null;
+            /** @description Indexes into display.quickFilters that this card matches. */
+            quickFilters: number[];
             subtaskCount: number;
             /** @description Its sub-tasks in rank order. They are never rows of their own (A-06). */
             subtasks: components["schemas"]["BoardCardDto"][];
@@ -3631,8 +4209,12 @@ export interface components {
             parallelSprints: boolean;
             /** @description Manage sprints on this board's space: create, move between sprints, start, complete. */
             canManage: boolean;
+            /** @description Same as canManage; the name the Active sprints page uses. */
+            canManageSprints: boolean;
             /** @description Edit work items: reorder within a list, estimates. */
             canEdit: boolean;
+            /** @description Colours, quick filters and extra row fields (SC-19). */
+            display: components["schemas"]["BoardDisplayDto"];
             /** @description Active sprints in start order, then future sprints in position order. */
             sprints: components["schemas"]["SprintSectionDto"][];
             backlog: components["schemas"]["BacklogSectionDto"];
@@ -5253,6 +5835,84 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProductNameDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    getTimeSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimeSettingsInfoDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    updateTimeSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TimeSettingsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimeSettingsDto"];
                 };
             };
             /** @description Invalid request */
@@ -10485,6 +11145,346 @@ export interface operations {
             };
         };
     };
+    listWorkLogs: {
+        parameters: {
+            query?: {
+                /** @description Opaque; pass back nextCursor from the previous page. */
+                cursor?: string;
+                limit?: number;
+                order?: "asc" | "desc";
+            };
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkLogListDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    logWork: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateWorkLogDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkLoggedDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    deleteWorkLog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    updateWorkLog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateWorkLogDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkLoggedDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    getMyTimesheet: {
+        parameters: {
+            query?: {
+                /** @description Any date in the week; weeks run Monday to Sunday in the caller's time zone. Defaults to this week. */
+                week?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimesheetDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    listMyWorkLogs: {
+        parameters: {
+            query: {
+                /** @description First day, in the caller's time zone. */
+                from: string;
+                /** @description Last day, inclusive. At most 31 days. */
+                to: string;
+                itemKey?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyWorkLogListDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
     createBoard: {
         parameters: {
             query?: never;
@@ -11006,6 +12006,596 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReleaseResultDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    getBoardSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardSettingsDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    setBoardAdmins: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetBoardAdminsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardSettingsDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    getBoardFilterImpact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FilterImpactRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FilterImpactDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    saveBoardSwimlanes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveSwimlanesDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardSettingsDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    saveBoardQuickFilters: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveQuickFiltersDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardSettingsDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    saveBoardCardColors: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveCardColorsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardSettingsDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    saveBoardCardLayout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveCardLayoutDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardSettingsDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    saveBoardEstimation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveEstimationDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardSettingsDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    saveBoardWorkingDays: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveWorkingDaysDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardSettingsDto"];
                 };
             };
             /** @description Invalid request */

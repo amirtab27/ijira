@@ -1,0 +1,140 @@
+import { ApiProperty } from '@nestjs/swagger';
+import { IsString, Length } from 'class-validator';
+import { PageInfoDto, PageQueryDto } from '../common/pagination';
+import { UserSummaryDto } from '../users/users.dto';
+import { ItemPriorityDto, ItemStatusDto, ItemWorkTypeDto } from '../work-items/work-items.dto';
+
+export class SearchQueryDto {
+  @ApiProperty({ type: String, minLength: 1, maxLength: 200, example: 'ptb-60' }) @IsString() @Length(1, 200) q!: string;
+}
+
+export class ItemHitDto {
+  @ApiProperty({ type: String, example: 'PTB-60' }) key!: string;
+  @ApiProperty({ type: String }) summary!: string;
+  @ApiProperty({ type: String }) spaceKey!: string;
+  @ApiProperty({ type: String }) spaceName!: string;
+  @ApiProperty({ type: ItemWorkTypeDto }) workType!: ItemWorkTypeDto;
+  @ApiProperty({ type: ItemStatusDto }) status!: ItemStatusDto;
+}
+
+export class SpaceHitDto {
+  @ApiProperty({ type: Number }) id!: number;
+  @ApiProperty({ type: String }) key!: string;
+  @ApiProperty({ type: String }) name!: string;
+  @ApiProperty({ type: String, description: 'Lucide icon.' }) icon!: string;
+}
+
+export class BoardHitDto {
+  @ApiProperty({ type: Number }) id!: number;
+  @ApiProperty({ type: String }) name!: string;
+  @ApiProperty({ enum: ['kanban', 'scrum'], enumName: 'BoardType' }) type!: 'kanban' | 'scrum';
+  @ApiProperty({ type: String }) spaceKey!: string;
+  @ApiProperty({ type: String }) spaceName!: string;
+}
+
+/** P-45: name, email and time zone, no more. */
+export class PersonHitDto {
+  @ApiProperty({ type: Number }) id!: number;
+  @ApiProperty({ type: String }) displayName!: string;
+  @ApiProperty({ type: String }) email!: string;
+  @ApiProperty({ type: String, example: 'Europe/London' }) timeZone!: string;
+  @ApiProperty({ type: String, nullable: true }) avatarUrl!: string | null;
+  @ApiProperty({ type: String }) initials!: string;
+}
+
+export class SearchResultDto {
+  @ApiProperty({ type: ItemHitDto, nullable: true, description: 'When the text is a key such as PTB-60 (any case, or an old key) and the caller can see that item: the "Go to PTB-60" row. Null otherwise, with no hint that a hidden key exists (P-14).' }) keyJump!: ItemHitDto | null;
+  @ApiProperty({ type: [ItemHitDto], description: 'Up to 6. Matches key, summary and description; recently viewed matches first (SE-01), then relevance. The key-jump item is not repeated.' }) items!: ItemHitDto[];
+  @ApiProperty({ type: [SpaceHitDto], description: 'Up to 3.' }) spaces!: SpaceHitDto[];
+  @ApiProperty({ type: [BoardHitDto], description: 'Up to 3.' }) boards!: BoardHitDto[];
+  @ApiProperty({ type: [PersonHitDto], description: 'Up to 3 active people (P-45).' }) people!: PersonHitDto[];
+}
+
+// ---------- For you (NV-03) ----------
+
+export class ForYouItemDto {
+  @ApiProperty({ type: String }) key!: string;
+  @ApiProperty({ type: String }) summary!: string;
+  @ApiProperty({ type: String }) spaceKey!: string;
+  @ApiProperty({ type: String }) spaceName!: string;
+  @ApiProperty({ type: ItemWorkTypeDto }) workType!: ItemWorkTypeDto;
+  @ApiProperty({ type: ItemStatusDto, description: 'Colour by category only (P-07); isFinal drives the overdue rule (P-17).' }) status!: ItemStatusDto;
+  @ApiProperty({ type: ItemPriorityDto, nullable: true }) priority!: ItemPriorityDto | null;
+  @ApiProperty({ type: UserSummaryDto, nullable: true }) assignee!: UserSummaryDto | null;
+  @ApiProperty({ type: String, nullable: true, example: '2026-11-30' }) dueDate!: string | null;
+  @ApiProperty({ type: String, format: 'date-time' }) updatedAt!: string;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true, description: 'Recent tab only.' }) viewedAt!: string | null;
+}
+
+export class ForYouListDto extends PageInfoDto {
+  @ApiProperty({ type: [ForYouItemDto] }) items!: ForYouItemDto[];
+}
+
+export class ForYouQueryDto extends PageQueryDto {}
+
+export class RecentBoardDto {
+  @ApiProperty({ type: Number }) id!: number;
+  @ApiProperty({ type: String }) name!: string;
+  @ApiProperty({ enum: ['kanban', 'scrum'], enumName: 'BoardType' }) type!: 'kanban' | 'scrum';
+  @ApiProperty({ type: String }) spaceKey!: string;
+  @ApiProperty({ type: String }) spaceName!: string;
+  @ApiProperty({ type: String, format: 'date-time' }) viewedAt!: string;
+}
+
+export class RecentBoardListDto {
+  @ApiProperty({ type: [RecentBoardDto], description: 'Most recently opened first, up to 20. Opening a board with GET /boards/{id} records it.' }) items!: RecentBoardDto[];
+}
+
+// ---------- Space summary (U-SUM) ----------
+
+export class SummaryTilesDto {
+  @ApiProperty({ type: Number, description: 'In a final status and resolved in the last 7 x 24 hours (P-20).' }) completed!: number;
+  @ApiProperty({ type: Number, description: 'Updated in the last 7 x 24 hours.' }) updated!: number;
+  @ApiProperty({ type: Number, description: 'Created in the last 7 x 24 hours.' }) created!: number;
+  @ApiProperty({ type: Number, description: 'Due today or in the next 6 days (the caller\'s time zone), not in a final status (P-48).' }) dueSoon!: number;
+}
+
+export class StatusBreakdownDto {
+  @ApiProperty({ type: ItemStatusDto }) status!: ItemStatusDto;
+  @ApiProperty({ type: Number }) count!: number;
+}
+export class PriorityBreakdownDto {
+  @ApiProperty({ type: ItemPriorityDto, nullable: true, description: 'Null is "No priority".' }) priority!: ItemPriorityDto | null;
+  @ApiProperty({ type: Number }) count!: number;
+}
+export class WorkTypeBreakdownDto {
+  @ApiProperty({ type: ItemWorkTypeDto }) workType!: ItemWorkTypeDto;
+  @ApiProperty({ type: Number }) count!: number;
+}
+export class WorkloadDto {
+  @ApiProperty({ type: UserSummaryDto, nullable: true, description: 'Null is "Unassigned" (last).' }) assignee!: UserSummaryDto | null;
+  @ApiProperty({ type: Number, description: 'Open work items: not in a final status.' }) count!: number;
+}
+
+export class SpaceSummaryDto {
+  @ApiProperty({ type: Number, description: 'Work items in the space, archived and deleted excluded: the base of every percentage.' }) total!: number;
+  @ApiProperty({ type: SummaryTilesDto }) tiles!: SummaryTilesDto;
+  @ApiProperty({ type: [StatusBreakdownDto], description: 'Each status in use, by category (to do, in progress, done), then count.' }) statuses!: StatusBreakdownDto[];
+  @ApiProperty({ type: [PriorityBreakdownDto], description: 'The space\'s priorities in order, then "No priority" when some items have none.' }) priorities!: PriorityBreakdownDto[];
+  @ApiProperty({ type: [WorkTypeBreakdownDto], description: 'Count, high to low.' }) workTypes!: WorkTypeBreakdownDto[];
+  @ApiProperty({ type: [WorkloadDto], description: 'Top 10 people by open items, "Unassigned" last.' }) workload!: WorkloadDto[];
+  @ApiProperty({ type: Number, description: 'People beyond the top 10 ("Other ({n} people)").' }) otherPeople!: number;
+  @ApiProperty({ type: Number, description: 'Open items held by those other people.' }) otherCount!: number;
+}
+
+export const ACTIVITY_KINDS = ['created', 'changed', 'commented'] as const;
+
+export class ActivityDto {
+  @ApiProperty({ enum: ACTIVITY_KINDS, enumName: 'ActivityKind' }) kind!: (typeof ACTIVITY_KINDS)[number];
+  @ApiProperty({ type: UserSummaryDto, nullable: true }) actor!: UserSummaryDto | null;
+  @ApiProperty({ type: String }) itemKey!: string;
+  @ApiProperty({ type: String }) itemSummary!: string;
+  @ApiProperty({ type: String, nullable: true, description: 'For changed: the history field, such as status or priority.' }) field!: string | null;
+  @ApiProperty({ type: String, nullable: true }) newValue!: string | null;
+  @ApiProperty({ type: String, format: 'date-time' }) at!: string;
+}
+
+export class ActivityListDto extends PageInfoDto {
+  @ApiProperty({ type: [ActivityDto], description: 'Newest first.' }) items!: ActivityDto[];
+}
+export class ActivityQueryDto extends PageQueryDto {}

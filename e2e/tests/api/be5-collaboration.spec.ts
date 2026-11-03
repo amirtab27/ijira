@@ -169,8 +169,20 @@ test.describe('U-WAT and NT-01 watchers and notifications', () => {
     expect((await notes(b, 'direct')).filter((n) => n.event === 'mentioned')).toHaveLength(1);
   });
 
-  test.fixme('an @mention in a description notifies like a comment (P-54) @WI-07 @P-54', async () => {
-    // Contract 0.5.0 says "Mentions in a description are not notified yet": expected-pending, not a defect.
+  test('an @mention in a description notifies like one in a comment; only the newly mentioned on edit; never the editor (P-54) @WI-07 @P-54', async () => {
+    const { key, dev } = await setup();
+    const a = await member(key, 'Member');
+    const b = await member(key, 'Member');
+    const item = await createItem(dev.ctx, key, 'Task', { description: '<p>Hi @a</p>', descriptionMentionedUserIds: [a.id] });
+    const first = (await notes(a, 'direct')).filter((n) => n.event === 'mentioned');
+    expect(first).toHaveLength(1);
+    expect([first[0].workItem.key, first[0].commentId]).toEqual([item.key, null]);
+    await dev.ctx.patch(`/api/v1/work-items/${item.key}`, { data: { description: '<p>Hi @a and @b @dev</p>', descriptionMentionedUserIds: [a.id, b.id, dev.id] } });
+    expect((await notes(a, 'direct')).filter((n) => n.event === 'mentioned')).toHaveLength(1);
+    expect((await notes(b, 'direct')).filter((n) => n.event === 'mentioned')).toHaveLength(1);
+    expect((await notes(dev, 'direct')).filter((n) => n.event === 'mentioned')).toHaveLength(0);
+    const outsider = await person();
+    expect((await dev.ctx.patch(`/api/v1/work-items/${item.key}`, { data: { description: '<p>x</p>', descriptionMentionedUserIds: [outsider.id] } })).status()).toBe(400);
   });
 });
 

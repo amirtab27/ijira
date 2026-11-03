@@ -1,6 +1,6 @@
 // BE-3: statuses and the final flag, workflows, migration mapping, transitions (WF-01 to WF-06, P-07, P-17 to P-24, P-40 to P-42).
 // Work items have no API until BE-4, so items are fixtures inserted into the QA database (PLAN.md 7.1).
-// Multi-status board columns need the board API (BE-6): not testable yet, see the test plan.
+// Multi-status board columns are in be6-boards.spec.ts.
 import { expect, test } from '@playwright/test';
 import { admin, disposeAll, expectError, unique } from '../../support/api';
 import { query } from '../../support/db';
@@ -397,9 +397,5 @@ test.describe('WF-04 and WF-05 transitions (fixtures; none seeded, P-26)', () =>
     await query('UPDATE work_items SET archived_at = NULL WHERE id = $1', [item.id]);
     await (await admin()).post(`/api/v1/spaces/${key}/archive`);
     await expectError(await dev.ctx.post(`/api/v1/work-items/${item.key}/transitions`, { data: { transitionId: anyId } }), 404);
-  });
-
-  test.fixme('multi-status board columns: drop zones and card lozenges (PLAN 7.1) @KB-02 @P-26', async () => {
-    // Needs the board API (BE-6) to configure columns; expected-pending, not a defect.
   });
 });

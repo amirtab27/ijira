@@ -85,6 +85,7 @@ describe('work item page (/browse/KEY)', () => {
     const user = userEvent.setup();
     const { calls } = mock({ 'PATCH /api/v1/work-items/PTB-1': () => ({ status: 200, body: item({ priority: { id: 2, name: 'High', icon: 'chevron-up' } }) }) });
     renderApp('/browse/PTB-1');
+    await user.click(await screen.findByRole('button', { name: /^Priority.*Medium/ }));
     await user.click(await screen.findByRole('combobox', { name: 'Priority' }));
     await user.click(await screen.findByRole('option', { name: 'High' }));
     await waitFor(() => expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({ priorityId: 2 }));
