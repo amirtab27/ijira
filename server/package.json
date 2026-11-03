@@ -9,7 +9,7 @@
     "migrate:reset": "tsx src/db/migrate-cli.ts --reset",
     "db:types": "tsx src/db/generate-types.ts",
     "admin:bootstrap": "tsx src/users/bootstrap-admin-cli.ts",
-    "seed": "echo 'No seed yet: the Phase 1 seed arrives with BE-8.' && exit 1",
+    "seed": "nest build && node dist/seed/seed-cli.js",
     "openapi": "nest build && node dist/openapi/generate.js",
     "openapi:check": "nest build && node dist/openapi/generate.js --check",
     "test": "vitest run"

@@ -1,0 +1,143 @@
+import type { INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import { Client } from 'pg';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { Database } from '../src/db/database.module';
+import { migrate } from '../src/db/migrator';
+import { createPool } from '../src/db/pool';
+import { SeedApi } from '../src/seed/seed-api';
+import { SEED_OTHER_SPACE, SEED_PASSWORD, SEED_SPACE, seedPhase1 } from '../src/seed/seed';
+
+const name = `ijira_seed_${process.pid}_test`;
+const baseUrl = new URL(process.env.DATABASE_URL as string);
+const original = process.env.DATABASE_URL;
+
+async function admin(sql: string) {
+  const url = new URL(baseUrl);
+  url.pathname = '/postgres';
+  const client = new Client({ connectionString: url.href });
+  await client.connect();
+  await client.query(sql);
+  await client.end();
+}
+
+describe('Phase 1 seed (BE-8)', () => {
+  let app: INestApplication;
+  let url: string;
+  let summary: Awaited<ReturnType<typeof seedPhase1>>;
+  let db: Database;
+
+  beforeAll(async () => {
+    await admin(`CREATE DATABASE "${name}"`);
+    const scratch = new URL(baseUrl);
+    scratch.pathname = `/${name}`;
+    const pool = createPool(scratch.href);
+    await migrate(pool);
+    await pool.end();
+    process.env.DATABASE_URL = scratch.href;
+    const { AppModule } = await import('../src/app.module');
+    const { configureApp } = await import('../src/app.setup');
+    const { DATABASE } = await import('../src/db/database.module');
+    const module = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    app = configureApp(module.createNestApplication({ logger: false }));
+    await app.init();
+    await app.listen(0, '127.0.0.1');
+    url = await app.getUrl();
+    db = app.get(DATABASE);
+    summary = await seedPhase1(db, url);
+  }, 240_000);
+
+  afterAll(async () => {
+    await app.close();
+    process.env.DATABASE_URL = original;
+    await admin(`DROP DATABASE "${name}" WITH (FORCE)`);
+  });
+
+  const as = async (username: string) => new SeedApi(url, 0, username).signIn(SEED_PASSWORD);
+
+  it('creates the promised data on the default statuses only (P-22, P-23, PLAN 7.1)', async () => {
+    expect(summary).toMatchObject({ users: 12, spaces: [SEED_SPACE, SEED_OTHER_SPACE] });
+    const statuses = await db.selectFrom('statuses').select(['name', 'is_final']).orderBy('id').execute();
+    expect(statuses).toEqual([{ name: 'To Do', is_final: false }, { name: 'In Progress', is_final: false }, { name: 'Done', is_final: true }]);
+    const workflows = await db.selectFrom('workflows').select('name').where('deleted_at', 'is', null).execute();
+    expect(workflows.map((w: { name: string }) => w.name)).toEqual(['Default workflow']);
+    // No fixtures: every column holds one status, and every transition is the allow-all of the default workflow.
+    const columns = await db.selectFrom('board_columns').select('status_ids').execute();
+    expect(columns.every((c: { status_ids: number[] }) => c.status_ids.length === 1)).toBe(true);
+    const restricted = await db.selectFrom('workflow_transitions').select('id').where('from_status_id', 'is not', null).execute();
+    expect(restricted).toEqual([]);
+    const used = await db.selectFrom('work_items as i').innerJoin('statuses as s', 's.id', 'i.status_id').select('s.name').distinct().execute();
+    expect(used.map((u: { name: string }) => u.name).sort()).toEqual(['Done', 'In Progress', 'To Do']);
+  });
+
+  it('shows the epic at 21 of 27 done and the active sprint with 87 items', async () => {
+    const priya = await as('priya.nair');
+    const space = await priya.get(`/spaces/${SEED_SPACE}`);
+    const boardId = space.boards.find((b: { type: string }) => b.type === 'scrum').id;
+    const planning = await priya.get(`/boards/${boardId}/planning`);
+    const byName = Object.fromEntries(planning.sprints.map((s: { name: string }) => [s.name, s]));
+    expect(byName['PTB Sprint 3']).toMatchObject({ state: 'active', itemCount: 87, startDate: '2026-10-26', endDate: '2026-10-30' });
+    expect(byName['PTB Hotfix sprint']).toMatchObject({ state: 'active' });
+    expect(byName['PTB Sprint 4']).toMatchObject({ state: 'future' });
+    expect(planning.sprints.filter((s: { state: string }) => s.state === 'active')).toHaveLength(2);
+    expect(planning.backlog.count).toBeGreaterThan(10);
+    const closed = await priya.get(`/boards/${boardId}/sprints?state=closed`);
+    expect(closed.items.map((s: { name: string }) => s.name)).toEqual(['PTB Sprint 2']);
+    const epic = await db.selectFrom('work_items').select('key').where('summary', '=', 'Customer portal revamp').executeTakeFirstOrThrow();
+    expect((await priya.get(`/work-items/${epic.key}`)).childProgress).toEqual({ total: 27, done: 21 });
+  });
+
+  it('has a Kanban board with its own filter, cards in the three states, and the card situations', async () => {
+    const ravi = await as('ravi.menon');
+    const space = await ravi.get(`/spaces/${SEED_SPACE}`);
+    const kanban = space.boards.find((b: { type: string }) => b.type === 'kanban');
+    expect(kanban.name).toBe('Quick requests');
+    const data = await ravi.get(`/boards/${kanban.id}/data`);
+    expect(data.columns.map((c: { name: string }) => c.name)).toEqual(['To Do', 'In Progress', 'Done']);
+    expect(data.columns.every((c: { cards: unknown[] }) => c.cards.length > 0)).toBe(true);
+    const labels = data.columns.flatMap((c: { cards: { labels: string[] }[] }) => c.cards.flatMap((k) => k.labels));
+    expect(new Set(labels)).toEqual(new Set(['quick-request']));
+    const dates = await db.selectFrom('work_items as i').innerJoin('statuses as s', 's.id', 'i.status_id').select(['i.due_date', 'i.flagged', 'i.labels', 's.is_final']).execute();
+    const today = new Date().toISOString().slice(0, 10);
+    expect(dates.some((d: { due_date: string | null; is_final: boolean }) => d.due_date && d.due_date < today && !d.is_final)).toBe(true);
+    expect(dates.some((d: { due_date: string | null }) => d.due_date === today)).toBe(true);
+    expect(dates.some((d: { flagged: boolean }) => d.flagged)).toBe(true);
+    expect(dates.some((d: { labels: string[] }) => d.labels.includes('cost-savings'))).toBe(true);
+    // Incomplete tickets for the future dashboard: missing estimate, description and due date.
+    expect((await db.selectFrom('work_items').select('id').where('original_estimate_min', 'is', null).where('parent_id', 'is', null).execute()).length).toBeGreaterThan(5);
+    expect((await db.selectFrom('work_items').select('id').where('description', 'is', null).execute()).length).toBeGreaterThan(3);
+  });
+
+  it('keeps the second space to its own members (P-14) and deactivates the leaver with history intact', async () => {
+    const priya = await as('priya.nair');
+    await priya.call('GET', `/spaces/${SEED_OTHER_SPACE}`, undefined, [404]);
+    const ines = await as('ines.costa');
+    expect((await ines.get(`/spaces/${SEED_OTHER_SPACE}`)).key).toBe(SEED_OTHER_SPACE);
+    await ines.call('GET', `/spaces/${SEED_SPACE}`, undefined, [404]);
+    const asha = await as('asha.rao');
+    const list = await asha.get('/users?limit=50');
+    expect(list.items.find((u: { username: string; active: boolean }) => u.username === 'sam.okafor').active).toBe(false);
+    const history = await db.selectFrom('history').select('id').where('user_id', '=', list.items.find((u: { username: string }) => u.username === 'sam.okafor').id).execute();
+    expect(history.length).toBeGreaterThan(0);
+    const viewer = await as('grace.liu');
+    const board = (await viewer.get(`/spaces/${SEED_SPACE}`)).boards[0];
+    expect((await viewer.get(`/boards/${board.id}/data`)).canEdit).toBe(false);
+  });
+
+  it('has work logs including one over its estimate, comments with mentions, and notifications', async () => {
+    const logs = await db.selectFrom('worklogs').select('id').where('deleted_at', 'is', null).execute();
+    expect(logs.length).toBeGreaterThan(30);
+    const over = await db.selectFrom('work_items').select(['time_spent_min', 'original_estimate_min']).where('summary', '=', 'Hotfix: session expiry notice').executeTakeFirstOrThrow();
+    expect(over.time_spent_min).toBeGreaterThan(over.original_estimate_min!);
+    const sheet = await (await as('meera.iyer')).get('/me/timesheet');
+    expect(sheet.rows.length).toBeGreaterThan(0);
+    const ravi = await as('ravi.menon');
+    expect((await ravi.get('/notifications/unread-counts')).total).toBeGreaterThan(0);
+    expect((await ravi.get('/notifications?tab=direct')).items.some((n: { event: string }) => n.event === 'mentioned')).toBe(true);
+    expect((await ravi.get('/for-you/assigned')).items.length).toBeGreaterThan(0);
+  });
+
+  it('refuses to seed twice', async () => {
+    await expect(seedPhase1(db, url)).rejects.toThrow(/already exists/);
+  });
+});

@@ -7665,6 +7665,268 @@ paths:
       tags:
         - sprints
         - settings
+  /api/v1/search:
+    get:
+      description: >-
+        Limited to what the caller may see (P-14). Work items match by key, summary and description, recently viewed
+        first. A key such as ptb-60 gives keyJump when the caller can see it. People are active users with name, email
+        and time zone only (P-45). For the empty query use GET /me/recent-items, /me/recent-boards and
+        /me/recent-spaces.
+      operationId: globalSearch
+      parameters:
+        - name: q
+          required: true
+          in: query
+          schema:
+            minLength: 1
+            maxLength: 200
+            example: ptb-60
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchResultDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: 'Global search: a key jump, work items, spaces, boards and people (SE-01)'
+      tags:
+        - search
+  /api/v1/me/recent-boards:
+    get:
+      description: Opening a board with GET /boards/{id} records it.
+      operationId: listRecentBoards
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecentBoardListDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Boards the caller opened, most recent first, up to 20
+      tags:
+        - search
+  /api/v1/for-you/assigned:
+    get:
+      description: >-
+        Due date soonest first, undated last, then most recent update. Archived items and spaces the caller cannot see
+        are left out.
+      operationId: listAssignedToMe
+      parameters:
+        - name: cursor
+          required: false
+          in: query
+          description: Opaque; pass back nextCursor from the previous page.
+          schema:
+            type: string
+        - name: limit
+          required: false
+          in: query
+          schema:
+            minimum: 1
+            maximum: 200
+            default: 50
+            type: number
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForYouListDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: 'For you, Assigned to me: not in a final status (P-34)'
+      tags:
+        - search
+  /api/v1/for-you/recent:
+    get:
+      operationId: listForYouRecent
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForYouListDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: 'For you, Recent: items the caller opened, most recent first, up to 50'
+      tags:
+        - search
+  /api/v1/for-you/watching:
+    get:
+      operationId: listForYouWatching
+      parameters:
+        - name: cursor
+          required: false
+          in: query
+          description: Opaque; pass back nextCursor from the previous page.
+          schema:
+            type: string
+        - name: limit
+          required: false
+          in: query
+          schema:
+            minimum: 1
+            maximum: 200
+            default: 50
+            type: number
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForYouListDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: 'For you, Watching: items the caller watches, most recently updated first'
+      tags:
+        - search
+  /api/v1/spaces/{key}/summary:
+    get:
+      description: >-
+        Archived items are left out. Completed counts final statuses by resolved time (P-20); due soon leaves out final
+        statuses (P-48); "7 days" is 7 x 24 hours back and today plus 6 dates forward in the caller's time zone. Starred
+        spaces and boards come from GET /me/stars.
+      operationId: getSpaceSummary
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpaceSummaryDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: 'The Summary tab: counts and breakdowns for the whole space (U-SUM)'
+      tags:
+        - search
+  /api/v1/spaces/{key}/activity:
+    get:
+      description: Ask for limit=10, then page on with the cursor.
+      operationId: listSpaceActivity
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: cursor
+          required: false
+          in: query
+          description: Opaque; pass back nextCursor from the previous page.
+          schema:
+            type: string
+        - name: limit
+          required: false
+          in: query
+          schema:
+            minimum: 1
+            maximum: 200
+            default: 50
+            type: number
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActivityListDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: 'Recent activity in the space: created, changed and commented, newest first (U-SUM)'
+      tags:
+        - search
 info:
   title: iJIRA API
   description: >-
@@ -7687,7 +7949,7 @@ info:
 
     - Durations: whole minutes. Where a person types the value, the request may carry the text form, such as 2w 4d 6h
     45m.
-  version: 0.9.0
+  version: 0.10.0
   contact: {}
 tags: []
 servers: []
@@ -13107,6 +13369,407 @@ components:
           type: boolean
       required:
         - enabled
+    ItemHitDto:
+      type: object
+      properties:
+        key:
+          type: string
+          example: PTB-60
+        summary:
+          type: string
+        spaceKey:
+          type: string
+        spaceName:
+          type: string
+        workType:
+          $ref: '#/components/schemas/ItemWorkTypeDto'
+        status:
+          $ref: '#/components/schemas/ItemStatusDto'
+      required:
+        - key
+        - summary
+        - spaceKey
+        - spaceName
+        - workType
+        - status
+    SpaceHitDto:
+      type: object
+      properties:
+        id:
+          type: number
+        key:
+          type: string
+        name:
+          type: string
+        icon:
+          type: string
+          description: Lucide icon.
+      required:
+        - id
+        - key
+        - name
+        - icon
+    BoardHitDto:
+      type: object
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+        type:
+          allOf:
+            - $ref: '#/components/schemas/BoardType'
+        spaceKey:
+          type: string
+        spaceName:
+          type: string
+      required:
+        - id
+        - name
+        - type
+        - spaceKey
+        - spaceName
+    PersonHitDto:
+      type: object
+      properties:
+        id:
+          type: number
+        displayName:
+          type: string
+        email:
+          type: string
+        timeZone:
+          type: string
+          example: Europe/London
+        avatarUrl:
+          type:
+            - string
+            - 'null'
+        initials:
+          type: string
+      required:
+        - id
+        - displayName
+        - email
+        - timeZone
+        - avatarUrl
+        - initials
+    SearchResultDto:
+      type: object
+      properties:
+        keyJump:
+          description: >-
+            When the text is a key such as PTB-60 (any case, or an old key) and the caller can see that item: the "Go to
+            PTB-60" row. Null otherwise, with no hint that a hidden key exists (P-14).
+          type:
+            - object
+            - 'null'
+          allOf:
+            - $ref: '#/components/schemas/ItemHitDto'
+        items:
+          description: >-
+            Up to 6. Matches key, summary and description; recently viewed matches first (SE-01), then relevance. The
+            key-jump item is not repeated.
+          type: array
+          items:
+            $ref: '#/components/schemas/ItemHitDto'
+        spaces:
+          description: Up to 3.
+          type: array
+          items:
+            $ref: '#/components/schemas/SpaceHitDto'
+        boards:
+          description: Up to 3.
+          type: array
+          items:
+            $ref: '#/components/schemas/BoardHitDto'
+        people:
+          description: Up to 3 active people (P-45).
+          type: array
+          items:
+            $ref: '#/components/schemas/PersonHitDto'
+      required:
+        - keyJump
+        - items
+        - spaces
+        - boards
+        - people
+    RecentBoardDto:
+      type: object
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+        type:
+          allOf:
+            - $ref: '#/components/schemas/BoardType'
+        spaceKey:
+          type: string
+        spaceName:
+          type: string
+        viewedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - type
+        - spaceKey
+        - spaceName
+        - viewedAt
+    RecentBoardListDto:
+      type: object
+      properties:
+        items:
+          description: Most recently opened first, up to 20. Opening a board with GET /boards/{id} records it.
+          type: array
+          items:
+            $ref: '#/components/schemas/RecentBoardDto'
+      required:
+        - items
+    ForYouItemDto:
+      type: object
+      properties:
+        key:
+          type: string
+        summary:
+          type: string
+        spaceKey:
+          type: string
+        spaceName:
+          type: string
+        workType:
+          $ref: '#/components/schemas/ItemWorkTypeDto'
+        status:
+          description: Colour by category only (P-07); isFinal drives the overdue rule (P-17).
+          allOf:
+            - $ref: '#/components/schemas/ItemStatusDto'
+        priority:
+          type:
+            - object
+            - 'null'
+          allOf:
+            - $ref: '#/components/schemas/ItemPriorityDto'
+        assignee:
+          type:
+            - object
+            - 'null'
+          allOf:
+            - $ref: '#/components/schemas/UserSummaryDto'
+        dueDate:
+          type:
+            - string
+            - 'null'
+          example: '2026-11-30'
+        updatedAt:
+          type: string
+          format: date-time
+        viewedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+          description: Recent tab only.
+      required:
+        - key
+        - summary
+        - spaceKey
+        - spaceName
+        - workType
+        - status
+        - priority
+        - assignee
+        - dueDate
+        - updatedAt
+        - viewedAt
+    ForYouListDto:
+      type: object
+      properties:
+        nextCursor:
+          type:
+            - string
+            - 'null'
+          description: Null on the last page.
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ForYouItemDto'
+      required:
+        - nextCursor
+        - items
+    SummaryTilesDto:
+      type: object
+      properties:
+        completed:
+          type: number
+          description: In a final status and resolved in the last 7 x 24 hours (P-20).
+        updated:
+          type: number
+          description: Updated in the last 7 x 24 hours.
+        created:
+          type: number
+          description: Created in the last 7 x 24 hours.
+        dueSoon:
+          type: number
+          description: Due today or in the next 6 days (the caller's time zone), not in a final status (P-48).
+      required:
+        - completed
+        - updated
+        - created
+        - dueSoon
+    StatusBreakdownDto:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/ItemStatusDto'
+        count:
+          type: number
+      required:
+        - status
+        - count
+    PriorityBreakdownDto:
+      type: object
+      properties:
+        priority:
+          description: Null is "No priority".
+          type:
+            - object
+            - 'null'
+          allOf:
+            - $ref: '#/components/schemas/ItemPriorityDto'
+        count:
+          type: number
+      required:
+        - priority
+        - count
+    WorkTypeBreakdownDto:
+      type: object
+      properties:
+        workType:
+          $ref: '#/components/schemas/ItemWorkTypeDto'
+        count:
+          type: number
+      required:
+        - workType
+        - count
+    WorkloadDto:
+      type: object
+      properties:
+        assignee:
+          description: Null is "Unassigned" (last).
+          type:
+            - object
+            - 'null'
+          allOf:
+            - $ref: '#/components/schemas/UserSummaryDto'
+        count:
+          type: number
+          description: 'Open work items: not in a final status.'
+      required:
+        - assignee
+        - count
+    SpaceSummaryDto:
+      type: object
+      properties:
+        total:
+          type: number
+          description: 'Work items in the space, archived and deleted excluded: the base of every percentage.'
+        tiles:
+          $ref: '#/components/schemas/SummaryTilesDto'
+        statuses:
+          description: Each status in use, by category (to do, in progress, done), then count.
+          type: array
+          items:
+            $ref: '#/components/schemas/StatusBreakdownDto'
+        priorities:
+          description: The space's priorities in order, then "No priority" when some items have none.
+          type: array
+          items:
+            $ref: '#/components/schemas/PriorityBreakdownDto'
+        workTypes:
+          description: Count, high to low.
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkTypeBreakdownDto'
+        workload:
+          description: Top 10 people by open items, "Unassigned" last.
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkloadDto'
+        otherPeople:
+          type: number
+          description: People beyond the top 10 ("Other ({n} people)").
+        otherCount:
+          type: number
+          description: Open items held by those other people.
+      required:
+        - total
+        - tiles
+        - statuses
+        - priorities
+        - workTypes
+        - workload
+        - otherPeople
+        - otherCount
+    ActivityKind:
+      type: string
+      enum:
+        - created
+        - changed
+        - commented
+    ActivityDto:
+      type: object
+      properties:
+        kind:
+          allOf:
+            - $ref: '#/components/schemas/ActivityKind'
+        actor:
+          type:
+            - object
+            - 'null'
+          allOf:
+            - $ref: '#/components/schemas/UserSummaryDto'
+        itemKey:
+          type: string
+        itemSummary:
+          type: string
+        field:
+          type:
+            - string
+            - 'null'
+          description: 'For changed: the history field, such as status or priority.'
+        newValue:
+          type:
+            - string
+            - 'null'
+        at:
+          type: string
+          format: date-time
+      required:
+        - kind
+        - actor
+        - itemKey
+        - itemSummary
+        - field
+        - newValue
+        - at
+    ActivityListDto:
+      type: object
+      properties:
+        nextCursor:
+          type:
+            - string
+            - 'null'
+          description: Null on the last page.
+        items:
+          description: Newest first.
+          type: array
+          items:
+            $ref: '#/components/schemas/ActivityDto'
+      required:
+        - nextCursor
+        - items
     PageInfoDto:
       type: object
       properties:

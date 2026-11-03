@@ -4,6 +4,17 @@ Owned by BE, read by FE (PLAN.md section 6.1). The newest entry comes first. Eve
 
 Each entry ends with the line `Contract: <hash>`, which `npm run openapi` prints. `npm run openapi:check` and `npm test` fail if `openapi.yaml` is out of date or the current contract has no entry.
 
+## 0.10.0 (BE-7, search, For you, Summary)
+
+Additions only. For FE-1 and FE-8 (search field, For you), FE-7 (Summary tab). Publishes the contracts the For you and search screens were mocked against.
+
+- `GET /search?q=` returns `keyJump` (the item when the text is a key in any case, or an old key, and the caller can see it; otherwise null with no hint, P-14), up to 6 `items` (key, summary and description; recently viewed first, SE-01), 3 `spaces`, 3 `boards` and 3 `people` (active users: name, email, time zone, avatar; nothing else, P-45). Everything is limited to spaces the caller can see; archived items and spaces are left out.
+- For the empty query use `GET /me/recent-items`, `/me/recent-spaces` and the new `GET /me/recent-boards`. Opening a board with `GET /boards/{id}` records it.
+- For you: `GET /for-you/assigned` (not in a final status, P-34; due date soonest first, undated last, then latest update; paged), `GET /for-you/recent` (up to 50, with `viewedAt`), `GET /for-you/watching` (latest update first; paged). Starred stays `GET /me/stars`. Rows carry type, status with `isFinal` and category, priority, assignee, due date and `updatedAt`.
+- Summary tab: `GET /spaces/{key}/summary` (tiles for completed, updated, created in the last 7 x 24 hours and due soon, which leaves out final statuses, P-48; status, priority, work type and workload breakdowns, with the top 10 people and an "Other" fold) and `GET /spaces/{key}/activity` (created, changed and commented, newest first, paged; ask for `limit=10`). Archived items are excluded throughout.
+
+Contract: 12f9138157c38c59
+
 ## 0.9.0 (BE-13, time tracking)
 
 Additions only. For FE-12 (time tracking bar, Log work, Work log tab, timesheet, time settings page).

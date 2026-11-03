@@ -12,7 +12,7 @@ export const OPENAPI_PATH = resolve(__dirname, '../../../docs/api/openapi.yaml')
 export const CHANGELOG_PATH = resolve(__dirname, '../../../docs/api/CHANGELOG.md');
 
 /** Bump the minor for additions and the major for breaking changes, with a CHANGELOG.md entry either way. */
-export const API_VERSION = '0.9.0';
+export const API_VERSION = '0.10.0';
 
 const DESCRIPTION = `Contract between backend and frontend. Generated from the NestJS decorators; do not edit by hand.
 
