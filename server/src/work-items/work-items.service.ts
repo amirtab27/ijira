@@ -3,6 +3,7 @@ import { sql } from 'kysely';
 import { AuditService } from '../audit/audit.service';
 import type { AuthUser } from '../auth/auth.types';
 import { ApiError, FieldError } from '../common/api-error';
+import { sanitizeRichText } from '../common/sanitize';
 import { parseDuration } from '../common/duration';
 import type { PageQueryDto } from '../common/pagination';
 import { DATABASE, Database } from '../db/database.module';
@@ -16,11 +17,13 @@ import {
   FieldChange,
   findItem,
   initialStatus,
+  isAssignableMember,
   join,
   nextRank,
   recordHistory,
   takeNumber,
 } from './item-support';
+import { CommentsService, plainText } from './comments.service';
 import { ItemViewService } from './item-view.service';
 import { ChildListDto, CreateWorkItemDto, HistoryListDto, HistoryQueryDto, ItemFieldsDto, UpdateWorkItemDto, WorkItemDto } from './work-items.dto';
 
@@ -37,6 +40,7 @@ export class WorkItemsService {
     private readonly access: SpaceAccess,
     private readonly views: ItemViewService,
     private readonly notifications: NotificationsService,
+    private readonly comments: CommentsService,
   ) {}
 
   // ---------- Reading ----------
@@ -102,14 +106,16 @@ export class WorkItemsService {
       await this.checkRefs(trx, spaceId, dto, refs);
 
       // Defaults: the creator reports; the priority is the space's; the assignee follows the component, then the space (SP-02).
-      const assigneeId = dto.assigneeId !== undefined ? dto.assigneeId : await this.defaultAssignee(trx, refs.componentIds, space);
+      const assigneeId = dto.assigneeId !== undefined ? dto.assigneeId : await this.defaultAssignee(trx, spaceId, refs.componentIds, space);
       const reporterId = dto.reporterId !== undefined ? dto.reporterId : user.id;
       const priorityId = dto.priorityId !== undefined ? dto.priorityId : space.default_priority_id;
       const labels = cleanLabels(dto.labels ?? []);
+      const description = dto.description?.trim() ? sanitizeRichText(dto.description) : null;
+      const descriptionMentions = await this.comments.mentionable(trx, spaceId, dto.descriptionMentionedUserIds ?? []);
       const estimate = dto.originalEstimate == null ? null : parseDuration(dto.originalEstimate);
 
       await this.checkRequired(trx, type.id, {
-        description: !!dto.description?.trim(),
+        description: !!description && !!plainText(description) || /<img\b/i.test(description ?? ''),
         priority: priorityId !== null,
         assignee: assigneeId !== null,
         reporter: reporterId !== null,
@@ -139,7 +145,7 @@ export class WorkItemsService {
           type_id: type.id,
           parent_id: parentId,
           summary: dto.summary,
-          description: dto.description?.trim() ? dto.description : null,
+          description,
           status_id: initial.id,
           priority_id: priorityId,
           assignee_id: assigneeId,
@@ -159,6 +165,10 @@ export class WorkItemsService {
       await trx.insertInto('watchers').values({ work_item_id: row.id, user_id: user.id }).onConflict((oc) => oc.doNothing()).execute();
       if (initial.is_final) await moveItems(trx, [row.id], initial, null);
       await recordHistory(trx, row.id, user.id, [{ field: 'created', old: null, new: taken.key }]);
+      if (descriptionMentions.length) {
+        await trx.insertInto('description_mentions').values(descriptionMentions.map((user_id) => ({ work_item_id: row.id, user_id }))).execute();
+        await this.notifications.itemEvent(trx, { workItemId: row.id, actorId: user.id, direct: { userIds: descriptionMentions, event: 'mentioned' }, detail: { excerpt: plainText(description ?? '') } });
+      }
       if (assigneeId !== null) await this.notifications.itemEvent(trx, { workItemId: row.id, actorId: user.id, direct: { userIds: [assigneeId], event: 'assigned' } });
       await this.audit.record({ actorId: user.id, action: 'work_item.create', entity: 'work_item', entityId: row.id, detail: { key: taken.key } }, trx);
       return row.id;
@@ -198,7 +208,15 @@ export class WorkItemsService {
 
       scalar('summary', 'summary', row.summary, dto.summary);
       if (dto.description !== undefined) {
-        const next = dto.description?.trim() ? dto.description : null;
+        const next = dto.description?.trim() ? sanitizeRichText(dto.description) : null;
+        if (dto.descriptionMentionedUserIds !== undefined) {
+          const mentions = await this.comments.mentionable(trx, spaceId, dto.descriptionMentionedUserIds);
+          const before = (await trx.selectFrom('description_mentions').select('user_id').where('work_item_id', '=', item.id).execute()).map((m) => m.user_id);
+          await trx.deleteFrom('description_mentions').where('work_item_id', '=', item.id).execute();
+          if (mentions.length) await trx.insertInto('description_mentions').values(mentions.map((user_id) => ({ work_item_id: item.id, user_id }))).execute();
+          const fresh = mentions.filter((m) => !before.includes(m));
+          if (fresh.length) await this.notifications.itemEvent(trx, { workItemId: item.id, actorId: user.id, direct: { userIds: fresh, event: 'mentioned' }, detail: { excerpt: plainText(next ?? '') } });
+        }
         if (next !== row.description) {
           set.description = next;
           changes.push({ field: 'description', old: null, new: null });
@@ -300,7 +318,10 @@ export class WorkItemsService {
 
   private async checkRefs(db: Database, spaceId: number, dto: ItemFieldsDto, refs: Refs): Promise<void> {
     const errors: FieldError[] = [];
-    for (const [field, id] of [['assigneeId', dto.assigneeId], ['reporterId', dto.reporterId]] as const) {
+    if (dto.assigneeId != null && !(await isAssignableMember(db, spaceId, dto.assigneeId))) {
+      errors.push({ field: 'assigneeId', message: 'Choose an active member of this space. Add the person to the space first.' });
+    }
+    for (const [field, id] of [['reporterId', dto.reporterId]] as const) {
       if (id == null) continue;
       const found = await db.selectFrom('users').select('id').where('id', '=', id).where('active', '=', true).where('deleted_at', 'is', null).executeTakeFirst();
       if (!found) errors.push({ field, message: 'Choose an active user.' });
@@ -320,18 +341,23 @@ export class WorkItemsService {
     }
     if (errors.length) {
       const user = errors.some((e) => e.field === 'assigneeId' || e.field === 'reporterId');
-      throw new ApiError(HttpStatus.BAD_REQUEST, user ? 'USER_NOT_ASSIGNABLE' : 'VALIDATION_FAILED', user ? 'Choose an active user.' : 'The request has invalid fields.', errors);
+      throw new ApiError(HttpStatus.BAD_REQUEST, user ? 'USER_NOT_ASSIGNABLE' : 'VALIDATION_FAILED', user ? 'Choose an active member of this space.' : 'The request has invalid fields.', errors);
     }
   }
 
   /** A component's lead takes the item if the component says so; otherwise the space's default (SP-02). */
-  private async defaultAssignee(db: Database, componentIds: number[], space: { lead_id: number | null; default_assignee: string }): Promise<number | null> {
-    const fallback = space.default_assignee === 'lead' ? space.lead_id : null;
+  private async defaultAssignee(db: Database, spaceId: number, componentIds: number[], space: { lead_id: number | null; default_assignee: string }): Promise<number | null> {
+    // A lead who has left the space cannot take work by default.
+    const member = async (id: number | null) => (id !== null && (await isAssignableMember(db, spaceId, id)) ? id : null);
+    const fallback = await member(space.default_assignee === 'lead' ? space.lead_id : null);
     if (componentIds.length === 0) return fallback;
     const components = await db.selectFrom('components').select(['id', 'lead_id', 'default_assignee']).where('id', 'in', componentIds).execute();
     for (const id of componentIds) {
       const c = components.find((x) => x.id === id)!;
-      if (c.default_assignee === 'component_lead' && c.lead_id !== null) return c.lead_id;
+      if (c.default_assignee === 'component_lead') {
+        const lead = await member(c.lead_id);
+        if (lead !== null) return lead;
+      }
       if (c.default_assignee === 'unassigned') return null;
     }
     return fallback;

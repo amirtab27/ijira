@@ -1,0 +1,27 @@
+.page { display: flex; flex-direction: column; padding: var(--space-300); max-width: var(--layout-content-max-width); }
+.header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-200); }
+.title { margin: 0; font-size: var(--font-style-page-title-size); line-height: var(--font-style-page-title-line-height); font-weight: var(--font-style-page-title-weight); }
+.title:focus { outline: 0; }
+.sentence { margin: var(--space-100) 0 0; color: var(--color-text-subtle); }
+.toolbar { display: flex; gap: var(--space-100); margin-top: var(--space-200); align-items: flex-start; }
+.search { width: 240px; }
+.filter { width: 180px; }
+.table { margin-top: var(--space-200); }
+.loadMore { align-self: center; margin-top: var(--space-200); }
+.form { display: flex; flex-direction: column; gap: var(--space-200); border: 0; margin: 0; padding: 0; min-width: 0; }
+.groupLabel { font-weight: 600; margin-bottom: var(--space-050); }
+.fieldError { color: var(--color-danger-default); font-size: var(--font-style-small-size); }
+.row { display: flex; align-items: center; gap: var(--space-100); }
+.stack { display: flex; flex-direction: column; gap: var(--space-050); align-items: flex-start; }
+.linkButton { background: none; border: 0; padding: 0; cursor: pointer; font: inherit; color: var(--color-text-link); text-align: left; }
+.linkButton:hover { text-decoration: underline; }
+.editor { display: flex; gap: var(--space-300); align-items: flex-start; }
+.editorMain { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-200); }
+.pane { width: 360px; flex: none; border: 1px solid var(--color-border-default); border-radius: var(--radius-container); padding: var(--space-200); display: flex; flex-direction: column; gap: var(--space-200); }
+.paneTitle { margin: 0; font-size: var(--font-style-section-title-size); font-weight: var(--font-style-section-title-weight); }
+.errorList { margin: 0; padding-left: var(--space-300); }
+.actions { display: flex; gap: var(--space-100); align-items: center; }
+.small { font-size: var(--font-style-small-size); color: var(--color-text-subtle); }
+.impact { font-size: var(--font-style-small-size); color: var(--color-text-subtle); margin-top: var(--space-050); }
+.mapSelect { min-width: 200px; }
+@media (max-width: 1023px) { .hideNarrow { display: none; } .editor { flex-direction: column; } .pane { width: 100%; } }

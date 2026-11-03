@@ -7,7 +7,7 @@ import { DATABASE, Database } from '../db/database.module';
 import type { WorkItems } from '../db/types';
 import { SpaceAccess, SpaceContext } from '../spaces/space-access.service';
 import { moveItems } from '../workflows/status-moves';
-import { checkParent, FieldChange, findItem, hierarchyError, initialStatus, ItemRow, join, nextRank, recordHistory, takeNumber } from './item-support';
+import { checkParent, FieldChange, findItem, hierarchyError, initialStatus, isAssignableMember, ItemRow, join, nextRank, recordHistory, takeNumber } from './item-support';
 import { ItemViewService } from './item-view.service';
 import { CloneWorkItemDto, ConvertWorkItemDto, DeleteImpactDto, MoveWorkItemDto, WorkItemDto } from './work-items.dto';
 
@@ -176,7 +176,7 @@ export class ItemActionsService {
         description: source.description,
         status_id: initial.id,
         priority_id: source.priority_id,
-        assignee_id: source.assignee_id,
+        assignee_id: source.assignee_id !== null && (await isAssignableMember(trx, source.space_id, source.assignee_id)) ? source.assignee_id : null,
         reporter_id: actorId,
         due_date: source.due_date,
         start_date: source.start_date,
@@ -237,6 +237,10 @@ export class ItemActionsService {
         set.priority_id = mapped.id;
         if (row.priority_id !== mapped.id) changes.push({ field: 'priority', old: mapped.oldName, new: mapped.name });
         changes.push(...(await this.dropSpaceRefs(trx, item.id)));
+        if (row.assignee_id !== null && !(await isAssignableMember(trx, target.space.id, row.assignee_id))) {
+          set.assignee_id = null;
+          changes.push({ field: 'assignee', old: String(row.assignee_id), new: null });
+        }
         if (row.parent_id !== null) {
           const parent = await trx.selectFrom('work_items').select('key').where('id', '=', row.parent_id).executeTakeFirst();
           set.parent_id = null;

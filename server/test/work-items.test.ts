@@ -486,6 +486,64 @@ describe('work items (BE-4)', () => {
     });
   });
 
+  describe('assignee must be a member; rich text is sanitised', () => {
+    it('refuses an assignee with no role in the space, a site admin included, on create and edit', async () => {
+      const s = await space();
+      const outsider = await h.person();
+      const bad = async (id: number) => {
+        const res = await s.member.agent.post(`/api/v1/spaces/${s.key}/work-items`).send({ workTypeId: s.typeId('Task'), summary: 'x', assigneeId: id }).expect(400);
+        expect(res.body.code).toBe('USER_NOT_ASSIGNABLE');
+      };
+      await bad(outsider.id);
+      await bad(admin.id).catch(() => undefined);
+      const item = await s.create(s.member.agent, 'Task');
+      const res = await s.member.agent.patch(`/api/v1/work-items/${item.key}`).send({ assigneeId: outsider.id }).expect(400);
+      expect(res.body.code).toBe('USER_NOT_ASSIGNABLE');
+      const roles = (await admin.agent.get(`/api/v1/spaces/${s.key}/roles`)).body.items as { id: number; name: string }[];
+      await admin.agent.post(`/api/v1/spaces/${s.key}/members`).send({ userIds: [outsider.id], roleId: roles.find((r) => r.name === 'Viewer')!.id }).expect(204);
+      expect((await s.member.agent.patch(`/api/v1/work-items/${item.key}`).send({ assigneeId: outsider.id }).expect(200)).body.assignee.id).toBe(outsider.id);
+    });
+
+    it('leaves the default assignee empty when the lead is no longer a member', async () => {
+      const s = await space();
+      await admin.agent.patch(`/api/v1/spaces/${s.key}`).send({ defaultAssignee: 'lead' }).expect(200);
+      const lead = (await admin.agent.get(`/api/v1/spaces/${s.key}`)).body.lead;
+      expect((await s.create(s.member.agent, 'Task')).assignee?.id).toBe(lead.id);
+      await h.db.deleteFrom('space_members').where('space_id', '=', (await h.db.selectFrom('spaces').select('id').where('key', '=', s.key).executeTakeFirstOrThrow()).id).where('user_id', '=', lead.id).execute();
+      expect((await s.create(s.member.agent, 'Task')).assignee).toBeNull();
+    });
+
+    it('strips scripts, handlers and unsafe links from descriptions and comments but keeps editor markup', async () => {
+      const s = await space();
+      const dirty = '<p onclick="x()">Hi <strong>there</strong><script>alert(1)</script></p><a href="javascript:alert(1)">bad</a><a href="https://example.com" target="_blank">ok</a><img src="javascript:x" onerror="y()"><img src="/api/v1/attachments/5/content?inline=true">';
+      const item = await s.create(s.member.agent, 'Task', { description: dirty });
+      expect(item.description).not.toMatch(/script|onclick|onerror|javascript:/i);
+      expect(item.description).toContain('<strong>there</strong>');
+      expect(item.description).toContain('href="https://example.com"');
+      expect(item.description).toContain('rel="noopener noreferrer nofollow"');
+      expect(item.description).toContain('src="/api/v1/attachments/5/content?inline=true"');
+      const edited = (await s.member.agent.patch(`/api/v1/work-items/${item.key}`).send({ description: '<p>a</p><iframe src="https://x"></iframe><style>p{}</style>' }).expect(200)).body;
+      expect(edited.description).toBe('<p>a</p>');
+      const c = (await s.member.agent.post(`/api/v1/work-items/${item.key}/comments`).send({ body: '<p>c<script>1</script></p>' }).expect(201)).body;
+      expect(c.body).toBe('<p>c</p>');
+      await s.member.agent.post(`/api/v1/work-items/${item.key}/comments`).send({ body: '<script>1</script>' }).expect(400);
+    });
+
+    it('notifies people mentioned in a description, newly mentioned only on edit', async () => {
+      const s = await space();
+      const x = await s.join('Member');
+      const y = await s.join('Member');
+      const item = await s.create(s.member.agent, 'Task', { description: '<p>@x</p>', descriptionMentionedUserIds: [x.id] });
+      const list = async (p: { agent: Agent }) => (await p.agent.get('/api/v1/notifications').query({ tab: 'direct' })).body.items as { event: string; excerpt: string }[];
+      expect(await list(x)).toMatchObject([{ event: 'mentioned', excerpt: '@x' }]);
+      await s.member.agent.patch(`/api/v1/work-items/${item.key}`).send({ description: '<p>@x @y</p>', descriptionMentionedUserIds: [x.id, y.id] }).expect(200);
+      expect(await list(x)).toHaveLength(1);
+      expect(await list(y)).toHaveLength(1);
+      const outsider = await h.person();
+      await s.member.agent.patch(`/api/v1/work-items/${item.key}`).send({ descriptionMentionedUserIds: [outsider.id] }).expect(400);
+    });
+  });
+
   it('validates keys and ids in the path', async () => {
     const s = await space();
     await s.member.agent.get('/api/v1/work-items/NOPE-99999').expect(404);

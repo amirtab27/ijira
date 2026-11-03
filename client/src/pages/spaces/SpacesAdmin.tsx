@@ -105,7 +105,7 @@ export function SpacesAdmin() {
       </div>
       <Table
         aria-label={t('spacesAdmin.title')} columns={columns} rows={rows} getRowId={(s) => String(s.id)} getRowLabel={(s) => s.name}
-        loading={query.isPending} error={query.isError} onRetry={() => void query.refetch()}
+        loading={query.isPending} error={query.isError} errorMessage={t('spacesAdmin.loadFailed')} onRetry={() => void query.refetch()}
         empty={<p className={styles.sentence}>{emptyText}</p>}
       />
       {query.hasNextPage && <Button className={styles.loadMore} loading={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>{t('spaces.loadMore')}</Button>}

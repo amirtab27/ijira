@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service';
 import type { AuthUser } from '../auth/auth.types';
 import { ApiError } from '../common/api-error';
+import { sanitizeRichText } from '../common/sanitize';
 import { decodeCursor, encodeCursor } from '../common/pagination';
 import { DATABASE, Database } from '../db/database.module';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -108,7 +109,8 @@ export class CommentsService {
     });
   }
 
-  private cleanBody(body: string): string {
+  private cleanBody(raw: string): string {
+    const body = sanitizeRichText(raw);
     if (!plainText(body, 100000) && !/<img\b/i.test(body)) {
       throw ApiError.validation([{ field: 'body', message: 'Write a comment first.' }]);
     }
@@ -129,7 +131,7 @@ export class CommentsService {
   }
 
   /** Active people who can browse the space; anyone else named is a client error, not a silent drop. */
-  private async mentionable(db: Database, spaceId: number, ids: number[]): Promise<number[]> {
+  async mentionable(db: Database, spaceId: number, ids: number[]): Promise<number[]> {
     const wanted = [...new Set(ids)];
     if (wanted.length === 0) return [];
     const ok = await db

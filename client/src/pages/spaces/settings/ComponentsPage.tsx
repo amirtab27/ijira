@@ -61,7 +61,7 @@ function ComponentDialog({ spaceKey, component, onClose, onSaved }: { spaceKey: 
   const [error, setError] = useState<string>();
   const [failure, setFailure] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const loadUsers = useCallback((q: string) => lookupUsers(q).then((list) => list.map(toAvatarUser)), []);
+  const loadUsers = useCallback((q: string) => lookupUsers(q, spaceKey).then((list) => list.map(toAvatarUser)), [spaceKey]);
   const submit = async () => {
     setFailure(null);
     if (!name.trim()) { setError(t('spaceSettings.nameRequired')); return; }

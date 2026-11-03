@@ -6,6 +6,7 @@ import { ApiError, FieldError } from '../common/api-error';
 import { DATABASE, Database } from '../db/database.module';
 import { NotificationsService } from '../notifications/notifications.service';
 import { SpaceAccess, SpaceContext } from '../spaces/space-access.service';
+import { isAssignableMember } from '../work-items/item-support';
 import { moveItems } from './status-moves';
 import {
   AvailableTransitionDto,
@@ -238,8 +239,8 @@ export class TransitionsService {
     if (post.clearAssignee) next = null;
     if (post.assignToReporter && item.reporter_id !== null) {
       // US-02: a deactivated person can't be assigned work, so the assignee stays as it was.
-      const reporter = await trx.selectFrom('users').select('id').where('id', '=', item.reporter_id).where('active', '=', true).where('deleted_at', 'is', null).executeTakeFirst();
-      if (reporter) next = reporter.id;
+      // The assignee must also have a role in the space.
+      if (await isAssignableMember(trx, item.space_id, item.reporter_id)) next = item.reporter_id;
     }
     if (next === item.assignee_id) return;
     await trx.updateTable('work_items').set({ assignee_id: next }).where('id', '=', item.id).execute();

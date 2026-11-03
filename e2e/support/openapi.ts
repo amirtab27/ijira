@@ -13,6 +13,7 @@ type Schema = {
   enum?: unknown[];
   allOf?: Schema[];
   format?: string;
+  nullable?: boolean;
 };
 
 type Operation = { operationId: string; security?: unknown[]; tags?: string[]; summary?: string };
@@ -53,7 +54,11 @@ function typeOf(value: unknown): string {
 
 /** Returns a list of problems; empty means the value matches. Extra properties count as problems. */
 export function check(value: unknown, schemaOrName: Schema | string, at = '$'): string[] {
-  const schema = resolve(typeof schemaOrName === 'string' ? { $ref: `#/components/schemas/${schemaOrName}` } : schemaOrName);
+  const raw: Schema = typeof schemaOrName === 'string' ? { $ref: `#/components/schemas/${schemaOrName}` } : schemaOrName;
+  const schema = resolve(raw);
+  // OpenAPI 3.0 nullable, on the property (next to a $ref or allOf) or on the schema itself.
+  if (value === null && ([] as string[]).concat(raw.type ?? []).includes('null')) return [];
+  if (value === null && (raw.nullable || schema.nullable || raw.allOf?.some((s) => s.nullable))) return [];
   const problems: string[] = [];
   const types = schema.type ? ([] as string[]).concat(schema.type) : [];
   const actual = typeOf(value);

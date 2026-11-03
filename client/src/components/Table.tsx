@@ -44,6 +44,8 @@ export interface TableProps<Row> {
   skeletonRows?: number;
   /** Load failed; shows the message and Retry. */
   error?: boolean;
+  /** Names the list in the load-error banner: "Couldn't load users." */
+  errorMessage?: string;
   onRetry?: () => void;
   /** Shown when there are no rows. */
   empty?: ReactNode;
@@ -54,7 +56,7 @@ const IGNORE_ROW_KEYS = 'input, textarea, select, [contenteditable="true"], [rol
 /** Rows 40 px, sticky header. J and K move between rows (N-KEYS), never inside a text input. */
 export function Table<Row>({
   'aria-label': ariaLabel, columns, rows, getRowId, getRowLabel, sort, onSortChange, selectedIds, onSelectionChange,
-  onRowOpen, openOnClick, loading, skeletonRows = 5, error, onRetry, empty,
+  onRowOpen, openOnClick, loading, skeletonRows = 5, error, onRetry, empty, errorMessage,
 }: TableProps<Row>) {
   const [activeId, setActiveId] = useState<string | null>(null);
   const anchor = useRef<string | null>(null);
@@ -125,7 +127,7 @@ export function Table<Row>({
     body = (
       <tr><td colSpan={colCount} className={styles.cell}>
         <MessageBanner type="error" action={onRetry && <Button size="compact" onClick={onRetry}>{t('common.retry')}</Button>}>
-          {t('table.failed')}
+          {errorMessage ?? t('table.failed')}
         </MessageBanner>
       </td></tr>
     );

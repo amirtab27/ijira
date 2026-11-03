@@ -154,6 +154,11 @@ export interface CustomFieldValues {
   work_item_id: number;
 }
 
+export interface DescriptionMentions {
+  user_id: number;
+  work_item_id: number;
+}
+
 export interface History {
   changed_at: Generated<Timestamp>;
   field: string;
@@ -544,6 +549,7 @@ export interface DB {
   custom_field_contexts: CustomFieldContexts;
   custom_field_values: CustomFieldValues;
   custom_fields: CustomFields;
+  description_mentions: DescriptionMentions;
   history: History;
   item_components: ItemComponents;
   item_links: ItemLinks;

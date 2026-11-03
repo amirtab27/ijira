@@ -118,3 +118,17 @@ export function cleanLabels(labels: string[]): string[] {
 export function join(values: string[]): string | null {
   return values.length ? values.join(', ') : null;
 }
+
+/** PO: an assignee is an active person who has a role in the space. A site admin without a role must be added first. */
+export async function isAssignableMember(db: Database, spaceId: number, userId: number): Promise<boolean> {
+  const row = await db
+    .selectFrom('space_members as m')
+    .innerJoin('users as u', 'u.id', 'm.user_id')
+    .select('m.user_id')
+    .where('m.space_id', '=', spaceId)
+    .where('m.user_id', '=', userId)
+    .where('u.active', '=', true)
+    .where('u.deleted_at', 'is', null)
+    .executeTakeFirst();
+  return row !== undefined;
+}

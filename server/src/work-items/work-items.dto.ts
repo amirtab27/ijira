@@ -151,7 +151,9 @@ const labelList = Transform(({ value }) => (Array.isArray(value) ? value.map(tex
 /** Fields that create and update share. null clears a field that may be empty; leaving it out keeps it. */
 export class ItemFieldsDto {
   @ApiPropertyOptional({ type: String, nullable: true, description: 'Rich text as HTML.', maxLength: 100000 }) @IsOptional() @IsString() @MaxLength(100000) description?: string | null;
-  @ApiPropertyOptional({ type: Number, nullable: true, description: 'An active user. Needs Assign work items.' }) @IsOptional() @IsInt() assigneeId?: number | null;
+  @ApiPropertyOptional({ type: [Number], description: 'Whom the description mentions with @. Active people who can see the space; each gets a Direct notification, and on edit only people newly mentioned.' })
+  @OmitOnly() @IsArray() @ArrayMaxSize(50) @IsInt({ each: true }) descriptionMentionedUserIds?: number[];
+  @ApiPropertyOptional({ type: Number, nullable: true, description: 'An active member of the space (a person with a role in it); USER_NOT_ASSIGNABLE otherwise. Needs Assign work items.' }) @IsOptional() @IsInt() assigneeId?: number | null;
   @ApiPropertyOptional({ type: Number, nullable: true, description: 'An active user. Defaults to the creator on create.' }) @IsOptional() @IsInt() reporterId?: number | null;
   @ApiPropertyOptional({ type: Number, nullable: true, description: 'One of the space\'s priorities. Defaults to the space\'s default on create.' }) @IsOptional() @IsInt() priorityId?: number | null;
   @ApiPropertyOptional({ type: [String], description: 'Free text without spaces, up to 50 labels of 255 characters. Duplicates collapse.' })

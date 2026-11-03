@@ -160,6 +160,7 @@ export function UserAdmin() {
           loading={query.isPending}
           skeletonRows={8}
           error={query.isError}
+          errorMessage={t('userAdmin.loadFailed')}
           onRetry={() => void query.refetch()}
           empty={
             <EmptyState

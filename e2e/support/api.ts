@@ -61,6 +61,11 @@ export async function signIn(identifier: string, password = PASSWORD): Promise<{
 
 let adminCtx: APIRequestContext | undefined;
 export async function admin(): Promise<APIRequestContext> {
+  // A UI test may have aged or ended the admin's sessions; sign in again if the cached one is dead.
+  if (adminCtx && (await adminCtx.get('/api/v1/me')).status() === 401) {
+    await adminCtx.dispose();
+    adminCtx = undefined;
+  }
   if (!adminCtx) adminCtx = (await signIn(ADMIN.username, ADMIN.password)).ctx;
   return adminCtx;
 }
