@@ -12,8 +12,8 @@ export const boardUrl = (spaceKey: string, id: number) => `/spaces/${spaceKey}/b
 export function useBoard(id: number) {
   return useQuery({ queryKey: ['board', id], queryFn: () => unwrap(api.GET('/api/v1/boards/{id}', { params: { path: { id } } })), retry: false, enabled: Number.isFinite(id) });
 }
-export function useBoardData(id: number, enabled = true) {
-  return useQuery({ queryKey: ['board', id, 'data'], queryFn: () => unwrap(api.GET('/api/v1/boards/{id}/data', { params: { path: { id } } })), retry: false, enabled: enabled && Number.isFinite(id) });
+export function useBoardData(id: number, enabled = true, sprintId?: number) {
+  return useQuery({ queryKey: ['board', id, 'data', sprintId ?? null], queryFn: () => unwrap(api.GET('/api/v1/boards/{id}/data', { params: { path: { id }, query: sprintId ? { sprintId } : {} } })), retry: false, enabled: enabled && Number.isFinite(id) });
 }
 
 /** N-LIVE: reload when the space reports a change (debounced). No-op where EventSource is missing. */

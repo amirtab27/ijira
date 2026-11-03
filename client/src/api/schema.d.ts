@@ -2558,10 +2558,11 @@ export interface components {
         StatusMappingDto: {
             /** @description The status the items are leaving. */
             fromStatusId: number;
+            /** @description Work types belong to one space, so this also says which space. Send one mapping per row of the impact (status x work type), never summed across work types or spaces. */
             workTypeId: number;
             /** @description A status in the new workflow. */
             toStatusId: number;
-            /** @description The count the person saw. A different count now means 409 MIGRATION_COUNTS_CHANGED. */
+            /** @description That row's own count, as the impact returned it. A different count, a missing row or an extra mapping is 409 MIGRATION_COUNTS_CHANGED. */
             itemCount: number;
         };
         PublishWorkflowDto: {

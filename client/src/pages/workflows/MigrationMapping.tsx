@@ -60,16 +60,11 @@ export function MigrationMapping({ title, confirmLabel, rows, boards, targets, o
       first.current?.querySelector<HTMLElement>('[role="combobox"], input, button')?.focus();
       return;
     }
-    const grouped = new Map<string, ApiSchemas['StatusMappingDto']>();
-    for (const r of rows) {
-      const k = groupKey(r);
-      const existing = grouped.get(k);
-      if (existing) existing.itemCount += r.itemCount;
-      else grouped.set(k, { fromStatusId: r.statusId, workTypeId: r.workTypeId, toStatusId: Number(choice[k]), itemCount: r.itemCount });
-    }
+    // One mapping per row the server returned, with that row's own count. Never merged or summed.
+    const mappings: ApiSchemas['StatusMappingDto'][] = rows.map((r) => ({ fromStatusId: r.statusId, workTypeId: r.workTypeId, toStatusId: Number(choice[groupKey(r)]), itemCount: r.itemCount }));
     setSubmitting(true);
     try {
-      await onSubmit([...grouped.values()]);
+      await onSubmit(mappings);
     } catch (e) {
       setSubmitting(false);
       if (e instanceof ApiError && e.code === 'MIGRATION_COUNTS_CHANGED') {

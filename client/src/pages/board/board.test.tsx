@@ -140,3 +140,116 @@ describe('Kanban backlog', () => {
     expect(screen.queryByRole('link', { name: 'Backlog' })).not.toBeInTheDocument();
   });
 });
+
+describe('board admin', () => {
+  const openMenu = async (user: ReturnType<typeof userEvent.setup>, item: string) => {
+    await user.click(await screen.findByRole('button', { name: 'More actions' }));
+    await user.click(await screen.findByRole('menuitem', { name: item }));
+  };
+  it('creates a Scrum board, naming it by type, and goes to it', async () => {
+    const user = userEvent.setup();
+    const { calls } = mock({
+      'POST /api/v1/spaces/PTB/boards': () => ({ status: 201, body: boardDto({ id: 9, name: 'Scrum board', type: 'scrum' }) }),
+      'GET /api/v1/boards/9': () => ({ status: 200, body: boardDto({ id: 9, name: 'Scrum board', type: 'scrum' }) }),
+    });
+    renderApp('/spaces/PTB/boards/4');
+    await openMenu(user, 'Create board');
+    const dialog = await screen.findByRole('dialog', { name: 'Create board' });
+    await user.click(within(dialog).getByRole('radio', { name: 'Scrum' }));
+    expect(within(dialog).getByLabelText(/^Name/)).toHaveValue('Scrum board');
+    await user.click(within(dialog).getByRole('button', { name: 'Create board' }));
+    await waitFor(() => expect(calls.find((c) => c.method === 'POST' && c.path.endsWith('/boards'))?.body).toMatchObject({ type: 'scrum', name: 'Scrum board', filterQuery: null }));
+    expect(await screen.findByRole('heading', { name: 'Scrum board' })).toBeInTheDocument();
+  });
+
+  it('shows the filter error with its position under the field', async () => {
+    const user = userEvent.setup();
+    mock({ 'POST /api/v1/spaces/PTB/boards': () => ({ status: 400, body: { code: 'INVALID_FILTER', message: 'bad', fieldErrors: [{ field: 'filterQuery', message: 'Line 1, column 18: expected a value.' }] } }) });
+    renderApp('/spaces/PTB/boards/4');
+    await openMenu(user, 'Create board');
+    const dialog = await screen.findByRole('dialog', { name: 'Create board' });
+    await user.click(within(dialog).getByRole('radio', { name: 'Only work items matching a filter' }));
+    await user.type(within(dialog).getByLabelText(/^Filter/), 'type =');
+    await user.click(within(dialog).getByRole('button', { name: 'Create board' }));
+    expect(await within(dialog).findByText('Line 1, column 18: expected a value.')).toBeInTheDocument();
+  });
+
+  it("the space's last board cannot be deleted, and the reason is shown", async () => {
+    const user = userEvent.setup();
+    mock();
+    renderApp('/spaces/PTB/boards/4');
+    await openMenu(user, 'Delete board');
+    expect(await screen.findByRole('dialog', { name: "Can't delete Portal board" })).toBeInTheDocument();
+    expect(screen.getByText('A space needs at least one board.')).toBeInTheDocument();
+  });
+
+  it('board settings validates the sub-filter days and saves the backlog toggle', async () => {
+    const user = userEvent.setup();
+    const { calls } = mock({ 'PATCH /api/v1/boards/4': () => ({ status: 200, body: boardDto() }) });
+    renderApp('/spaces/PTB/boards/4');
+    await openMenu(user, 'Board settings');
+    const dialog = await screen.findByRole('dialog', { name: 'Board settings' });
+    const days = within(dialog).getByLabelText(/Hide completed work items after/);
+    await user.clear(days);
+    await user.type(days, '999');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    expect(await within(dialog).findByText('Enter a number from 1 to 365.')).toBeInTheDocument();
+    await user.clear(days);
+    await user.type(days, '30');
+    await user.click(within(dialog).getByRole('switch', { name: /Show the first column/ }));
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(calls.find((c) => c.method === 'PATCH')?.body).toMatchObject({ kanbanBacklog: true, doneHideDays: 30 }));
+  });
+
+  it('release says what will happen and sends a new version', async () => {
+    const user = userEvent.setup();
+    const { calls } = mock({
+      'GET /api/v1/boards/4/release-preview': () => ({ status: 200, body: { columnName: 'Done', count: 2, items: [{ key: 'PTB-1', summary: 'One', workType: task }] } }),
+      'GET /api/v1/spaces/PTB/versions': () => ({ status: 200, body: { items: [] } }),
+      'POST /api/v1/boards/4/release': () => ({ status: 200, body: { versionId: 1, versionName: 'v1', released: 2 } }),
+    });
+    renderApp('/spaces/PTB/boards/4');
+    await openMenu(user, 'Release');
+    const dialog = await screen.findByRole('dialog', { name: 'Release' });
+    expect(await within(dialog).findByText('2 work items in Done will be released and leave the board.')).toBeInTheDocument();
+    await user.clear(within(dialog).getByLabelText(/^Name/));
+    await user.type(within(dialog).getByLabelText(/^Name/), 'v1');
+    await user.click(within(dialog).getByRole('button', { name: 'Release' }));
+    await waitFor(() => expect(calls.find((c) => c.method === 'POST' && c.path.endsWith('/release'))?.body).toMatchObject({ name: 'v1' }));
+    expect(await screen.findByText('v1 released: 2 work items.')).toBeInTheDocument();
+  });
+
+  it('configure columns: moving a status to Hidden saves the whole layout in simplified mode', async () => {
+    const user = userEvent.setup();
+    const st = (id: number, name: string, category: string, isFinal = false) => ({ id, name, category, isFinal, itemCount: 1 });
+    const full = boardDto({ columns: [{ id: 1, name: 'To Do', position: 0, statuses: [st(1, 'To Do', 'todo')], minItems: null, maxItems: null, isLast: false }, { id: 3, name: 'Done', position: 1, statuses: [st(3, 'Done', 'done', true)], minItems: null, maxItems: null, isLast: true }], hiddenStatuses: [st(2, 'In Progress', 'in_progress')] });
+    const { calls } = mock({ 'GET /api/v1/boards/4': () => ({ status: 200, body: full }), 'PUT /api/v1/boards/4/columns': () => ({ status: 200, body: full }) });
+    renderApp('/spaces/PTB/boards/4?dialog=columns');
+    const dialog = await screen.findByRole('dialog', { name: 'Configure columns' });
+    expect(await within(dialog).findByRole('region', { name: 'Hidden statuses' })).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Move To Do to' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Hidden' }));
+    await waitFor(() => expect(calls.find((c) => c.method === 'PUT')?.body).toMatchObject({ columns: [{ id: 1, statusIds: [] }, { id: 3, statusIds: [3] }] }));
+  });
+
+  it('a column with several statuses shows the status lozenge on its cards', async () => {
+    mock({ 'GET /api/v1/boards/4/data': () => ({ status: 200, body: data({ columns: [{ ...column(1, 'To Do', [card(1)]), statuses: [st(1, 'To Do', 'todo'), st(5, 'Review', 'in_progress')] }] }) }) });
+    renderApp('/spaces/PTB/boards/4');
+    const col = await screen.findByRole('region', { name: 'To Do column' });
+    expect(within(col).getByText('To Do', { selector: 'span' })).toBeInTheDocument();
+  });
+});
+
+describe('sidebar state (DEF-003)', () => {
+  it('is saved to the server preferences and applied from them', async () => {
+    const user = userEvent.setup();
+    const { calls } = mock({
+      'GET /api/v1/me/preferences/sidebar': () => ({ status: 200, body: { key: 'sidebar', value: { collapsed: true } } }),
+      'PUT /api/v1/me/preferences/sidebar': (_r, b) => ({ status: 200, body: { key: 'sidebar', value: (b as { value: object }).value } }),
+    });
+    renderApp('/for-you');
+    await screen.findByRole('button', { name: 'Expand sidebar' });
+    await user.click(screen.getByRole('button', { name: 'Expand sidebar' }));
+    await waitFor(() => expect(calls.find((c) => c.method === 'PUT' && c.path.endsWith('/sidebar'))?.body).toMatchObject({ value: { collapsed: false } }));
+  });
+});

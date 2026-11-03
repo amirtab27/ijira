@@ -1,9 +1,16 @@
-import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { Inbox, MoreHorizontal } from 'lucide-react';
+import { useState } from 'react';
+import { Navigate, Route, Routes, useLocation, useParams, useSearchParams, Link } from 'react-router-dom';
+import { api, unwrap } from '../../api/client';
 import { usePageTitle } from '../../app/session';
-import { Breadcrumbs, MessageBanner, PageTabs, Skeleton } from '../../components';
+import { Breadcrumbs, Button, DropdownMenu, EmptyState, PageTabs, Skeleton, type MenuEntry } from '../../components';
 import { t } from '../../i18n';
 import { PageState, pageStateFor } from '../../shell/PageState';
 import { Backlog } from './Backlog';
+import { ScrumBacklog } from './ScrumBacklog';
+import { BoardSettingsDialog, CreateBoardDialog, DeleteBoardDialog, ReleaseDialog } from './BoardAdmin';
+import { ConfigureColumns } from './ConfigureColumns';
 import { BoardView } from './BoardView';
 import { boardUrl, useBoard, useBoardData, useSpaceEvents } from './data';
 import styles from './board.module.css';
@@ -11,42 +18,55 @@ import styles from './board.module.css';
 /** /spaces/KEY/boards/ID and its tabs (tab-bar.md). Tabs exist only once their view does (P-02). */
 export function BoardPage() {
   const { key = '', id: rawId } = useParams();
+  const [params, setParams] = useSearchParams();
   const id = Number(rawId);
   const board = useBoard(id);
-  const data = useBoardData(id, board.data?.type === 'kanban');
+  const sprintParam = Number(params.get('sprint')) || undefined;
+  const data = useBoardData(id, board.data !== undefined, sprintParam);
   useSpaceEvents(board.data?.spaceKey);
   const { pathname } = useLocation();
+  const [dialog, setDialog] = useState<'create' | 'settings' | 'delete' | 'release' | null>(null);
+  const space = useQuery({ queryKey: ['spaces', 'one', key], queryFn: () => unwrap(api.GET('/api/v1/spaces/{key}', { params: { path: { key } } })), retry: false });
   const tab = pathname.endsWith('/backlog') ? 'backlog' : 'board';
-  const spaceName = key;
-  usePageTitle(board.data ? (tab === 'backlog' ? t('board.backlogTab', { space: spaceName }) : t('board.titleTab', { board: board.data.name, space: spaceName })) : t('spaces.page'));
+  usePageTitle(board.data ? (tab === 'backlog' ? t('board.backlogTab', { space: space.data?.name ?? key }) : t('board.titleTab', { board: board.data.name, space: space.data?.name ?? key })) : t('spaces.page'));
 
   if (board.isPending) return <div className={styles.head}><Skeleton width="240px" height="var(--space-300)" /><Skeleton height="40px" /></div>;
   if (board.error) return <PageState kind={pageStateFor(board.error)} onRetry={() => void board.refetch()} />;
   const b = board.data;
   if (b.spaceKey.toLowerCase() !== key.toLowerCase()) return <PageState kind="notFound" />;
   const base = boardUrl(b.spaceKey, b.id);
-  const tabs = b.type === 'kanban'
-    ? [
+  const scrum = b.type === 'scrum';
+  const tabs = scrum
+    ? [{ id: 'backlog', label: t('scrum.tabBacklog'), to: `${base}/backlog` }, { id: 'board', label: t('scrum.tabSprints'), to: base }]
+    : [
         ...(b.kanbanBacklog ? [{ id: 'backlog', label: t('board.tabBacklog'), to: `${base}/backlog` }] : []),
         { id: 'board', label: t('board.tabBoard'), to: base },
-      ]
-    : [];
+      ];
+  const spaceName = space.data?.name ?? b.spaceKey;
+  const menu: MenuEntry[] = b.canAdminister ? [
+    ...(b.type === 'kanban' ? [{ id: 'release', label: t('boardAdmin.release'), onSelect: () => setDialog('release') }] : []),
+    { id: 'columns', label: t('boardAdmin.configureColumns'), onSelect: () => setParams((p) => { const n = new URLSearchParams(p); n.set('dialog', 'columns'); return n; }) },
+    { id: 'settings', label: t('boardAdmin.boardSettings'), onSelect: () => setDialog('settings') },
+    { id: 'create', label: t('boardAdmin.createBoard'), onSelect: () => setDialog('create') },
+    { id: 'delete', label: t('boardAdmin.deleteBoard'), destructive: true, onSelect: () => setDialog('delete') },
+  ] : [];
   return (
     <div className={styles.shell}>
       <div className={styles.head}>
         <Breadcrumbs items={[{ label: t('spaceSettings.crumbSpaces'), to: '/spaces' }, { label: b.spaceKey }]} />
-        <div className={styles.titleRow}><h1 tabIndex={-1} className={styles.title}>{b.name}</h1></div>
-        {tabs.length > 0 && <PageTabs aria-label={b.spaceKey} tabs={tabs} activeId={tab === 'backlog' && b.kanbanBacklog ? 'backlog' : 'board'} />}
+        <div className={styles.titleRow}><h1 tabIndex={-1} className={styles.title}>{b.name}</h1>{menu.length > 0 && <DropdownMenu align="end" items={menu} trigger={<Button variant="icon" label={t('boardAdmin.menu')} icon={<MoreHorizontal size={20} aria-hidden="true" />} />} />}</div>
+        {tabs.length > 0 && <PageTabs aria-label={b.spaceKey} tabs={tabs} activeId={tab === 'backlog' && (scrum || b.kanbanBacklog) ? 'backlog' : 'board'} />}
       </div>
-      {b.type === 'scrum' ? (
-        <div className={styles.pad}><MessageBanner type="information">{t('board.scrumLater')}</MessageBanner></div>
-      ) : (
-        <Routes>
-          <Route path="backlog" element={b.kanbanBacklog ? <Backlog board={b} /> : <Navigate to={base} replace />} />
-          <Route index element={data.isPending ? <div className={styles.toolbar}><Skeleton width="200px" /></div> : data.error ? <PageState kind={pageStateFor(data.error)} onRetry={() => void data.refetch()} /> : <BoardView board={b} data={data.data} />} />
-          <Route path="*" element={<Navigate to={base} replace />} />
-        </Routes>
-      )}
+      <Routes>
+        <Route path="backlog" element={scrum ? <ScrumBacklog board={b} /> : b.kanbanBacklog ? <Backlog board={b} /> : <Navigate to={base} replace />} />
+        <Route index element={data.isPending ? <div className={styles.toolbar}><Skeleton width="200px" /></div> : data.error ? <PageState kind={pageStateFor(data.error)} onRetry={() => void data.refetch()} /> : scrum && !data.data.sprint ? <div className={styles.pad}><EmptyState icon={Inbox} title={t('scrum.activeNone')} description={t('scrum.activeNoneBody')} action={<Link to={`${base}/backlog`}>{t('scrum.goBacklog')}</Link>} /></div> : <BoardView board={b} data={data.data} />} />
+        <Route path="*" element={<Navigate to={base} replace />} />
+      </Routes>
+      {params.get('dialog') === 'columns' && <ConfigureColumns boardId={b.id} onClose={() => setParams((p) => { const n = new URLSearchParams(p); n.delete('dialog'); return n; })} />}
+      {dialog === 'create' && <CreateBoardDialog spaceKey={b.spaceKey} spaceName={spaceName} onClose={() => setDialog(null)} />}
+      {dialog === 'settings' && <BoardSettingsDialog board={b} spaceName={spaceName} onClose={() => setDialog(null)} onConfigure={() => setParams((p) => { const n = new URLSearchParams(p); n.set('dialog', 'columns'); return n; })} />}
+      {dialog === 'delete' && <DeleteBoardDialog board={b} spaceName={spaceName} lastBoard={(space.data?.boards.length ?? 2) <= 1} onClose={() => setDialog(null)} />}
+      {dialog === 'release' && <ReleaseDialog board={b} onClose={() => setDialog(null)} />}
     </div>
   );
 }

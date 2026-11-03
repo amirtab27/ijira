@@ -37,3 +37,13 @@
 .section { padding: 0 var(--space-300) var(--space-200); display: flex; flex-direction: column; gap: var(--space-100); }
 .sectionHeader { display: flex; align-items: center; gap: var(--space-100); font-weight: 600; background: none; border: 0; padding: var(--space-100) 0; cursor: pointer; font: inherit; font-weight: 600; text-align: left; }
 .pad { padding: 0 var(--space-300); }
+.sprintHeader { display: flex; align-items: center; gap: var(--space-100); min-height: 48px; padding: var(--space-050) var(--space-100); background: var(--color-surface-sunken); border-radius: var(--radius-container); }
+.sprintToggle { background: none; border: 0; cursor: pointer; display: inline-flex; align-items: center; padding: var(--space-050); }
+.sprintTitle { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.sprintLine { display: flex; align-items: center; gap: var(--space-100); flex-wrap: wrap; }
+.total { display: inline-flex; }
+.emptyBox { border: 2px dashed var(--color-border-default); border-radius: var(--radius-container); min-height: 80px; display: flex; align-items: center; justify-content: center; color: var(--color-text-subtle); font-size: var(--font-style-small-size); margin: var(--space-100) 0; text-align: center; padding: var(--space-100); }
+.badge { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 24px; padding: 0 var(--space-100); border-radius: var(--radius-round); background: var(--color-surface-sunken); font-size: var(--font-style-small-size); }
+.rowSelected { background: var(--color-brand-selected-bg); }
+.selectionBar { position: fixed; bottom: var(--space-200); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: var(--space-150); padding: var(--space-100) var(--space-200); min-height: 48px; background: var(--color-surface-default); box-shadow: var(--shadow-overlay); border-radius: var(--radius-container); z-index: 100; }
+.linkButton { background: none; border: 0; padding: 0; cursor: pointer; font: inherit; color: var(--color-text-link); display: inline-flex; align-items: center; }

@@ -6,7 +6,7 @@ import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core';
 import { api, ApiError, unwrap, type ApiSchemas } from '../../api/client';
 import { useMe } from '../../app/session';
 import {
-  Avatar, Button, DragDrop, DropdownMenu, DraggableItem, DropZone, EmptyState, MessageBanner, Spinner, TextField, useToast, type MenuEntry,
+  Avatar, Button, DragDrop, DropdownMenu, DraggableItem, DropZone, EmptyState, MessageBanner, Select, Spinner, TextField, useToast, type MenuEntry,
 } from '../../components';
 import { TriangleAlert } from 'lucide-react';
 import { t } from '../../i18n';
@@ -15,6 +15,7 @@ import { toAvatarUser } from '../spaces/shared';
 import { InlineCreate } from '../workItem/InlineCreate';
 import { itemKey, itemUrl } from '../workItem/data';
 import { TransitionDialog } from '../workItem/WorkItemView';
+import { CompleteSprintDialog } from './SprintDialogs';
 import { CardView } from './CardView';
 import type { BoardData, Card, Column } from './data';
 import styles from './board.module.css';
@@ -48,7 +49,9 @@ export function BoardView({ board, data }: { board: { id: number; spaceKey: stri
   const [busyKeys, setBusyKeys] = useState<Set<string>>(new Set());
   const [pendingTransition, setPendingTransition] = useState<{ item: ApiSchemas['WorkItemDto']; transition: Transition } | null>(null);
   const transitionsCache = useRef(new Map<string, Transition[]>());
-  const dataKey = ['board', board.id, 'data'];
+  const [completing, setCompleting] = useState(false);
+  const sprintParam = Number(params.get('sprint')) || undefined;
+  const dataKey = ['board', board.id, 'data', sprintParam ?? null];
 
   const setParam = (changes: Record<string, string | null>) => {
     const next = new URLSearchParams(params);
@@ -197,6 +200,14 @@ export function BoardView({ board, data }: { board: { id: number; spaceKey: stri
         </div>
         {filtered && <Button variant="subtle" onClick={() => setParam({ q: null, assignees: null })}>{t('board.clearFilters')}</Button>}
         <span className={styles.metaSpacer} />
+        {data.sprint && data.activeSprints.length > 1 && (
+          <Select
+            hideLabel label={t('scrum.sprintSelect')} options={data.activeSprints.map((s) => ({ value: String(s.id), label: s.name }))}
+            value={{ value: String(data.sprint.id), label: data.sprint.name }} onChange={(o) => o && setParam({ sprint: o.value })}
+          />
+        )}
+        {data.sprint && data.sprint.name && data.activeSprints.length === 1 && <strong>{data.sprint.name}</strong>}
+        {data.sprint && data.canEdit && <Button variant="primary" onClick={() => setCompleting(true)}>{t('scrum.completeSprint')}</Button>}
         {board.canAdminister && data.hiddenStatusItemCount > 0 && <span className={styles.meta}>{t('board.hiddenItems', { count: data.hiddenStatusItemCount })}</span>}
       </div>
       {filtered && shownCount === 0 && allCards.length > 0 && (
@@ -230,7 +241,7 @@ export function BoardView({ board, data }: { board: { id: number; spaceKey: stri
                         <div className={styles.cardWrap} onClick={() => setParam({ item: card.key })} onKeyDown={(e) => { if (e.key === 'Enter' && (e.target as HTMLElement).getAttribute('aria-roledescription') === 'draggable') setParam({ item: card.key }); }}>
                           <DraggableItem id={card.key} disabled={!canEdit}>
                             <CardView
-                              card={card} isLast={column.isLast} timeZone={me?.timeZone} selected={selectedKey === card.key} busy={busyKeys.has(card.key)}
+                              card={card} isLast={column.isLast} timeZone={me?.timeZone} selected={selectedKey === card.key} busy={busyKeys.has(card.key)} showStatus={column.statuses.length > 1}
                             />
                           </DraggableItem>
                           <div className={styles.cardMenu} onClick={(e) => e.stopPropagation()}>
@@ -254,6 +265,7 @@ export function BoardView({ board, data }: { board: { id: number; spaceKey: stri
             void reload();
           }} />
       )}
+      {completing && data.sprint && <CompleteSprintDialog board={board} sprint={{ id: data.sprint.id, name: data.sprint.name }} onClose={() => setCompleting(false)} />}
       {busyKeys.size > 0 && <span className="sr-only"><Spinner /></span>}
     </>
   );

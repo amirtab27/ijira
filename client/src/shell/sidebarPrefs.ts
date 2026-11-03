@@ -1,4 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { api, unwrap } from '../api/client';
+
+const PREFERENCE_KEY = 'sidebar';
 
 export interface SidebarPrefs {
   width: number;
@@ -14,8 +17,8 @@ export const SIDEBAR_WIDTH = { default: 240, min: 180, max: 400 };
 const DEFAULTS: SidebarPrefs = { width: SIDEBAR_WIDTH.default, collapsed: false, hidden: [], expanded: [] };
 
 /**
- * Sidebar preferences. shell.md section 4.4 keeps them on the server per user; that endpoint
- * isn't in the contract yet (shell.md section 9), so they live in this browser, per user, for now.
+ * Sidebar preferences, saved per user on the server (NV-02, shell.md 4.4) so they follow the
+ * user between browsers. localStorage is only a cache so the sidebar doesn't jump on load.
  */
 export function useSidebarPrefs(userId: number | undefined) {
   const key = userId === undefined ? null : `ijira.sidebar.${userId}`;
@@ -28,11 +31,35 @@ export function useSidebarPrefs(userId: number | undefined) {
     }
   }, [key]);
   const [prefs, setPrefs] = useState(read);
+  const timer = useRef<ReturnType<typeof setTimeout>>();
+  const dirty = useRef(false);
   useEffect(() => setPrefs(read()), [read]);
+
+  // Load the saved copy; a change made before it arrives wins.
+  useEffect(() => {
+    if (userId === undefined) return undefined;
+    let current = true;
+    dirty.current = false;
+    unwrap(api.GET('/api/v1/me/preferences/{key}', { params: { path: { key: PREFERENCE_KEY } } }))
+      .then((saved) => {
+        if (!current || dirty.current) return;
+        const next = { ...DEFAULTS, ...(saved.value as Partial<SidebarPrefs>) };
+        setPrefs(next);
+        if (key) localStorage.setItem(key, JSON.stringify(next));
+      })
+      .catch(() => {});
+    return () => { current = false; };
+  }, [userId, key]);
+
   const update = useCallback((change: Partial<SidebarPrefs>) => {
-    setPrefs((current) => {
-      const next = { ...current, ...change };
+    dirty.current = true;
+    setPrefs((currentPrefs) => {
+      const next = { ...currentPrefs, ...change };
       if (key) localStorage.setItem(key, JSON.stringify(next));
+      clearTimeout(timer.current);
+      timer.current = setTimeout(() => {
+        unwrap(api.PUT('/api/v1/me/preferences/{key}', { params: { path: { key: PREFERENCE_KEY } }, body: { value: next as unknown as { [k: string]: unknown } } })).catch(() => {});
+      }, 400);
       return next;
     });
   }, [key]);

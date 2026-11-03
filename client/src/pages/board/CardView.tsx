@@ -1,5 +1,5 @@
 import { CircleCheck, Flag, TriangleAlert } from 'lucide-react';
-import { Avatar, Tag, Tooltip } from '../../components';
+import { Avatar, Lozenge, Tag, Tooltip } from '../../components';
 import { t } from '../../i18n';
 import { cx } from '../../lib/cx';
 import { formatDate, todayDateOnly } from '../../lib/format';
@@ -13,10 +13,12 @@ export interface CardViewProps {
   isLast: boolean;
   timeZone?: string;
     busy?: boolean;
+  /** The column holds several statuses (configure-columns.md section 7). */
+  showStatus?: boolean;
 }
 
 /** A board card (SC-12). Click or Enter opens the side panel. */
-export function CardView({ card, selected, isLast, timeZone, busy }: CardViewProps) {
+export function CardView({ card, selected, isLast, timeZone, busy, showStatus }: CardViewProps) {
   const overdue = card.dueDate && !card.status.isFinal && card.dueDate <= todayDateOnly(new Date(), timeZone);
   return (
     <div
@@ -27,6 +29,7 @@ export function CardView({ card, selected, isLast, timeZone, busy }: CardViewPro
       {card.epic && <div><Tag>{card.epic.name}</Tag></div>}
       <div className={styles.meta}>
         <WorkTypeTile icon={card.workType.icon as never} color={card.workType.color as never} label={card.workType.name} />
+        {showStatus && <Lozenge category={card.status.category === 'in_progress' ? 'inProgress' : card.status.category}>{card.status.name}</Lozenge>}
         {card.flagged && <Flag size={16} aria-label={t('board.flagged')} role="img" className={styles.flagIcon} />}
         {card.parentKey && <span>{card.parentKey} /</span>}
         <span>{card.key}</span>
