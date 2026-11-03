@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Archive, ChevronDown, Copy, Eye, Flag, ListPlus, Maximize2, MoreHorizontal, Printer, Share2, Trash2, TriangleAlert, X, Link as LinkIcon } from 'lucide-react';
+import { Archive, ChevronDown, Clock, Copy, Eye, Flag, ListPlus, Maximize2, MoreHorizontal, Printer, Share2, Trash2, TriangleAlert, X, Link as LinkIcon } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api, ApiError, unwrap, type ApiSchemas } from '../../api/client';
@@ -13,6 +13,9 @@ import { t } from '../../i18n';
 import { formatDate, formatDuration, formatRelativeTime, todayDateOnly } from '../../lib/format';
 import { PageState, pageStateFor } from '../../shell/PageState';
 import { PriorityGlyph, WorkTypeTile, toAvatarUser } from '../spaces/shared';
+import { TimeSection } from '../time/TimeSection';
+import { WorkLogList } from '../time/WorkLogList';
+import { LogWorkDialog } from '../time/LogWorkDialog';
 import { useCreateDialog } from './CreateDialog';
 import { itemKey, itemUrl, useSpaceMeta, useWorkItem, type UserSummary, type WorkItem } from './data';
 import { LabelsField, PersonField, PrioritySelect, RefMultiSelect } from './fields';
@@ -132,11 +135,13 @@ function ItemBody({ item, form, onClose, onOpenFull }: { item: WorkItem; form: I
         <div className={styles.left}>
           <Description item={item} edit={edit} />
           {item.workType.level !== -1 && (isLevel0 || isEpic) && <ChildItems item={item} />}
+          <WorkLogList item={item} />
         </div>
         <div className={styles.right}>
           <StatusButton item={item} />
           {item.flagged && <span className={styles.small}><Flag size={14} aria-hidden="true" /> {t('item.flagged')}</span>}
           <Details item={item} edit={edit} />
+          <TimeSection item={item} />
           <div className={styles.small}>
             <div>{t('item.created', { time: formatRelativeTime(item.createdAt) })}</div>
             <div>{t('item.updated', { time: formatRelativeTime(item.updatedAt) })}</div>
@@ -389,7 +394,6 @@ function Details({ item, edit }: { item: WorkItem; edit: boolean }) {
   const meta = useSpaceMeta(item.spaceKey);
   const [parent, setParent] = useState(item.parent?.key ?? '');
   const [parentError, setParentError] = useState<string>();
-  const [estimate, setEstimate] = useState(item.originalEstimateMinutes ? formatDuration(item.originalEstimateMinutes) : '');
   const canAssign = item.permissions.assign && !item.archived;
   const isFinal = item.status.isFinal;
   const overdue = item.dueDate && !isFinal && item.dueDate <= todayDateOnly(new Date(), me?.timeZone);
@@ -448,19 +452,6 @@ function Details({ item, edit }: { item: WorkItem; edit: boolean }) {
         {(close) => <DatePicker label={t('item.dueDate')} hideLabel value={item.dueDate} onChange={(v) => { void save({ dueDate: v }); close(); }} />}
       </EditableRow>
       <div className={styles.detailRow}><div className={styles.detailLabel}>{t('item.resolution')}</div><div>{item.resolution?.name ?? t('item.none')}</div></div>
-      <EditableRow label={t('item.originalEstimate')} readOnly={!edit} empty={!item.originalEstimateMinutes} display={item.originalEstimateMinutes ? formatDuration(item.originalEstimateMinutes) : null}>
-        {(close) => (
-          <DurationField
-            hideLabel label={t('item.originalEstimate')} value={estimate} onValueChange={setEstimate}
-            onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLElement).blur(); }}
-            onBlur={() => {
-              const was = item.originalEstimateMinutes ? formatDuration(item.originalEstimateMinutes) : '';
-              if (estimate !== was) void save({ originalEstimate: estimate.trim() || null });
-              close();
-            }}
-          />
-        )}
-      </EditableRow>
       <details>
         <summary>{t('item.moreFields')}</summary>
         <EditableRow label={t('item.affectsVersions')} readOnly={!edit} empty={item.affectsVersions.length === 0} display={names(item.affectsVersions)}>
@@ -481,10 +472,11 @@ function ItemMenu({ item, onCopyLink }: { item: WorkItem; onCopyLink: () => void
   const toast = useToast();
   const queryClient = useQueryClient();
   const update = useUpdate(item);
-  const [dialog, setDialog] = useState<'clone' | 'archive' | 'delete' | null>(null);
+  const [dialog, setDialog] = useState<'clone' | 'archive' | 'delete' | 'log' | null>(null);
   const [open, setOpen] = useState(false);
   useShortcut('.', (e) => { e.preventDefault(); setOpen(true); });
   const entries: MenuEntry[] = [
+    ...(item.permissions.edit && !item.archived && item.workType.level !== 1 ? [{ id: 'log', label: t('time.logWork'), icon: <Clock size={16} aria-hidden="true" />, onSelect: () => setDialog('log') }] : []),
     ...(item.permissions.edit && !item.archived ? [{ id: 'flag', label: t(item.flagged ? 'item.unflag' : 'item.flag'), icon: <Flag size={16} aria-hidden="true" />, onSelect: () => void update({ flagged: !item.flagged }).catch(() => {}) }] : []),
     ...(item.permissions.create && !item.archived ? [{ id: 'clone', label: t('item.clone'), icon: <Copy size={16} aria-hidden="true" />, onSelect: () => setDialog('clone') }] : []),
     ...(item.permissions.delete && !item.archived ? [{ id: 'archive', label: t('item.archive'), icon: <Archive size={16} aria-hidden="true" />, onSelect: () => setDialog('archive') }] : []),
@@ -496,6 +488,7 @@ function ItemMenu({ item, onCopyLink }: { item: WorkItem; onCopyLink: () => void
   return (
     <>
       <DropdownMenu open={open} onOpenChange={setOpen} align="end" items={entries} trigger={<Button variant="icon" size="compact" label={t('item.menu')} icon={<MoreHorizontal size={16} aria-hidden="true" />} />} />
+      {dialog === 'log' && <LogWorkDialog itemKey={item.key} originalMinutes={item.originalEstimateMinutes} remainingMinutes={item.remainingEstimateMinutes} onlyOnItem onClose={() => setDialog(null)} />}
       {dialog === 'clone' && <CloneDialog item={item} onClose={() => setDialog(null)} />}
       {dialog === 'archive' && (
         <ConfirmDialog open onOpenChange={(o) => { if (!o) setDialog(null); }} title={t('item.archiveTitle', { key: item.key })} confirmLabel={t('item.archive')}

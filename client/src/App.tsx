@@ -16,6 +16,8 @@ import { WorkflowList } from './pages/workflows/WorkflowList';
 import { WorkItemPage } from './pages/workItem/WorkItemPage';
 import { BoardPage } from './pages/board/BoardPage';
 import { BoardSettingsPage } from './pages/board/BoardSettingsPage';
+import { TimeTrackingSettings } from './pages/time/TimeTrackingSettings';
+import { Timesheet } from './pages/time/Timesheet';
 import { PageState } from './shell/PageState';
 import { SignedInShell } from './shell/Shell';
 
@@ -49,6 +51,8 @@ export function AppRoutes() {
         <Route path="/spaces/:key/boards/:id/settings" element={<BoardSettingsPage />} />
         <Route path="/spaces/:key/boards/:id/settings/:section" element={<BoardSettingsPage />} />
         <Route path="/spaces/:key/boards/:id/*" element={<BoardPage />} />
+        <Route path="/settings/time-tracking" element={<TimeTrackingSettings />} />
+        <Route path="/timesheet" element={<Timesheet />} />
         <Route path="*" element={<PageState kind="notFound" />} />
       </Route>
     </Routes>

@@ -9,6 +9,7 @@ import { PageErrorBoundary, PageState } from './PageState';
 import styles from './Shell.module.css';
 import { Sidebar } from './Sidebar';
 import { useIsTablet, useSidebarPrefs } from './sidebarPrefs';
+import { useTimeSettings } from '../pages/time/useTimeSettings';
 import { TopBar } from './TopBar';
 import { CreateProvider } from '../pages/workItem/CreateDialog';
 import { ItemPanelHost } from './ItemPanelHost';
@@ -27,6 +28,7 @@ function useFocusHeadingOnNavigate(mainRef: React.RefObject<HTMLElement>) {
 }
 
 export function ShellFrame({ me, children }: { me: Me | undefined; children: ReactNode }) {
+  useTimeSettings(Boolean(me));
   const [prefs, updatePrefs] = useSidebarPrefs(me?.id);
   const tablet = useIsTablet();
   const mainRef = useRef<HTMLElement>(null);

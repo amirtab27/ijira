@@ -1,0 +1,28 @@
+.page { padding: var(--space-300); max-width: 1200px; display: flex; flex-direction: column; gap: var(--space-200); }
+.header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-200); flex-wrap: wrap; }
+.title { margin: 0; font-size: var(--font-style-page-title-size); line-height: var(--font-style-page-title-line-height); font-weight: var(--font-style-page-title-weight); }
+.title:focus { outline: 0; }
+.controls { display: flex; align-items: center; gap: var(--space-100); }
+.small { font-size: var(--font-style-small-size); color: var(--color-text-subtle); }
+.summaryBox { display: flex; flex-direction: column; gap: var(--space-050); }
+.track { height: 6px; border-radius: var(--radius-control); background: var(--color-progress-track); overflow: hidden; }
+.fill { height: 100%; background: var(--color-progress-done); }
+.scroll { overflow-x: auto; }
+.grid { border-collapse: collapse; width: 100%; }
+.grid th, .grid td { padding: 0 var(--space-100); height: 40px; border-bottom: 1px solid var(--color-border-default); text-align: right; font-weight: normal; }
+.grid thead th { font-weight: 600; }
+.grid .itemCol { text-align: left; min-width: 280px; position: sticky; left: 0; background: var(--color-surface-default); }
+.grid td { min-width: 88px; }
+.today { border-bottom: 2px solid var(--color-brand-primary) !important; }
+.weekend { background: var(--color-surface-sunken); }
+.total { font-weight: 600 !important; }
+.grid tfoot th, .grid tfoot td { border-top: 1px solid var(--color-border-default); font-weight: 600; }
+.item { display: inline-flex; align-items: center; gap: var(--space-100); min-width: 0; }
+.summary { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 160px; color: var(--color-text-subtle); }
+.cellButton { display: block; width: 100%; min-height: 40px; background: none; border: 0; cursor: pointer; text-align: right; font: inherit; color: inherit; padding: 0; }
+.cellButton:hover { background: var(--color-surface-hovered); }
+.cellButton:focus-visible { outline: 2px solid var(--color-border-focus); outline-offset: -2px; }
+.empty { display: flex; align-items: center; gap: var(--space-100); justify-content: center; color: var(--color-text-subtle); }
+.addRow { display: flex; align-items: flex-end; gap: var(--space-100); max-width: 480px; }
+.dayLogs { display: flex; flex-direction: column; gap: var(--space-100); min-width: 240px; }
+.logRow { display: flex; flex-direction: column; gap: var(--space-050); }
