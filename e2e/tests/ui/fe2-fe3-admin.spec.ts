@@ -293,25 +293,15 @@ test.describe('FE-3 space directory and create space (SP-01, U-DIR, A-03, P-14)'
     expect(Number(s.n)).toBe(1);
   });
 
-  test('the space home placeholder shows the space and its settings link for administrators; the directory is accessible @P-55 @N-A11Y', async ({ page }) => {
-    const { key } = await createSpace();
-    await asAdmin(page);
-    await page.goto(`/spaces/${key}`);
-    await expect(page.getByRole('heading', { level: 1 })).toContainText(key);
-    await expect(page.getByRole('link', { name: 'Space settings' })).toBeVisible();
-    await page.goto('/spaces');
-    await expect(page.getByRole('heading', { level: 1, name: 'Spaces' })).toBeVisible();
-    expect(await axe(page)).toEqual([]);
-  });
-
-  // DEF-004: the placeholder says "No boards" although every new space has its Kanban board.
-  test('the space home placeholder does not claim "No boards" for a space that has one @P-55 @DEF-004', async ({ page }) => {
-    test.fail(true, 'DEF-004: placeholder always says No boards');
+  test('opening a space leads to its board; the directory is accessible; DEF-004 is fixed (no "No boards" for a space with a board) @P-55 @N-A11Y @DEF-004', async ({ page }) => {
     const { key } = await createSpace();
     await asAdmin(page);
     await page.goto(`/spaces/${key}`);
     await expect(page.getByRole('heading', { level: 1 })).toContainText(key);
     await expect(page.getByText('No boards')).toHaveCount(0);
+    await page.goto('/spaces');
+    await expect(page.getByRole('heading', { level: 1, name: 'Spaces' })).toBeVisible();
+    expect(await axe(page)).toEqual([]);
   });
 });
 

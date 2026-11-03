@@ -3,6 +3,7 @@ import { sql } from 'kysely';
 import type { AuthUser } from '../auth/auth.types';
 import { ApiError } from '../common/api-error';
 import { DATABASE, Database } from '../db/database.module';
+import { filterVisible } from '../filters/filter-access';
 import { canSeeSpace } from '../spaces/space-access.service';
 import { SUMMARY_COLUMNS, toSummary } from '../users/users.service';
 import { RecentItemListDto, RecentSpaceListDto, StarKind, StarListDto } from './personal.dto';
@@ -37,19 +38,28 @@ export class PersonalService {
       .where('s.deleted_at', 'is', null)
       .where(canSeeSpace(sql.ref('s.id'), user))
       .execute();
+    const filters = await this.db
+      .selectFrom('saved_filters as f')
+      .innerJoin('stars as st', (j) => j.onRef('st.target_id', '=', 'f.id').on('st.kind', '=', 'filter').on('st.user_id', '=', user.id))
+      .select(['f.id', 'f.name'])
+      .where(filterVisible(user))
+      .orderBy(sql`lower(f.name)`)
+      .execute();
     return {
       items: [
         ...spaces.map((s) => ({ kind: 'space' as const, id: s.id, name: s.name, spaceKey: s.key, spaceName: s.name, spaceIcon: s.icon, boardType: null })),
         ...boards.map((b) => ({ kind: 'board' as const, id: b.id, name: b.name, spaceKey: b.key, spaceName: b.space_name, spaceIcon: b.icon, boardType: b.type as 'scrum' | 'kanban' })),
+        ...filters.map((f) => ({ kind: 'filter' as const, id: f.id, name: f.name, spaceKey: null, spaceName: null, spaceIcon: null, boardType: null })),
       ],
     };
   }
 
   async star(kind: StarKind, id: number, user: AuthUser, on: boolean): Promise<void> {
-    if (kind === 'filter') throw ApiError.badRequest('STAR_KIND_UNAVAILABLE', 'Filters can be starred once saved filters arrive in Phase 2.');
     if (on) {
       const target =
-        kind === 'space'
+        kind === 'filter'
+          ? await this.db.selectFrom('saved_filters as f').select('f.id').where('f.id', '=', id).where(filterVisible(user)).executeTakeFirst()
+          : kind === 'space'
           ? await this.db.selectFrom('spaces as sp').select('sp.id').where('sp.id', '=', id).where('sp.deleted_at', 'is', null).where(canSeeSpace(sql.ref('sp.id'), user)).executeTakeFirst()
           : await this.db.selectFrom('boards as b').select('b.id').where('b.id', '=', id).where('b.deleted_at', 'is', null).where(canSeeSpace(sql.ref('b.space_id'), user)).executeTakeFirst();
       if (!target) throw ApiError.notFound();

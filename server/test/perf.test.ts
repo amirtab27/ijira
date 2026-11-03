@@ -104,6 +104,16 @@ describe.skipIf(!process.env.PERF)(`response times at ${ITEMS} work items (P-12)
     await timed('search: person', () => agent.get('/api/v1/search').query({ q: 'perf' }), 1000);
   });
 
+  it('runs query-language searches quickly (SE-03)', async () => {
+    const post = (query: string) => () => agent.post('/api/v1/work-items/search').send({ query, limit: 50 });
+    await timed('iql: status and assignee', post('status = "In Progress" AND assignee = currentUser() ORDER BY updated DESC'), 2000);
+    await timed('iql: text contains', post('summary ~ "invoice export" ORDER BY created DESC'), 2000);
+    await timed('iql: description contains', post('description ~ charlie'), 2000);
+    await timed('iql: due date range, sorted', post('due >= startOfDay() AND due <= endOfWeek("+2w") ORDER BY due ASC'), 2000);
+    await timed('iql: labels, OR, NOT', post('(labels = quick-request OR priority = Highest) AND NOT status = Done ORDER BY priority DESC'), 2000);
+    await timed('iql: everything, page 2000', () => agent.post('/api/v1/work-items/search').send({ query: 'ORDER BY rank ASC', limit: 50, offset: 2000 }), 2000);
+  });
+
   it('serves the board, backlog, Summary and For you quickly', async () => {
     await timed('board data', () => agent.get(`/api/v1/boards/${boardId}/data`), 2000);
     await timed('planning (sprints and first backlog page)', () => agent.get(`/api/v1/boards/${boardId}/planning`), 2000);

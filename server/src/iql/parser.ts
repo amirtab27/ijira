@@ -124,7 +124,12 @@ export function parseIql(source: string): Query {
     if (isWord(o, 'in') || (isWord(o, 'not') && isWord(tokens[p + 1], 'in'))) {
       const negate = isWord(o, 'not');
       p += negate ? 2 : 1;
-      if (!isPunct(peek(), '(')) return fail(peek(), 'expected ( after IN.');
+      // "assignee IN membersOf("QA")" and "sprint IN openSprints()" take a function without a list.
+      if (!isPunct(peek(), '(')) {
+        const single = value();
+        if (single.kind !== 'func') return fail(tokens[p - 1], 'expected ( after IN.');
+        return { type: 'cond', field: f.text, fieldPos: f.pos, op: negate ? 'not in' : 'in', opPos: o!.pos, values: [single] };
+      }
       p++;
       const values = [value()];
       while (isPunct(peek(), ',')) {

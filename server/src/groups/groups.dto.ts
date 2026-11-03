@@ -44,3 +44,5 @@ export class AddMembersDto {
 export class GroupDeleteImpactDto {
   @ApiProperty({ type: Number, description: 'Filters shared with the group that become private to their owners on delete (P-58).' }) filters!: number;
 }
+
+export class GroupMembersQueryDto extends GroupListQueryDto {}

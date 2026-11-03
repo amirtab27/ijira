@@ -1,5 +1,5 @@
-import { useQuery } from '@tanstack/react-query';
-import { Inbox, MoreHorizontal } from 'lucide-react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Inbox, MoreHorizontal, Star } from 'lucide-react';
 import { useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate, useParams, useSearchParams, Link } from 'react-router-dom';
 import { api, unwrap } from '../../api/client';
@@ -28,6 +28,15 @@ export function BoardPage() {
   useSpaceEvents(board.data?.spaceKey);
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const stars = useQuery({ queryKey: ['me', 'stars'], queryFn: () => unwrap(api.GET('/api/v1/me/stars')), retry: false });
+  const starred = stars.data?.items.some((s) => s.kind === 'board' && s.id === id) ?? false;
+  const toggleStar = () => {
+    const req = starred
+      ? api.DELETE('/api/v1/me/stars/{kind}/{id}', { params: { path: { kind: 'board', id } } })
+      : api.PUT('/api/v1/me/stars/{kind}/{id}', { params: { path: { kind: 'board', id } } });
+    unwrap(req).then(() => queryClient.invalidateQueries({ queryKey: ['me', 'stars'] })).catch(() => {});
+  };
   const [dialog, setDialog] = useState<'create' | 'delete' | 'release' | null>(null);
   const space = useQuery({ queryKey: ['spaces', 'one', key], queryFn: () => unwrap(api.GET('/api/v1/spaces/{key}', { params: { path: { key } } })), retry: false });
   const tab = pathname.endsWith('/backlog') ? 'backlog' : pathname.endsWith('/releases') ? 'releases' : pathname.endsWith('/summary') ? 'summary' : 'board';
@@ -63,7 +72,7 @@ export function BoardPage() {
     <div className={styles.shell}>
       <div className={styles.head}>
         <Breadcrumbs items={[{ label: t('spaceSettings.crumbSpaces'), to: '/spaces' }, { label: b.spaceKey }]} />
-        <div className={styles.titleRow}><h1 tabIndex={-1} className={styles.title}>{b.name}</h1>{menu.length > 0 && <DropdownMenu align="end" items={menu} trigger={<Button variant="icon" label={t('boardAdmin.menu')} icon={<MoreHorizontal size={20} aria-hidden="true" />} />} />}</div>
+        <div className={styles.titleRow}><h1 tabIndex={-1} className={styles.title}>{b.name}</h1><Button variant="icon" size="compact" aria-pressed={starred} label={t(starred ? 'board.unstarBoard' : 'board.starBoard')} icon={<Star size={20} aria-hidden="true" fill={starred ? 'currentColor' : 'none'} />} onClick={toggleStar} />{menu.length > 0 && <DropdownMenu align="end" items={menu} trigger={<Button variant="icon" label={t('boardAdmin.menu')} icon={<MoreHorizontal size={20} aria-hidden="true" />} />} />}</div>
         {tabs.length > 0 && <PageTabs aria-label={b.spaceKey} tabs={tabs} activeId={tab === 'releases' ? 'releases' : tab === 'summary' ? 'summary' : tab === 'backlog' && (scrum || b.kanbanBacklog) ? 'backlog' : 'board'} />}
       </div>
       <Routes>

@@ -3,6 +3,9 @@ import { sql } from 'kysely';
 import type { AuthUser } from '../auth/auth.types';
 import { decodeCursor, encodeCursor } from '../common/pagination';
 import { DATABASE, Database } from '../db/database.module';
+import { FiltersService } from '../filters/filters.service';
+import { compileIql } from '../iql/compile';
+import { IqlService } from '../iql/iql.service';
 import { canSeeSpace, SpaceAccess } from '../spaces/space-access.service';
 import { initialsOf, SUMMARY_COLUMNS, toSummary } from '../users/users.service';
 import type { UserSummaryDto } from '../users/users.dto';
@@ -14,6 +17,8 @@ import {
   ForYouListDto,
   ForYouQueryDto,
   ItemHitDto,
+  QuerySearchDto,
+  QuerySearchResultDto,
   RecentBoardListDto,
   SearchResultDto,
   SpaceSummaryDto,
@@ -36,6 +41,8 @@ export class SearchService {
   constructor(
     @Inject(DATABASE) private readonly db: Database,
     private readonly access: SpaceAccess,
+    private readonly iql: IqlService,
+    private readonly filters: FiltersService,
   ) {}
 
   private itemBase(user: AuthUser) {
@@ -165,6 +172,23 @@ export class SearchService {
       .limit(20)
       .execute();
     return { items: rows.map((r) => ({ id: r.id, name: r.name, type: r.type as 'kanban', spaceKey: r.key, spaceName: r.space_name, viewedAt: iso(r.viewed_at) })) };
+  }
+
+  // ---------- Query search (SE-02, SE-03) ----------
+
+  /**
+   * Runs query text or a saved filter with the caller's own permissions: archived and deleted items and spaces they cannot
+   * see are always out, however the query is written (P-14). BE-14 adds columns, inline edit and export on top.
+   */
+  async query(dto: QuerySearchDto, user: AuthUser): Promise<QuerySearchResultDto> {
+    const text = dto.filterId != null ? (await this.filters.visible(dto.filterId, user)).query : (dto.query ?? '');
+    await this.iql.assertValid(text, user);
+    const { condition, order } = compileIql(text, { uid: user.id });
+    const total = Number((await this.itemBase(user).where(condition).select(sql<number>`count(*)`.as('n')).executeTakeFirstOrThrow()).n);
+    let q = this.itemBase(user).where(condition).select(this.columns()).select('i.id as item_id');
+    for (const o of order.length ? order : [sql`i.updated_at DESC`]) q = q.orderBy(o);
+    const rows = await q.orderBy('i.id', 'desc').limit(dto.limit).offset(dto.offset).execute();
+    return { total, items: await this.forYou(rows as unknown as ItemRow[]), query: text };
   }
 
   // ---------- For you (NV-03, P-34) ----------

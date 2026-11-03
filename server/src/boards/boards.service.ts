@@ -12,6 +12,7 @@ import { SUMMARY_COLUMNS, toSummary } from '../users/users.service';
 import type { UserSummaryDto } from '../users/users.dto';
 import { ItemGate } from '../work-items/item-gate.service';
 import { findItem, recordHistory } from '../work-items/item-support';
+import { FiltersService } from '../filters/filters.service';
 import { IqlService } from '../iql/iql.service';
 import { BoardDisplayService } from './board-display.service';
 import { allItemsFilter, filterCondition, FilterSyntaxError, ParsedFilter, parseBoardFilter } from './board-filter';
@@ -45,6 +46,8 @@ export type BoardRow = {
   kanban_backlog: boolean;
   done_hide_days: number;
   updated_at: Date;
+  saved_filter_id?: number | null;
+  saved_filter_name?: string | null;
 };
 type ColumnRow = { id: number; name: string; position: number; status_ids: number[]; min_items: number | null; max_items: number | null };
 type StatusRow = { id: number; name: string; category: string; is_final: boolean };
@@ -93,13 +96,22 @@ export class BoardsService {
     private readonly gate: ItemGate,
     private readonly display: BoardDisplayService,
     private readonly iql: IqlService,
+    private readonly filters: FiltersService,
   ) {}
 
   // ---------- Access ----------
 
   async open(id: number, user: AuthUser): Promise<{ board: BoardRow; context: SpaceContext; spaceKey: string }> {
-    const board = await this.db.selectFrom('boards').select(['id', 'space_id', 'name', 'type', 'filter_query', 'column_mode', 'kanban_backlog', 'done_hide_days', 'updated_at']).where('id', '=', id).where('deleted_at', 'is', null).executeTakeFirst();
-    if (!board) throw ApiError.notFound();
+    const row = await this.db
+      .selectFrom('boards as b')
+      .leftJoin('saved_filters as sf', (j) => j.onRef('sf.id', '=', 'b.saved_filter_id').on('sf.deleted_at', 'is', null))
+      .select(['b.id', 'b.space_id', 'b.name', 'b.type', 'b.filter_query', 'b.column_mode', 'b.kanban_backlog', 'b.done_hide_days', 'b.updated_at', 'b.saved_filter_id', 'sf.name as saved_filter_name', 'sf.query as saved_filter_query'])
+      .where('b.id', '=', id)
+      .where('b.deleted_at', 'is', null)
+      .executeTakeFirst();
+    if (!row) throw ApiError.notFound();
+    // A board that follows a saved filter uses its query live; the board sets its own order (search.md 4.5).
+    const board = { ...row, filter_query: row.saved_filter_query ?? row.filter_query };
     const context = await this.access.forId(board.space_id, user);
     return { board: board as BoardRow, context, spaceKey: context.space.key };
   }
@@ -185,6 +197,7 @@ export class BoardsService {
       type: board.type,
       spaceKey,
       filterQuery: board.filter_query,
+      savedFilter: board.saved_filter_id && board.saved_filter_name ? { id: board.saved_filter_id, name: board.saved_filter_name } : null,
       columnMode: board.column_mode,
       kanbanBacklog: board.kanban_backlog,
       doneHideDays: board.done_hide_days,
@@ -200,13 +213,15 @@ export class BoardsService {
 
   async create(spaceKey: string, dto: CreateBoardDto, user: AuthUser): Promise<BoardDto> {
     const context = await this.access.administer(spaceKey, user);
-    const filter = dto.filterQuery?.trim() ? dto.filterQuery.trim() : allItemsFilter(context.space.key);
-    await this.iql.assertValid(filter, user, 'filterQuery');
+    if (dto.savedFilterId != null && dto.filterQuery?.trim()) throw ApiError.validation([{ field: 'savedFilterId', message: 'Give a filter query or a saved filter, not both.' }]);
+    const followed = dto.savedFilterId != null ? await this.filters.visible(dto.savedFilterId, user).catch(() => { throw ApiError.validation([{ field: 'savedFilterId', message: 'Choose a saved filter you can see.' }]); }) : null;
+    const filter = followed ? followed.query : dto.filterQuery?.trim() ? dto.filterQuery.trim() : allItemsFilter(context.space.key);
+    await this.iql.assertValid(filter, user, followed ? 'savedFilterId' : 'filterQuery');
     const id = await this.db.transaction().execute(async (trx) => {
       await this.assertNameFree(trx, context.space.id, dto.name, null);
       const board = await trx
         .insertInto('boards')
-        .values({ space_id: context.space.id, name: dto.name, type: dto.type, filter_query: filter, created_by: user.id })
+        .values({ space_id: context.space.id, name: dto.name, type: dto.type, filter_query: followed ? allItemsFilter(context.space.key) : filter, saved_filter_id: followed?.id ?? null, created_by: user.id })
         .returning('id')
         .executeTakeFirstOrThrow();
       const available = await availableStatuses(trx, context.space.id);
@@ -224,7 +239,20 @@ export class BoardsService {
     const { board, context } = await this.manage(id, user);
     const set: Record<string, unknown> = {};
     if (dto.name !== undefined) set.name = dto.name;
+    if (dto.savedFilterId !== undefined) {
+      if (dto.savedFilterId === null) {
+        set.saved_filter_id = null;
+        set.filter_query = board.filter_query;
+      }
+      else {
+        if (dto.filterQuery?.trim()) throw ApiError.validation([{ field: 'savedFilterId', message: 'Give a filter query or a saved filter, not both.' }]);
+        const followed = await this.filters.visible(dto.savedFilterId, user).catch(() => { throw ApiError.validation([{ field: 'savedFilterId', message: 'Choose a saved filter you can see.' }]); });
+        await this.iql.assertValid(followed.query, user, 'savedFilterId');
+        set.saved_filter_id = followed.id;
+      }
+    }
     if (dto.filterQuery !== undefined) {
+      set.saved_filter_id = null;
       const filter = dto.filterQuery?.trim() ? dto.filterQuery.trim() : allItemsFilter(context.space.key);
       await this.iql.assertValid(filter, user, 'filterQuery');
       set.filter_query = filter;

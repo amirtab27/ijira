@@ -8,17 +8,17 @@ export const STAR_KINDS = ['space', 'board', 'filter'] as const;
 export type StarKind = (typeof STAR_KINDS)[number];
 
 export class StarDto {
-  @ApiProperty({ enum: ['space', 'board'], enumName: 'StarKind' }) kind!: 'space' | 'board';
+  @ApiProperty({ enum: ['space', 'board', 'filter'], enumName: 'StarKind' }) kind!: 'space' | 'board' | 'filter';
   @ApiProperty({ type: Number, description: 'The space or board id.' }) id!: number;
   @ApiProperty({ type: String, description: 'Space or board name.' }) name!: string;
-  @ApiProperty({ type: String, example: 'PTB' }) spaceKey!: string;
-  @ApiProperty({ type: String }) spaceName!: string;
-  @ApiProperty({ type: String, description: 'The space icon (Lucide).' }) spaceIcon!: string;
+  @ApiProperty({ type: String, nullable: true, example: 'PTB', description: 'Null for a filter.' }) spaceKey!: string | null;
+  @ApiProperty({ type: String, nullable: true }) spaceName!: string | null;
+  @ApiProperty({ type: String, nullable: true, description: 'The space icon (Lucide); null for a filter.' }) spaceIcon!: string | null;
   @ApiProperty({ enum: ['scrum', 'kanban'], enumName: 'BoardType', nullable: true, description: 'Boards only.' }) boardType!: 'scrum' | 'kanban' | null;
 }
 
 export class StarListDto {
-  @ApiProperty({ type: [StarDto], description: 'Spaces and boards the caller can still see (P-14), most recently starred last.' }) items!: StarDto[];
+  @ApiProperty({ type: [StarDto], description: 'Spaces, boards and filters the caller can still see (P-14), most recently starred last.' }) items!: StarDto[];
 }
 
 export class RecentItemDto {

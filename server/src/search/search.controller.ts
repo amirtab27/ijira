@@ -1,9 +1,9 @@
-import { Controller, Get, Param, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/auth.decorators';
 import type { AuthUser } from '../auth/auth.types';
 import { ApiErrors } from '../common/error-response.dto';
-import { ActivityListDto, ActivityQueryDto, ForYouListDto, ForYouQueryDto, RecentBoardListDto, SearchQueryDto, SearchResultDto, SpaceSummaryDto } from './search.dto';
+import { ActivityListDto, ActivityQueryDto, ForYouListDto, ForYouQueryDto, QuerySearchDto, QuerySearchResultDto, RecentBoardListDto, SearchQueryDto, SearchResultDto, SpaceSummaryDto } from './search.dto';
 import { SearchService } from './search.service';
 
 @ApiTags('search')
@@ -22,6 +22,20 @@ export class SearchController {
   @ApiErrors(400, 401)
   find(@Query() query: SearchQueryDto, @CurrentUser() user: AuthUser): Promise<SearchResultDto> {
     return this.search.search(query.q, user);
+  }
+
+  @Post('work-items/search')
+  @HttpCode(200)
+  @ApiOperation({
+    operationId: 'searchWorkItems',
+    summary: 'Run a query or a saved filter (SE-02, SE-03)',
+    description:
+      'Query text in the query language, or filterId. Results always follow the caller\'s permissions; archived items are left out. ORDER BY in the query sorts; without it the latest update comes first. Offset paging up to 100,000. 400 INVALID_FILTER gives the line and column, or the value that does not exist.',
+  })
+  @ApiOkResponse({ type: QuerySearchResultDto })
+  @ApiErrors(400, 401, 404)
+  searchItems(@Body() body: QuerySearchDto, @CurrentUser() user: AuthUser): Promise<QuerySearchResultDto> {
+    return this.search.query(body, user);
   }
 
   @Get('me/recent-boards')

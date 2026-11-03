@@ -26,12 +26,18 @@ export class BoardColumnDto {
 
 export class HiddenStatusDto extends BoardColumnStatusDto {}
 
+export class SavedFilterRefDto {
+  @ApiProperty({ type: Number }) id!: number;
+  @ApiProperty({ type: String }) name!: string;
+}
+
 export class BoardDto {
   @ApiProperty({ type: Number }) id!: number;
   @ApiProperty({ type: String }) name!: string;
   @ApiProperty({ enum: BOARD_TYPES, enumName: 'BoardType' }) type!: 'kanban' | 'scrum';
   @ApiProperty({ type: String, example: 'PTB' }) spaceKey!: string;
   @ApiProperty({ type: String, description: 'Query text from the Phase 1 subset: space, type, status, assignee, labels, AND, ORDER BY Rank.' }) filterQuery!: string;
+  @ApiProperty({ type: SavedFilterRefDto, nullable: true, description: 'Set when the board follows a saved filter: filterQuery then shows that filter\'s query, live, and the board keeps its own order (search.md 4.5).' }) savedFilter!: SavedFilterRefDto | null;
   @ApiProperty({ enum: COLUMN_MODES, enumName: 'ColumnMode' }) columnMode!: 'simplified' | 'advanced';
   @ApiProperty({ type: Boolean, description: 'Kanban only (KB-04): the first column leaves the board for a Backlog tab.' }) kanbanBacklog!: boolean;
   @ApiProperty({ type: Number, description: 'Kanban only (KB-06): hide final-status items this many days after they were resolved.' }) doneHideDays!: number;
@@ -47,11 +53,13 @@ export class CreateBoardDto {
   @ApiProperty({ type: String, minLength: 1, maxLength: 60 }) @Trim() @IsString() @Length(1, 60, { message: 'Name must be 1 to 60 characters' }) name!: string;
   @ApiPropertyOptional({ type: String, nullable: true, maxLength: 2000, description: 'Null or omitted: all work items of the space. 400 INVALID_FILTER with line and column otherwise.' })
   @IsOptional() @IsString() @Length(1, 2000) filterQuery?: string | null;
+  @ApiPropertyOptional({ type: Number, description: 'Follow a saved filter the caller can see instead of a filter query (search.md 4.5).' }) @OmitOnly() @IsInt() savedFilterId?: number;
 }
 
 export class UpdateBoardDto {
   @ApiPropertyOptional({ type: String, minLength: 1, maxLength: 60 }) @OmitOnly() @Trim() @IsString() @Length(1, 60, { message: 'Name must be 1 to 60 characters' }) name?: string;
   @ApiPropertyOptional({ type: String, nullable: true, maxLength: 2000, description: 'Null: all work items of the space.' }) @IsOptional() @IsString() @Length(1, 2000) filterQuery?: string | null;
+  @ApiPropertyOptional({ type: Number, nullable: true, description: 'Follow a saved filter (the query is then the filter\'s), or null to stop following and keep the current query.' }) @IsOptional() @IsInt() savedFilterId?: number | null;
   @ApiPropertyOptional({ type: Boolean, description: 'Kanban only.' }) @OmitOnly() @IsBoolean() kanbanBacklog?: boolean;
   @ApiPropertyOptional({ type: Number, minimum: 1, maximum: 365, description: 'Kanban only.' }) @OmitOnly() @IsInt() @Min(1) @Max(365) doneHideDays?: number;
   @ApiPropertyOptional({ enum: COLUMN_MODES, enumName: 'ColumnMode', description: '409 COLUMN_HOLDS_SEVERAL_STATUSES when switching to simplified while a column holds several.' }) @OmitOnly() @IsEnum(COLUMN_MODES) columnMode?: 'simplified' | 'advanced';

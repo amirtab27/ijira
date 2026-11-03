@@ -411,7 +411,7 @@ describe('comments, attachments, links, watchers, notifications, avatar, stars, 
       const hidden = (await admin.agent.get(`/api/v1/spaces/${hiddenSpace.key}`)).body;
       await m.agent.put(`/api/v1/me/stars/space/${hidden.id}`).expect(404);
       await m.agent.put(`/api/v1/me/stars/board/${hidden.boards[0].id}`).expect(404);
-      await m.agent.put(`/api/v1/me/stars/filter/1`).expect(400);
+      await m.agent.put(`/api/v1/me/stars/filter/999999`).expect(404);
       await m.agent.put(`/api/v1/me/stars/nonsense/1`).expect(400);
 
       await m.agent.delete(`/api/v1/me/stars/space/${space1.id}`).expect(204);

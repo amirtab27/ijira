@@ -40,7 +40,7 @@ test.describe('SP-01 and SP-02 creating a space', () => {
     expect(cols).toEqual([{ name: 'To Do', n: 1 }, { name: 'In Progress', n: 1 }, { name: 'Done', n: 1 }]);
   });
 
-  test('only site admins create spaces (A-03); the key is 2 to 10 uppercase letters and unique; Scrum is not offered yet @SP-01', async () => {
+  test('only site admins create spaces (A-03); the key is 2 to 10 uppercase letters and unique; unknown templates are refused @SP-01', async () => {
     const user = await person();
     await expectError(await user.ctx.post('/api/v1/spaces', { data: { template: 'kanban', name: 'X', key: 'NOPEA' } }), 403, 'FORBIDDEN');
     const a = await admin();
@@ -48,7 +48,8 @@ test.describe('SP-01 and SP-02 creating a space', () => {
       const body = await expectError(await a.post('/api/v1/spaces', { data: { template: 'kanban', name: 'X', key } }), 400);
       expect(body.fieldErrors.map((f) => f.field)).toContain('key');
     }
-    await expectError(await a.post('/api/v1/spaces', { data: { template: 'scrum', name: 'X', key: spaceKey() } }), 400);
+    expect((await a.post('/api/v1/spaces', { data: { template: 'scrum', name: 'Scrum X', key: spaceKey() } })).status(), 'Scrum is offered since BE-11').toBe(201);
+    await expectError(await a.post('/api/v1/spaces', { data: { template: 'waterfall', name: 'X', key: spaceKey() } }), 400);
     const { key } = await createSpace();
     const dup = await expectError(await a.post('/api/v1/spaces', { data: { template: 'kanban', name: 'Again', key } }), 409, 'SPACE_KEY_TAKEN');
     expect(dup.fieldErrors.map((f) => f.field)).toContain('key');

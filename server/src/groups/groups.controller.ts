@@ -4,8 +4,7 @@ import { CurrentUser, RequireSiteRole } from '../auth/auth.decorators';
 import type { AuthUser } from '../auth/auth.types';
 import { ApiErrors } from '../common/error-response.dto';
 import { IdParamPipe } from '../common/id-param.pipe';
-import { PageQueryDto } from '../common/pagination';
-import { AddMembersDto, CreateGroupDto, GroupDeleteImpactDto, GroupDto, GroupListDto, GroupListQueryDto, GroupMemberListDto, UpdateGroupDto } from './groups.dto';
+import { AddMembersDto, CreateGroupDto, GroupDeleteImpactDto, GroupDto, GroupListDto, GroupListQueryDto, GroupMemberListDto, GroupMembersQueryDto, UpdateGroupDto } from './groups.dto';
 import { GroupsService } from './groups.service';
 
 @ApiTags('groups')
@@ -72,8 +71,8 @@ export class GroupsController {
   @ApiOperation({ operationId: 'listGroupMembers', summary: 'Members of a group. Site admins only; members are never shown elsewhere' })
   @ApiOkResponse({ type: GroupMemberListDto })
   @ApiErrors(400, 401, 403, 404)
-  members(@Param('id', IdParamPipe) id: number, @Query() query: PageQueryDto, @Query('search') search: string | undefined): Promise<GroupMemberListDto> {
-    return this.groups.members(id, { ...query, search });
+  members(@Param('id', IdParamPipe) id: number, @Query() query: GroupMembersQueryDto): Promise<GroupMemberListDto> {
+    return this.groups.members(id, query);
   }
 
   @Post(':id/members')

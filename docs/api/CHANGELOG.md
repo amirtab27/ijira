@@ -4,6 +4,30 @@ Owned by BE, read by FE (PLAN.md section 6.1). The newest entry comes first. Eve
 
 Each entry ends with the line `Contract: <hash>`, which `npm run openapi` prints. `npm run openapi:check` and `npm test` fail if `openapi.yaml` is out of date or the current contract has no entry.
 
+## 0.11.0 (BE-9, query language, user groups, saved filters)
+
+For FE-13 (search page, filters, groups admin), FE-7, FE-11 (board filters). One behaviour change is marked.
+
+Query language (SE-03)
+- Fields: key, summary, description, text (summary, description, comments, key), comment, type, status, statusCategory, resolution, priority, assignee, reporter, creator, watcher, labels, component, fixVersion, affectedVersion, space, parent, epic, sprint, created, updated, resolved, due, start, storyPoints, originalEstimate, remainingEstimate, timeSpent, flagged, rank (sort only). Aliases such as `issuetype`, `project`, `"story points"` work. Operators: `=` `!=` `~` `!~` `>` `>=` `<` `<=` `IN` `NOT IN` `IS EMPTY` `IS NOT EMPTY` (`= EMPTY` reads as IS EMPTY), joined by `AND`, `OR`, `NOT` and parentheses, then `ORDER BY` one or more fields with `ASC` or `DESC` (priority DESC is highest first; empty values sort last). Functions: `currentUser()`, `membersOf("group")`, `now()`, `startOfDay()`, `endOfDay()`, `startOfWeek()`, `endOfWeek()`, `startOfMonth()`, `endOfMonth()` (each with an optional offset such as `"-1d"`), `openSprints()`. Dates take `2026-10-30`, `2026-10-30 14:00`, `-7d` and the functions, in the caller's time zone; a date without a time means that whole day. Durations read with the site time settings. `WAS` and `CHANGED` are not built.
+- `GET /iql/metadata` lists fields (with operators, whether sortable, and whether custom), functions and keywords, so a new custom field appears without a release. `POST /iql/validate` returns `{valid, errors:[{line, column, message, text}]}`, always 200: syntax errors, unknown fields ("Field 'colour' doesn't exist."), operators a field does not allow, and values that do not exist where the caller can see ("Value 'Blocked' doesn't exist for status."). `GET /iql/values?field=&prefix=` gives up to 10 suggestions scoped to the caller's spaces.
+- `POST /work-items/search` runs query text or a saved filter (`filterId`) with the caller's own permissions, always: archived items and spaces the caller cannot see are never returned. Returns `total`, a page of items (the For you row shape) and the query that ran. Offset paging (`limit` 1 to 100, `offset`). Bad queries are 400 `INVALID_FILTER` with `Line 1, column 18: expected a value.` Every value is a bound parameter, so query text cannot inject SQL.
+- **Behaviour change (FE-7, FE-11):** board filters, swimlane queries, quick filters and colour rules now use this full language instead of the Phase 1 subset. Stored text needs no change. They are validated when saved, including that values exist; a space other than the board's own simply adds nothing, as every board stays limited to its own space.
+
+User groups (U-GRP, P-13)
+- `GET /groups` (any signed-in user: names only, for the sharing picker; site admins also get description and member count), and for site admins `POST /groups`, `GET`, `PATCH`, `DELETE /groups/{id}`, `GET /groups/{id}/delete-impact`, `GET`, `POST /groups/{id}/members`, `DELETE /groups/{id}/members/{userId}`. Names are unique ignoring case (409 `NAME_TAKEN`). Deactivated people stay members; anonymised ones are removed (P-29). Deleting a group makes filters shared with it private to their owners (P-58).
+
+Saved filters (SE-04)
+- `GET /filters?tab=starred|mine|shared|all` (all for site admins), `POST /filters`, `GET`, `PATCH`, `DELETE /filters/{id}`. Sharing is private, space, group or everyone; a filter the caller cannot see is 404. Names are unique per owner ignoring case. Only the owner or a site admin edits; others save a copy. `boardCount` says how many boards follow it. Deleting is blocked while boards use it: 409 `FILTER_IN_USE` with `details.boards`.
+- Stars: `PUT`/`DELETE /me/stars/filter/{id}` now work for filters the caller can see; `GET /me/stars` includes them with `kind: filter` (space fields are null).
+- Boards can follow a filter: `savedFilterId` on `POST /spaces/{key}/boards` and `PATCH /boards/{id}`; `BoardDto.savedFilter` names it and `filterQuery` shows its query live. The board keeps its own order. `savedFilterId: null` stops following and keeps the current query.
+
+Other
+- `ErrorResponseDto.details` is used by `FILTER_IN_USE`.
+- Search is indexed (trigram indexes on key, summary and description text): at 100,000 work items global search answers in about 0.3 s and query searches in 0.2 to 0.5 s on a development machine (`PERF=1 npx vitest run test/perf.test.ts`).
+
+Contract: 2642fce78fa49bcb
+
 ## 0.10.0 (BE-7, search, For you, Summary)
 
 Additions only. For FE-1 and FE-8 (search field, For you), FE-7 (Summary tab). Publishes the contracts the For you and search screens were mocked against.

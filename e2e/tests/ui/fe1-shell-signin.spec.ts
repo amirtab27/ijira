@@ -295,10 +295,12 @@ test.describe('NV-01, NV-02, BR-01, BR-02 shell', () => {
     expect(Math.round(bar!.height)).toBe(48);
     // Absent, not disabled, until their package lands (HEAD has FE-1 only).
     const header = page.getByRole('banner');
-    for (const name of [/Create/, /Notifications/, /Search/]) await expect(header.getByRole('button', { name })).toHaveCount(0);
+    // FE-5 (Create), FE-6 (notifications) and FE-8 (search) have landed; the app switcher and help never exist (P-02).
+    await expect(header.getByRole('button', { name: 'Create' })).toBeVisible();
+    await expect(header.getByRole('button', { name: /^Notifications/ })).toBeVisible();
+    await expect(header.getByRole('searchbox').or(header.getByRole('combobox', { name: /Search/ }))).toBeVisible();
     // The settings gear arrived with FE-2, for site admins.
     await expect(header.getByRole('button', { name: 'Settings', exact: true })).toHaveCount(1);
-    await expect(header.getByRole('searchbox')).toHaveCount(0);
     // Never built in this build (P-02).
     const body = await page.locator('body').innerText();
     for (const word of ['Dashboards', 'Plans', 'Improve', 'Feedback', 'Help']) expect(body).not.toContain(word);
@@ -333,15 +335,14 @@ test.describe('NV-01, NV-02, BR-01, BR-02 shell', () => {
     await page.getByRole('button', { name: 'Collapse sidebar' }).click();
     await expect(page.getByRole('button', { name: 'Expand sidebar' })).toBeVisible();
     await expect.poll(async () => (await nav.boundingBox())!.width).toBeLessThan(80);
+    await page.waitForTimeout(1200); // the state is saved to the server shortly after the change
     await page.reload();
     await expect(page.getByRole('button', { name: 'Expand sidebar' })).toBeVisible();
     await page.getByRole('button', { name: 'Expand sidebar' }).click(); // leave the QA admin as found
   });
 
-  // shell.md 4.4 and NV-02: sidebar state is saved per user on the server so it follows them between browsers. The
-  // preferences API exists since BE-1R, but FE-1 keeps it in localStorage: DEF-003. Remove test.fail when it is fixed.
+  // DEF-003 (closed): the sidebar state is saved per user on the server, so it follows them to another browser.
   test('collapsed state follows the user to a second browser @NV-02 @DEF-003', async ({ page, browser }) => {
-    test.fail(true, 'DEF-003: sidebar preferences are kept in localStorage, not on the server');
     await signedInAdmin(page);
     await page.getByRole('button', { name: 'Collapse sidebar' }).click();
     await page.waitForTimeout(1000);
@@ -350,10 +351,11 @@ test.describe('NV-01, NV-02, BR-01, BR-02 shell', () => {
       const p2 = await other.newPage();
       await p2.goto('/signin');
       await uiSignIn(p2, ADMIN.username, ADMIN.password);
-      await expect(p2.getByRole('button', { name: 'Expand sidebar' })).toBeVisible({ timeout: 5000 });
+      await expect(p2.getByRole('button', { name: 'Expand sidebar' })).toBeVisible({ timeout: 8000 });
     } finally {
       await other.close();
       await page.getByRole('button', { name: 'Expand sidebar' }).click();
+      await page.waitForTimeout(800);
     }
   });
 

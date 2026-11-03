@@ -1,5 +1,5 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsString, Length } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsInt, IsOptional, IsString, Length, Max, Min } from 'class-validator';
 import { PageInfoDto, PageQueryDto } from '../common/pagination';
 import { UserSummaryDto } from '../users/users.dto';
 import { ItemPriorityDto, ItemStatusDto, ItemWorkTypeDto } from '../work-items/work-items.dto';
@@ -138,3 +138,16 @@ export class ActivityListDto extends PageInfoDto {
   @ApiProperty({ type: [ActivityDto], description: 'Newest first.' }) items!: ActivityDto[];
 }
 export class ActivityQueryDto extends PageQueryDto {}
+
+export class QuerySearchDto {
+  @ApiPropertyOptional({ type: String, maxLength: 5000, description: 'Query text; empty means every work item the caller can see. Give this or filterId.' }) @IsOptional() @IsString() @Length(0, 5000) query?: string;
+  @ApiPropertyOptional({ type: Number, description: 'A saved filter the caller can see.' }) @IsOptional() @IsInt() filterId?: number;
+  @ApiPropertyOptional({ type: Number, minimum: 1, maximum: 100, default: 50 }) @IsOptional() @IsInt() @Min(1) @Max(100) limit: number = 50;
+  @ApiPropertyOptional({ type: Number, minimum: 0, maximum: 100000, default: 0 }) @IsOptional() @IsInt() @Min(0) @Max(100000) offset: number = 0;
+}
+
+export class QuerySearchResultDto {
+  @ApiProperty({ type: Number, description: 'All matches, not just this page.' }) total!: number;
+  @ApiProperty({ type: [ForYouItemDto] }) items!: ForYouItemDto[];
+  @ApiProperty({ type: String, description: 'The query text that ran (a saved filter\'s, or what was sent).' }) query!: string;
+}

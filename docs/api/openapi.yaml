@@ -21,6 +21,214 @@ paths:
       tags:
         - health
       security: []
+  /api/v1/iql/metadata:
+    get:
+      description: The editor and the Columns popover read this, so a new custom field appears without a release.
+      operationId: getQueryMetadata
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IqlMetadataDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Fields, operators and functions the query language supports (SE-03)
+      tags:
+        - query
+  /api/v1/iql/validate:
+    post:
+      description: >-
+        Gives the line and column of the first syntax problem, an unknown field or a wrong operator, and lists values
+        that do not exist where the caller can see ("Value 'Blocked' doesn't exist for status."). Always 200; read
+        `valid`.
+      operationId: validateQuery
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ValidateQueryDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationResultDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Check query text as it is typed (SE-03)
+      tags:
+        - query
+  /api/v1/iql/values:
+    get:
+      description: Up to 10, in the spaces the caller can see.
+      operationId: suggestQueryValues
+      parameters:
+        - name: field
+          required: true
+          in: query
+          schema:
+            example: status
+            type: string
+        - name: prefix
+          required: false
+          in: query
+          description: What has been typed so far.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IqlValueListDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: >-
+        Autocomplete values for a field: statuses, types, priorities, people, labels, versions, components, sprints,
+        spaces
+      tags:
+        - query
+  /api/v1/settings/public:
+    get:
+      operationId: getPublicSettings
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicSettingsDto'
+      summary: Settings the sign-in page needs before anyone is signed in
+      tags:
+        - settings
+      security: []
+  /api/v1/settings/product-name:
+    put:
+      operationId: updateProductName
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProductNameDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductNameDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Change the product name. Site admins only
+      tags:
+        - settings
+  /api/v1/settings/time-tracking:
+    get:
+      operationId: getTimeSettings
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TimeSettingsInfoDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: 'Hours per day and days per week: how "1d" and "1w" are read and shown (TT-01). Any signed-in user'
+      tags:
+        - settings
+    put:
+      operationId: updateTimeSettings
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TimeSettingsDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TimeSettingsDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Change the time settings. Site admins only. Stored minutes do not change
+      tags:
+        - settings
   /api/v1/spaces/{key}/events:
     get:
       description: >-
@@ -1156,116 +1364,6 @@ paths:
       summary: Let a deactivated user sign in again. Safe to repeat. Site admins only
       tags:
         - users
-  /api/v1/settings/public:
-    get:
-      operationId: getPublicSettings
-      parameters: []
-      responses:
-        '200':
-          description: ''
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PublicSettingsDto'
-      summary: Settings the sign-in page needs before anyone is signed in
-      tags:
-        - settings
-      security: []
-  /api/v1/settings/product-name:
-    put:
-      operationId: updateProductName
-      parameters: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/UpdateProductNameDto'
-      responses:
-        '200':
-          description: ''
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProductNameDto'
-        '400':
-          description: Invalid request
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponseDto'
-        '401':
-          description: Not signed in
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponseDto'
-        '403':
-          description: Signed in but not permitted
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponseDto'
-      summary: Change the product name. Site admins only
-      tags:
-        - settings
-  /api/v1/settings/time-tracking:
-    get:
-      operationId: getTimeSettings
-      parameters: []
-      responses:
-        '200':
-          description: ''
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/TimeSettingsInfoDto'
-        '401':
-          description: Not signed in
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponseDto'
-      summary: 'Hours per day and days per week: how "1d" and "1w" are read and shown (TT-01). Any signed-in user'
-      tags:
-        - settings
-    put:
-      operationId: updateTimeSettings
-      parameters: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/TimeSettingsDto'
-      responses:
-        '200':
-          description: ''
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/TimeSettingsDto'
-        '400':
-          description: Invalid request
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponseDto'
-        '401':
-          description: Not signed in
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponseDto'
-        '403':
-          description: Signed in but not permitted
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponseDto'
-      summary: Change the time settings. Site admins only. Stored minutes do not change
-      tags:
-        - settings
   /api/v1/statuses:
     get:
       operationId: listStatuses
@@ -7704,6 +7802,48 @@ paths:
       summary: 'Global search: a key jump, work items, spaces, boards and people (SE-01)'
       tags:
         - search
+  /api/v1/work-items/search:
+    post:
+      description: >-
+        Query text in the query language, or filterId. Results always follow the caller's permissions; archived items
+        are left out. ORDER BY in the query sorts; without it the latest update comes first. Offset paging up to
+        100,000. 400 INVALID_FILTER gives the line and column, or the value that does not exist.
+      operationId: searchWorkItems
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuerySearchDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuerySearchResultDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Run a query or a saved filter (SE-02, SE-03)
+      tags:
+        - search
   /api/v1/me/recent-boards:
     get:
       description: Opening a board with GET /boards/{id} records it.
@@ -7927,6 +8067,638 @@ paths:
       summary: 'Recent activity in the space: created, changed and commented, newest first (U-SUM)'
       tags:
         - search
+  /api/v1/groups:
+    get:
+      operationId: listGroups
+      parameters:
+        - name: cursor
+          required: false
+          in: query
+          description: Opaque; pass back nextCursor from the previous page.
+          schema:
+            type: string
+        - name: limit
+          required: false
+          in: query
+          schema:
+            minimum: 1
+            maximum: 200
+            default: 50
+            type: number
+        - name: search
+          required: false
+          in: query
+          schema:
+            maxLength: 100
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroupListDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: >-
+        User groups. Any signed-in user gets names only, for the sharing picker; site admins also get description and
+        member count (U-GRP)
+      tags:
+        - groups
+    post:
+      description: 409 NAME_TAKEN, ignoring case.
+      operationId: createGroup
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateGroupDto'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroupDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Create a group. Site admins only
+      tags:
+        - groups
+  /api/v1/groups/{id}:
+    get:
+      operationId: getGroup
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroupDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: One group. Site admins only
+      tags:
+        - groups
+    patch:
+      operationId: updateGroup
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateGroupDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroupDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Rename or describe a group. Site admins only
+      tags:
+        - groups
+    delete:
+      operationId: deleteGroup
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      responses:
+        '204':
+          description: ''
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Delete a group. Filters shared with it become private to their owners (P-58). Site admins only
+      tags:
+        - groups
+  /api/v1/groups/{id}/delete-impact:
+    get:
+      operationId: getGroupDeleteImpact
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroupDeleteImpactDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: How many filters shared with the group would become private. Site admins only
+      tags:
+        - groups
+  /api/v1/groups/{id}/members:
+    get:
+      operationId: listGroupMembers
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+        - name: cursor
+          required: false
+          in: query
+          description: Opaque; pass back nextCursor from the previous page.
+          schema:
+            type: string
+        - name: limit
+          required: false
+          in: query
+          schema:
+            minimum: 1
+            maximum: 200
+            default: 50
+            type: number
+        - name: search
+          required: false
+          in: query
+          schema:
+            maxLength: 100
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroupMemberListDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Members of a group. Site admins only; members are never shown elsewhere
+      tags:
+        - groups
+    post:
+      operationId: addGroupMembers
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddMembersDto'
+      responses:
+        '204':
+          description: ''
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Add people. Safe to repeat. Site admins only
+      tags:
+        - groups
+  /api/v1/groups/{id}/members/{userId}:
+    delete:
+      operationId: removeGroupMember
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+        - name: userId
+          required: true
+          in: path
+          schema:
+            type: number
+      responses:
+        '204':
+          description: ''
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Remove a person, deactivated ones too. Site admins only
+      tags:
+        - groups
+  /api/v1/filters:
+    get:
+      operationId: listFilters
+      parameters:
+        - name: cursor
+          required: false
+          in: query
+          description: Opaque; pass back nextCursor from the previous page.
+          schema:
+            type: string
+        - name: limit
+          required: false
+          in: query
+          schema:
+            minimum: 1
+            maximum: 200
+            default: 50
+            type: number
+        - name: tab
+          required: false
+          in: query
+          description: all is for site admins.
+          schema:
+            $ref: '#/components/schemas/FilterTab'
+        - name: search
+          required: false
+          in: query
+          schema:
+            maxLength: 100
+            type: string
+        - name: ownerId
+          required: false
+          in: query
+          description: 'Shared with me: only this owner.'
+          schema:
+            type: number
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedFilterListDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: 'The Filters page: starred, my filters, shared with me, and all (site admins) (SE-04)'
+      tags:
+        - filters
+    post:
+      description: >-
+        The query must be valid: 400 INVALID_FILTER with the position. 409 NAME_TAKEN among the owner's filters,
+        ignoring case.
+      operationId: createFilter
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateFilterDto'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedFilterDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Save a filter (SE-04)
+      tags:
+        - filters
+  /api/v1/filters/{id}:
+    get:
+      operationId: getFilter
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedFilterDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: A filter the caller can see. A filter that is not shared with the caller is 404
+      tags:
+        - filters
+    patch:
+      description: boardCount says how many boards will change when the query does.
+      operationId: updateFilter
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateFilterDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedFilterDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Rename, change the query or the sharing. The owner or a site admin
+      tags:
+        - filters
+    delete:
+      description: 409 FILTER_IN_USE with details.boards [{id, name, spaceKey}].
+      operationId: deleteFilter
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      responses:
+        '204':
+          description: ''
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Delete a filter. Blocked while boards use it (P-58)
+      tags:
+        - filters
 info:
   title: iJIRA API
   description: >-
@@ -7949,7 +8721,7 @@ info:
 
     - Durations: whole minutes. Where a person types the value, the request may carry the text form, such as 2w 4d 6h
     45m.
-  version: 0.10.0
+  version: 0.11.0
   contact: {}
 tags: []
 servers: []
@@ -8005,25 +8777,140 @@ components:
             - ok
       required:
         - status
-    NotificationTab:
-      type: string
-      enum:
-        - direct
-        - watching
-    NotificationEvent:
-      type: string
-      enum:
-        - mentioned
-        - assigned
-        - commented
-        - status_changed
-        - assignee_changed
-        - unassigned
-        - updated
-        - work_logged
-      description: >-
-        mentioned and assigned are Direct; commented, status_changed, assignee_changed, unassigned, updated and
-        work_logged are Watching (notification-panel.md section 4).
+    IqlFieldDto:
+      type: object
+      properties:
+        name:
+          type: string
+          example: fixVersion
+          description: 'Quote it when it has spaces: "Story Points".'
+        aliases:
+          type: array
+          items:
+            type: string
+        kind:
+          type: string
+          enum:
+            - reference
+            - user
+            - text
+            - key
+            - date
+            - number
+            - duration
+            - labels
+            - bool
+            - sprint
+          description: How values are read and which suggestions apply.
+        operators:
+          description: 'The operators allowed, in the editor''s spelling: = != ~ !~ > >= < <= IN, NOT IN, IS EMPTY, IS NOT EMPTY.'
+          type: array
+          items:
+            type: string
+        sortable:
+          type: boolean
+          description: Can follow ORDER BY.
+        functions:
+          description: Functions that can give this field a value.
+          type: array
+          items:
+            type: string
+        custom:
+          type: boolean
+          description: A custom field (WI-03).
+      required:
+        - name
+        - aliases
+        - kind
+        - operators
+        - sortable
+        - functions
+        - custom
+    IqlFunctionDto:
+      type: object
+      properties:
+        name:
+          type: string
+          example: membersOf
+        args:
+          type: string
+          example: '"group name"'
+        returns:
+          type: string
+        description:
+          type: string
+      required:
+        - name
+        - args
+        - returns
+        - description
+    IqlMetadataDto:
+      type: object
+      properties:
+        fields:
+          description: Standard fields and every custom field, so a new field is searchable without a release.
+          type: array
+          items:
+            $ref: '#/components/schemas/IqlFieldDto'
+        functions:
+          type: array
+          items:
+            $ref: '#/components/schemas/IqlFunctionDto'
+        keywords:
+          example:
+            - AND
+            - OR
+            - NOT
+            - ORDER BY
+            - ASC
+            - DESC
+          type: array
+          items:
+            type: string
+      required:
+        - fields
+        - functions
+        - keywords
+    ValidateQueryDto:
+      type: object
+      properties:
+        query:
+          type: string
+          maxLength: 5000
+          description: Query text; empty is valid and means all work items.
+      required:
+        - query
+    IqlIssueDto:
+      type: object
+      properties:
+        line:
+          type: number
+        column:
+          type: number
+        message:
+          type: string
+          example: expected a value.
+        text:
+          type: string
+          example: 'Line 1, column 18: expected a value.'
+      required:
+        - line
+        - column
+        - message
+        - text
+    ValidationResultDto:
+      type: object
+      properties:
+        valid:
+          type: boolean
+        errors:
+          description: The first problem; empty when valid. Syntax errors stop at the first; unknown values are all listed.
+          type: array
+          items:
+            $ref: '#/components/schemas/IqlIssueDto'
+      required:
+        - valid
+        - errors
     UserSummaryDto:
       type: object
       properties:
@@ -8054,6 +8941,131 @@ components:
         - avatarUrl
         - initials
         - active
+    IqlValueDto:
+      type: object
+      properties:
+        value:
+          type: string
+          description: Insert this; quote it when it has spaces.
+        detail:
+          type:
+            - string
+            - 'null'
+          description: A second line such as a key or a user's name.
+        user:
+          description: For people, the avatar.
+          type:
+            - object
+            - 'null'
+          allOf:
+            - $ref: '#/components/schemas/UserSummaryDto'
+      required:
+        - value
+        - detail
+        - user
+    IqlValueListDto:
+      type: object
+      properties:
+        items:
+          description: Up to 10 in the visible spaces.
+          type: array
+          items:
+            $ref: '#/components/schemas/IqlValueDto'
+      required:
+        - items
+    PublicSettingsDto:
+      type: object
+      properties:
+        productName:
+          type: string
+          example: iJIRA
+          description: Shown in the top bar, the tab title and on sign-in (BR-01).
+        passwordMinLength:
+          type: number
+          example: 8
+          description: Password length rule (P-30), for client-side checks.
+        passwordMaxLength:
+          type: number
+          example: 128
+      required:
+        - productName
+        - passwordMinLength
+        - passwordMaxLength
+    UpdateProductNameDto:
+      type: object
+      properties:
+        productName:
+          type: string
+          example: iJIRA
+          minLength: 1
+          maxLength: 60
+      required:
+        - productName
+    ProductNameDto:
+      type: object
+      properties:
+        productName:
+          type: string
+          example: iJIRA
+      required:
+        - productName
+    TimeSettingsInfoDto:
+      type: object
+      properties:
+        hoursPerDay:
+          type: number
+          minimum: 1
+          maximum: 24
+          example: 8
+        daysPerWeek:
+          type: number
+          minimum: 1
+          maximum: 7
+          example: 5
+        hasStoredTime:
+          type: boolean
+          description: >-
+            Some estimate or work log exists: show "Stored times stay the same. Only how days and weeks are read and
+            shown changes." before saving.
+      required:
+        - hoursPerDay
+        - daysPerWeek
+        - hasStoredTime
+    TimeSettingsDto:
+      type: object
+      properties:
+        hoursPerDay:
+          type: number
+          minimum: 1
+          maximum: 24
+          example: 8
+        daysPerWeek:
+          type: number
+          minimum: 1
+          maximum: 7
+          example: 5
+      required:
+        - hoursPerDay
+        - daysPerWeek
+    NotificationTab:
+      type: string
+      enum:
+        - direct
+        - watching
+    NotificationEvent:
+      type: string
+      enum:
+        - mentioned
+        - assigned
+        - commented
+        - status_changed
+        - assignee_changed
+        - unassigned
+        - updated
+        - work_logged
+      description: >-
+        mentioned and assigned are Direct; commented, status_changed, assignee_changed, unassigned, updated and
+        work_logged are Watching (notification-panel.md section 4).
     NotificationItemTypeDto:
       type: object
       properties:
@@ -8193,6 +9205,7 @@ components:
       enum:
         - space
         - board
+        - filter
     BoardType:
       type: string
       enum:
@@ -8212,13 +9225,20 @@ components:
           type: string
           description: Space or board name.
         spaceKey:
-          type: string
+          type:
+            - string
+            - 'null'
           example: PTB
+          description: Null for a filter.
         spaceName:
-          type: string
+          type:
+            - string
+            - 'null'
         spaceIcon:
-          type: string
-          description: The space icon (Lucide).
+          type:
+            - string
+            - 'null'
+          description: The space icon (Lucide); null for a filter.
         boardType:
           anyOf:
             - description: Boards only.
@@ -8237,7 +9257,7 @@ components:
       type: object
       properties:
         items:
-          description: Spaces and boards the caller can still see (P-14), most recently starred last.
+          description: Spaces, boards and filters the caller can still see (P-14), most recently starred last.
           type: array
           items:
             $ref: '#/components/schemas/StarDto'
@@ -8710,80 +9730,6 @@ components:
           maxLength: 128
       required:
         - newPassword
-    PublicSettingsDto:
-      type: object
-      properties:
-        productName:
-          type: string
-          example: iJIRA
-          description: Shown in the top bar, the tab title and on sign-in (BR-01).
-        passwordMinLength:
-          type: number
-          example: 8
-          description: Password length rule (P-30), for client-side checks.
-        passwordMaxLength:
-          type: number
-          example: 128
-      required:
-        - productName
-        - passwordMinLength
-        - passwordMaxLength
-    UpdateProductNameDto:
-      type: object
-      properties:
-        productName:
-          type: string
-          example: iJIRA
-          minLength: 1
-          maxLength: 60
-      required:
-        - productName
-    ProductNameDto:
-      type: object
-      properties:
-        productName:
-          type: string
-          example: iJIRA
-      required:
-        - productName
-    TimeSettingsInfoDto:
-      type: object
-      properties:
-        hoursPerDay:
-          type: number
-          minimum: 1
-          maximum: 24
-          example: 8
-        daysPerWeek:
-          type: number
-          minimum: 1
-          maximum: 7
-          example: 5
-        hasStoredTime:
-          type: boolean
-          description: >-
-            Some estimate or work log exists: show "Stored times stay the same. Only how days and weeks are read and
-            shown changes." before saving.
-      required:
-        - hoursPerDay
-        - daysPerWeek
-        - hasStoredTime
-    TimeSettingsDto:
-      type: object
-      properties:
-        hoursPerDay:
-          type: number
-          minimum: 1
-          maximum: 24
-          example: 8
-        daysPerWeek:
-          type: number
-          minimum: 1
-          maximum: 7
-          example: 5
-      required:
-        - hoursPerDay
-        - daysPerWeek
     StatusUsageDto:
       type: object
       properties:
@@ -9937,13 +10883,10 @@ components:
       type: object
       properties:
         userIds:
-          description: Active users who aren't members yet.
+          description: Active people. Already members are left as they are.
           type: array
           items:
             type: number
-        roleId:
-          type: number
-          description: Defaults to Member.
       required:
         - userIds
     ChangeMemberRoleDto:
@@ -11734,8 +12677,21 @@ components:
             - 'null'
           maxLength: 2000
           description: 'Null or omitted: all work items of the space. 400 INVALID_FILTER with line and column otherwise.'
+        savedFilterId:
+          type: number
+          description: Follow a saved filter the caller can see instead of a filter query (search.md 4.5).
       required:
         - type
+        - name
+    SavedFilterRefDto:
+      type: object
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+      required:
+        - id
         - name
     ColumnMode:
       type: string
@@ -11833,6 +12789,15 @@ components:
         filterQuery:
           type: string
           description: 'Query text from the Phase 1 subset: space, type, status, assignee, labels, AND, ORDER BY Rank.'
+        savedFilter:
+          description: >-
+            Set when the board follows a saved filter: filterQuery then shows that filter's query, live, and the board
+            keeps its own order (search.md 4.5).
+          type:
+            - object
+            - 'null'
+          allOf:
+            - $ref: '#/components/schemas/SavedFilterRefDto'
         columnMode:
           allOf:
             - $ref: '#/components/schemas/ColumnMode'
@@ -11867,6 +12832,7 @@ components:
         - type
         - spaceKey
         - filterQuery
+        - savedFilter
         - columnMode
         - kanbanBacklog
         - doneHideDays
@@ -11888,6 +12854,13 @@ components:
             - 'null'
           maxLength: 2000
           description: 'Null: all work items of the space.'
+        savedFilterId:
+          type:
+            - number
+            - 'null'
+          description: >-
+            Follow a saved filter (the query is then the filter's), or null to stop following and keep the current
+            query.
         kanbanBacklog:
           type: boolean
           description: Kanban only.
@@ -13494,40 +14467,26 @@ components:
         - spaces
         - boards
         - people
-    RecentBoardDto:
+    QuerySearchDto:
       type: object
       properties:
-        id:
+        query:
+          type: string
+          maxLength: 5000
+          description: Query text; empty means every work item the caller can see. Give this or filterId.
+        filterId:
           type: number
-        name:
-          type: string
-        type:
-          allOf:
-            - $ref: '#/components/schemas/BoardType'
-        spaceKey:
-          type: string
-        spaceName:
-          type: string
-        viewedAt:
-          type: string
-          format: date-time
-      required:
-        - id
-        - name
-        - type
-        - spaceKey
-        - spaceName
-        - viewedAt
-    RecentBoardListDto:
-      type: object
-      properties:
-        items:
-          description: Most recently opened first, up to 20. Opening a board with GET /boards/{id} records it.
-          type: array
-          items:
-            $ref: '#/components/schemas/RecentBoardDto'
-      required:
-        - items
+          description: A saved filter the caller can see.
+        limit:
+          type: number
+          minimum: 1
+          maximum: 100
+          default: 50
+        offset:
+          type: number
+          minimum: 0
+          maximum: 100000
+          default: 0
     ForYouItemDto:
       type: object
       properties:
@@ -13583,6 +14542,57 @@ components:
         - dueDate
         - updatedAt
         - viewedAt
+    QuerySearchResultDto:
+      type: object
+      properties:
+        total:
+          type: number
+          description: All matches, not just this page.
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ForYouItemDto'
+        query:
+          type: string
+          description: The query text that ran (a saved filter's, or what was sent).
+      required:
+        - total
+        - items
+        - query
+    RecentBoardDto:
+      type: object
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+        type:
+          allOf:
+            - $ref: '#/components/schemas/BoardType'
+        spaceKey:
+          type: string
+        spaceName:
+          type: string
+        viewedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - type
+        - spaceKey
+        - spaceName
+        - viewedAt
+    RecentBoardListDto:
+      type: object
+      properties:
+        items:
+          description: Most recently opened first, up to 20. Opening a board with GET /boards/{id} records it.
+          type: array
+          items:
+            $ref: '#/components/schemas/RecentBoardDto'
+      required:
+        - items
     ForYouListDto:
       type: object
       properties:
@@ -13770,6 +14780,278 @@ components:
       required:
         - nextCursor
         - items
+    GroupDto:
+      type: object
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+        description:
+          type:
+            - string
+            - 'null'
+          description: Site admins only; null for others (members are never shown outside the admin, user-groups.md section 5).
+        memberCount:
+          type:
+            - number
+            - 'null'
+          description: Site admins only.
+      required:
+        - id
+        - name
+        - description
+        - memberCount
+    GroupListDto:
+      type: object
+      properties:
+        nextCursor:
+          type:
+            - string
+            - 'null'
+          description: Null on the last page.
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/GroupDto'
+      required:
+        - nextCursor
+        - items
+    CreateGroupDto:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        description:
+          type:
+            - string
+            - 'null'
+          maxLength: 200
+      required:
+        - name
+    UpdateGroupDto:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+          description: Renaming keeps members and shared filters; queries using membersOf("old name") stop matching.
+        description:
+          type:
+            - string
+            - 'null'
+          maxLength: 200
+    GroupDeleteImpactDto:
+      type: object
+      properties:
+        filters:
+          type: number
+          description: Filters shared with the group that become private to their owners on delete (P-58).
+      required:
+        - filters
+    GroupMemberDto:
+      type: object
+      properties:
+        id:
+          type: number
+        username:
+          type:
+            - string
+            - 'null'
+          description: Null for a deleted user.
+        displayName:
+          type: string
+          example: Asha Rao
+        avatarUrl:
+          type:
+            - string
+            - 'null'
+        initials:
+          type: string
+          example: AR
+        active:
+          type: boolean
+          description: 'False when deactivated or deleted: show the greyed avatar.'
+        email:
+          type:
+            - string
+            - 'null'
+      required:
+        - id
+        - username
+        - displayName
+        - avatarUrl
+        - initials
+        - active
+        - email
+    GroupMemberListDto:
+      type: object
+      properties:
+        nextCursor:
+          type:
+            - string
+            - 'null'
+          description: Null on the last page.
+        items:
+          description: By name. Deactivated people stay members and show with active false, so reactivating restores them.
+          type: array
+          items:
+            $ref: '#/components/schemas/GroupMemberDto'
+      required:
+        - nextCursor
+        - items
+    FilterTab:
+      type: string
+      enum:
+        - starred
+        - mine
+        - shared
+        - all
+    FilterSharing:
+      type: string
+      enum:
+        - private
+        - space
+        - group
+        - everyone
+    SharingInfoDto:
+      type: object
+      properties:
+        level:
+          allOf:
+            - $ref: '#/components/schemas/FilterSharing'
+        spaceKey:
+          type:
+            - string
+            - 'null'
+        spaceName:
+          type:
+            - string
+            - 'null'
+        groupId:
+          type:
+            - number
+            - 'null'
+        groupName:
+          type:
+            - string
+            - 'null'
+          description: Group name only; members are never shown here.
+      required:
+        - level
+        - spaceKey
+        - spaceName
+        - groupId
+        - groupName
+    SavedFilterDto:
+      type: object
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+        query:
+          type: string
+          description: Query text.
+        owner:
+          type:
+            - object
+            - 'null'
+          allOf:
+            - $ref: '#/components/schemas/UserSummaryDto'
+        sharing:
+          $ref: '#/components/schemas/SharingInfoDto'
+        boardCount:
+          type: number
+          description: Boards that follow this filter. Editing it changes them; deleting is blocked while any exist (P-58).
+        starred:
+          type: boolean
+        canEdit:
+          type: boolean
+          description: 'The owner or a site admin: rename, change sharing, edit, delete.'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - query
+        - owner
+        - sharing
+        - boardCount
+        - starred
+        - canEdit
+        - createdAt
+        - updatedAt
+    SavedFilterListDto:
+      type: object
+      properties:
+        nextCursor:
+          type:
+            - string
+            - 'null'
+          description: Null on the last page.
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SavedFilterDto'
+      required:
+        - nextCursor
+        - items
+    SharingDto:
+      type: object
+      properties:
+        level:
+          description: >-
+            private: only the owner. space: members of the space. group: members of the group. everyone: all signed-in
+            users.
+          allOf:
+            - $ref: '#/components/schemas/FilterSharing'
+        spaceKey:
+          type: string
+          example: PTB
+          description: 'Required for level space: a space the caller can see.'
+        groupId:
+          type: number
+          description: Required for level group.
+      required:
+        - level
+    CreateFilterDto:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        query:
+          type: string
+          maxLength: 5000
+          description: Valid query text (400 INVALID_FILTER with the position otherwise).
+        sharing:
+          description: Defaults to private.
+          allOf:
+            - $ref: '#/components/schemas/SharingDto'
+      required:
+        - name
+        - query
+    UpdateFilterDto:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        query:
+          type: string
+          maxLength: 5000
+        sharing:
+          $ref: '#/components/schemas/SharingDto'
     PageInfoDto:
       type: object
       properties:

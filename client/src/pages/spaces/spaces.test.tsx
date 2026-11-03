@@ -74,6 +74,18 @@ describe('space directory (/spaces)', () => {
   });
 });
 
+describe('stars', () => {
+  it('the directory star toggles by space id, with pressed state', async () => {
+    const user = userEvent.setup();
+    const { calls } = mock(member, { 'PUT /api/v1/me/stars/space/1': () => ({ status: 204 }) });
+    renderApp('/spaces');
+    const button = await screen.findByRole('button', { name: 'Star Portal' });
+    expect(button).toHaveAttribute('aria-pressed', 'false');
+    await user.click(button);
+    await waitFor(() => expect(calls.some((c) => c.method === 'PUT' && c.path === '/api/v1/me/stars/space/1')).toBe(true));
+  });
+});
+
 describe('create space', () => {
   it('suggests a key from the name, shows a taken key, then creates', async () => {
     const user = userEvent.setup();

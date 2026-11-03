@@ -1,5 +1,5 @@
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { FolderKanban, MoreHorizontal, SearchX } from 'lucide-react';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
+import { FolderKanban, MoreHorizontal, SearchX, Star } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api, unwrap } from '../../api/client';
@@ -77,7 +77,24 @@ export function SpaceDirectory() {
     setParams(new URLSearchParams(), { replace: true });
   };
 
+  const queryClient = useQueryClient();
+  const toggleStar = async (s: Space) => {
+    try {
+      if (s.starred) await unwrap(api.DELETE('/api/v1/me/stars/{kind}/{id}', { params: { path: { kind: 'space', id: s.id } } }));
+      else await unwrap(api.PUT('/api/v1/me/stars/{kind}/{id}', { params: { path: { kind: 'space', id: s.id } } }));
+      await queryClient.invalidateQueries({ queryKey: ['spaces'] });
+    } catch {
+      toast.show({ type: 'error', message: t('spaces.starFailed') });
+    }
+  };
   const columns: TableColumn<Space>[] = [
+    {
+      id: 'star', header: t('spaces.colStar'), width: '48px',
+      render: (s) => (
+        <Button variant="icon" size="compact" aria-pressed={s.starred} label={t(s.starred ? 'spaces.unstarSpace' : 'spaces.starSpace', { name: s.name })}
+          icon={<Star size={16} aria-hidden="true" fill={s.starred ? 'currentColor' : 'none'} />} onClick={() => void toggleStar(s)} />
+      ),
+    },
     {
       id: 'name', header: t('spaces.colName'), sortable: true,
       render: (s) => (

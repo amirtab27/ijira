@@ -441,7 +441,11 @@
     },
     "countNone": "No spaces match",
     "homeBoards": "Boards",
-    "noBoards": "No boards"
+    "noBoards": "No boards",
+    "colStar": "Star",
+    "starSpace": "Star {name}",
+    "unstarSpace": "Remove star from {name}",
+    "starFailed": "Couldn't change the star. Try again."
   },
   "createSpace": {
     "title": "Create space",
@@ -1056,7 +1060,9 @@
     "backlogLoadMore": "Load more",
     "rankFailed": "Couldn't reorder {key}. Try again.",
     "createdIn": "{key} was created in {status}.",
-    "notFoundTitle": "Board not found"
+    "notFoundTitle": "Board not found",
+    "starBoard": "Star board",
+    "unstarBoard": "Remove star"
   },
   "boardAdmin": {
     "menu": "More actions",

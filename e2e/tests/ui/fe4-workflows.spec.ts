@@ -336,7 +336,7 @@ test.describe('Scenario 8 admin setup rehearsal (PLAN 7, P-23, P-25)', () => {
     for (const name of ['Deployed', 'Closed']) {
       if ((await query<{ is_final: boolean }>('SELECT is_final FROM statuses WHERE name = $1', [name]))[0].is_final) continue; // a rerun on the same database
       await page.getByRole('searchbox', { name: 'Search statuses' }).fill(name);
-      await page.getByRole('button', { name: `Actions for ${name}` }).click();
+      await page.getByRole('button', { name: `Actions for ${name}`, exact: true }).click();
       await page.getByRole('menuitem', { name: 'Edit' }).click();
       await page.getByRole('dialog', { name: 'Edit status' }).getByRole('button', { name: 'Mark as final' }).click();
       await page.getByRole('dialog', { name: `Mark ${name} as final?` }).getByRole('button', { name: 'Mark as final' }).click();
