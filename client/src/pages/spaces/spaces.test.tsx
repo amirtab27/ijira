@@ -124,7 +124,8 @@ describe('space settings', () => {
     expect(screen.getByLabelText(/^Key/)).toHaveAttribute('readonly');
     expect(screen.getByText("The key can't change once work items exist.")).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Archive space' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Workflows' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Workflows' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Automation' })).not.toBeInTheDocument();
     expect(await axeViolations()).toEqual([]);
   });
 

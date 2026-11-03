@@ -1,0 +1,142 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { axeViolations } from '../../test/axe';
+import { fakeApi, userFixture } from '../../test/fakeApi';
+import { renderApp } from '../../test/renderApp';
+
+afterEach(() => vi.unstubAllGlobals());
+const me = { ...userFixture, passwordChangeRequired: null };
+const lead = { id: 7, username: 'asha.rao', displayName: 'Asha Rao', avatarUrl: null, initials: 'AR', active: true };
+const task = { id: 2, name: 'Task', icon: 'check', color: 'task', level: 0 };
+const st = (id: number, name: string, category: string, isFinal = false) => ({ id, name, category, isFinal });
+const card = (n: number, over: object = {}) => ({
+  id: n, key: `PTB-${n}`, summary: `Card ${n}`, workType: task, status: st(1, 'To Do', 'todo'), priority: { id: 1, name: 'Medium', icon: 'equal' }, assignee: n === 1 ? lead : null,
+  labels: [], epic: null, parentKey: null, parentSummary: null, dueDate: null, flagged: false, storyPoints: null, originalEstimateMinutes: null, rank: `0|${n}`, ...over,
+});
+const column = (id: number, name: string, cards: object[], over: object = {}) => ({
+  id, name, statuses: [st(id, name, id === 1 ? 'todo' : id === 2 ? 'in_progress' : 'done', id === 3)], minItems: null, maxItems: null, isLast: id === 3, count: cards.length, truncated: false, cards, ...over,
+});
+const boardDto = (over: object = {}) => ({ id: 4, name: 'Portal board', type: 'kanban', spaceKey: 'PTB', filterQuery: '', columnMode: 'simplified', kanbanBacklog: false, doneHideDays: 14, columns: [], hiddenStatuses: [], canAdminister: true, updatedAt: '2026-10-01T00:00:00.000Z', ...over });
+const data = (over: object = {}) => ({
+  boardId: 4, name: 'Portal board', type: 'kanban', hiddenStatusItemCount: 0, canEdit: true, canAdminister: true, generatedAt: '2026-11-01T00:00:00.000Z',
+  columns: [column(1, 'To Do', [card(1), card(2)]), column(2, 'In Progress', [card(3, { status: st(2, 'In Progress', 'in_progress'), flagged: true, dueDate: '2020-01-01' })], { maxItems: 0 }), column(3, 'Done', [])], ...over,
+});
+type Routes = Record<string, (r: Request, b: unknown) => { status: number; body?: unknown }>;
+const mock = (extra: Routes = {}) =>
+  fakeApi({
+    'GET /api/v1/settings/public': () => ({ status: 200, body: { productName: 'iJIRA' } }),
+    'GET /api/v1/me': () => ({ status: 200, body: me }),
+    'GET /api/v1/spaces': () => ({ status: 200, body: { nextCursor: null, items: [{ id: 1, key: 'PTB', name: 'Portal', icon: 'rocket', lead, canAdminister: true, myPermissions: [], boards: [{ id: 4, name: 'Portal board', type: 'kanban' }], archivedAt: null, deletedAt: null, purgeAt: null }] } }),
+    'GET /api/v1/spaces/PTB': () => ({ status: 200, body: { id: 1, key: 'PTB', name: 'Portal', icon: 'rocket', lead, canAdminister: true, boards: [{ id: 4, name: 'Portal board', type: 'kanban' }], description: null } }),
+    'GET /api/v1/boards/4': () => ({ status: 200, body: boardDto() }),
+    'GET /api/v1/boards/4/data': () => ({ status: 200, body: data() }),
+    ...extra,
+  });
+
+describe('Kanban board', () => {
+  it('shows columns with counts, a WIP breach, flagged and overdue cards, and the last-column tick', async () => {
+    mock();
+    renderApp('/spaces/PTB/boards/4');
+    expect(await screen.findByRole('heading', { name: 'Portal board' })).toBeInTheDocument();
+    const todo = await screen.findByRole('region', { name: 'To Do column' });
+    expect(within(todo).getByText('To Do 2')).toBeInTheDocument();
+    const progress = screen.getByRole('region', { name: 'In Progress column' });
+    expect(within(progress).getByRole('img', { name: 'Over the limit of 0' })).toBeInTheDocument();
+    expect(within(progress).getByRole('img', { name: 'Flagged' })).toBeInTheDocument();
+    expect(within(progress).getByLabelText(/Overdue, due/)).toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'Done column' })).getByText('No work items.')).toBeInTheDocument();
+    expect(await axeViolations()).toEqual([]);
+  });
+
+  it('the space link and sidebar lead to the first board', async () => {
+    mock();
+    renderApp('/spaces/PTB');
+    expect(await screen.findByRole('heading', { name: 'Portal board' })).toBeInTheDocument();
+    expect(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Portal board' })).toHaveAttribute('href', '/spaces/PTB/boards/4');
+  });
+
+  it('search filters the cards in the browser and keeps the URL in step', async () => {
+    const user = userEvent.setup();
+    mock();
+    renderApp('/spaces/PTB/boards/4');
+    await user.type(await screen.findByRole('searchbox', { name: 'Search board' }), 'Card 2');
+    await waitFor(() => expect(screen.queryByText('Card 1')).not.toBeInTheDocument());
+    expect(screen.getByText('Card 2')).toBeInTheDocument();
+    expect(screen.getByText('To Do 1 of 2')).toBeInTheDocument();
+  });
+
+  it('Move to via the card menu runs the allowed transition', async () => {
+    const user = userEvent.setup();
+    const { calls } = mock({
+      'GET /api/v1/work-items/PTB-2/transitions': () => ({ status: 200, body: { items: [{ transitionId: 8, name: 'Start', fromAny: true, toStatusId: 2, toStatusName: 'In Progress', toCategory: 'in_progress', toFinal: false, resolutionFixed: false, requiresComment: false, missingFields: [] }] } }),
+      'POST /api/v1/work-items/PTB-2/transitions': () => ({ status: 200, body: {} }),
+    });
+    renderApp('/spaces/PTB/boards/4');
+    await user.click(await screen.findByRole('button', { name: 'Actions for PTB-2' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Move to' }));
+    const sub = await screen.findByRole('menuitem', { name: 'In Progress' });
+    sub.focus();
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(calls.find((c) => c.path === '/api/v1/work-items/PTB-2/transitions' && c.method === 'POST')?.body).toMatchObject({ transitionId: 8 }));
+  });
+
+  it('refuses a move with no allowed transition and puts nothing on the server', async () => {
+    const user = userEvent.setup();
+    const { calls } = mock({ 'GET /api/v1/work-items/PTB-2/transitions': () => ({ status: 200, body: { items: [] } }) });
+    renderApp('/spaces/PTB/boards/4');
+    await user.click(await screen.findByRole('button', { name: 'Actions for PTB-2' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Move to' }));
+    const sub = await screen.findByRole('menuitem', { name: 'Done' });
+    sub.focus();
+    await user.keyboard('{Enter}');
+    expect(await screen.findByText("This move isn't allowed.")).toBeInTheDocument();
+    expect(calls.some((c) => c.method === 'POST')).toBe(false);
+  });
+
+  it('a viewer cannot drag or create, and only gets Copy link', async () => {
+    const user = userEvent.setup();
+    mock({ 'GET /api/v1/boards/4/data': () => ({ status: 200, body: data({ canEdit: false }) }) });
+    renderApp('/spaces/PTB/boards/4');
+    await user.click(await screen.findByRole('button', { name: 'Actions for PTB-1' }));
+    expect(await screen.findByRole('menuitem', { name: 'Copy link' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Move to' })).not.toBeInTheDocument();
+  });
+
+  it('clicking a card opens the item in the side panel', async () => {
+    const user = userEvent.setup();
+    mock({ 'GET /api/v1/work-items/PTB-1': () => ({ status: 404, body: { code: 'NOT_FOUND', message: 'x', fieldErrors: [] } }) });
+    renderApp('/spaces/PTB/boards/4');
+    await user.click(await screen.findByRole('button', { name: /Card 1/ }));
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('an unknown board is not found; a board of another space too', async () => {
+    mock({ 'GET /api/v1/boards/4': () => ({ status: 200, body: boardDto({ spaceKey: 'OPS' }) }) });
+    renderApp('/spaces/PTB/boards/4');
+    expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
+  });
+});
+
+describe('Kanban backlog', () => {
+  it('shows the Backlog tab when the setting is on, with ranked rows and the board section collapsed', async () => {
+    const user = userEvent.setup();
+    mock({
+      'GET /api/v1/boards/4': () => ({ status: 200, body: boardDto({ kanbanBacklog: true }) }),
+      'GET /api/v1/boards/4/backlog': () => ({ status: 200, body: { boardColumnId: 2, boardColumnName: 'In Progress', boardItems: [card(5)], boardItemCount: 1, moveToStatusId: 2, backlogColumnName: 'Backlog', items: [card(1), card(2)], backlogCount: 2, nextCursor: null, canEdit: true } }),
+    });
+    renderApp('/spaces/PTB/boards/4/backlog');
+    expect(await screen.findByRole('link', { name: 'Backlog' })).toHaveAttribute('href', '/spaces/PTB/boards/4/backlog');
+    expect(await screen.findByText('Card 1')).toBeInTheDocument();
+    expect(screen.queryByText('Card 5')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Kanban board/ }));
+    expect(screen.getByText('Card 5')).toBeInTheDocument();
+  });
+
+  it('redirects the backlog URL to the board when the setting is off', async () => {
+    mock();
+    renderApp('/spaces/PTB/boards/4/backlog');
+    expect(await screen.findByRole('region', { name: 'To Do column' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Backlog' })).not.toBeInTheDocument();
+  });
+});

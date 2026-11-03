@@ -15,6 +15,7 @@ import { PeoplePage } from './PeoplePage';
 import { PermissionsPage } from './PermissionsPage';
 import { PrioritiesPage } from './PrioritiesPage';
 import { SummaryPage } from './SummaryPage';
+import { WorkflowsPage } from './WorkflowsPage';
 import { VersionsPage } from './VersionsPage';
 import { WorkTypesPage } from './WorkTypesPage';
 
@@ -30,6 +31,7 @@ const PAGES: Array<{ id: string; label: StringKey; Component: (props: SettingsPa
   { id: 'details', label: 'spaceSettings.pageDetails', Component: DetailsPage },
   { id: 'summary', label: 'spaceSettings.pageSummary', Component: SummaryPage },
   { id: 'work-types', label: 'spaceSettings.pageWorkTypes', Component: WorkTypesPage },
+  { id: 'workflows', label: 'spaceSettings.pageWorkflows', Component: WorkflowsPage },
   { id: 'fields', label: 'spaceSettings.pageFields', Component: FieldsPage },
   { id: 'priorities', label: 'spaceSettings.pagePriorities', Component: PrioritiesPage },
   { id: 'people', label: 'spaceSettings.pagePeople', Component: PeoplePage },

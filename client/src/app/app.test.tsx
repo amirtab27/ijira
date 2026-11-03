@@ -342,7 +342,7 @@ describe('shell (NV-01, NV-02)', () => {
     signedInApi();
     renderApp('/for-you');
     await screen.findByRole('heading', { name: 'For you' });
-    for (const name of [/create/i, /search/i, /notifications/i, /^settings$/i, /help/i, /dashboards/i, /plans/i, /recent$/i, /starred$/i, /^spaces$/i, /customize/i]) {
+    for (const name of [/search/i, /notifications/i, /^settings$/i, /help/i, /dashboards/i, /plans/i, /recent$/i, /starred$/i, /^spaces$/i, /customize/i]) {
       expect(within(screen.getByRole('banner')).queryByRole('button', { name })).not.toBeInTheDocument();
       expect(within(screen.getByRole('navigation', { name: 'Main' })).queryByRole('link', { name })).not.toBeInTheDocument();
       expect(within(screen.getByRole('navigation', { name: 'Main' })).queryByRole('button', { name })).not.toBeInTheDocument();

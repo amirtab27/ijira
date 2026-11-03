@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Link, useParams } from 'react-router-dom';
+import { Link, Navigate, useParams } from 'react-router-dom';
 import { api, unwrap } from '../../api/client';
 import { usePageTitle } from '../../app/session';
 import { Skeleton } from '../../components';
@@ -23,6 +23,7 @@ export function SpaceHome() {
   if (space.isPending) return <div className={styles.page}><Skeleton width="240px" height="var(--space-300)" /></div>;
   if (space.error) return <PageState kind={pageStateFor(space.error)} onRetry={() => void space.refetch()} />;
   const s = space.data;
+  if (s.boards.length > 0) return <Navigate to={`/spaces/${s.key}/boards/${s.boards[0].id}`} replace />;
   return (
     <div className={styles.page}>
       <div className={styles.header}>

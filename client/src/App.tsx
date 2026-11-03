@@ -10,6 +10,11 @@ import { SpacesAdmin } from './pages/spaces/SpacesAdmin';
 import { SpaceSettings } from './pages/spaces/settings/SpaceSettings';
 import { SpaceDirectory } from './pages/spaces/SpaceDirectory';
 import { SpaceHome } from './pages/spaces/SpaceHome';
+import { StatusAdmin } from './pages/workflows/StatusAdmin';
+import { WorkflowEditor } from './pages/workflows/WorkflowEditor';
+import { WorkflowList } from './pages/workflows/WorkflowList';
+import { WorkItemPage } from './pages/workItem/WorkItemPage';
+import { BoardPage } from './pages/board/BoardPage';
 import { PageState } from './shell/PageState';
 import { SignedInShell } from './shell/Shell';
 
@@ -36,6 +41,11 @@ export function AppRoutes() {
         <Route path="/settings/spaces" element={<SpacesAdmin />} />
         <Route path="/spaces/:key/settings" element={<SpaceSettings />} />
         <Route path="/spaces/:key/settings/:page" element={<SpaceSettings />} />
+        <Route path="/settings/statuses" element={<StatusAdmin />} />
+        <Route path="/settings/workflows" element={<WorkflowList />} />
+        <Route path="/settings/workflows/:id" element={<WorkflowEditor />} />
+        <Route path="/browse/:key" element={<WorkItemPage />} />
+        <Route path="/spaces/:key/boards/:id/*" element={<BoardPage />} />
         <Route path="*" element={<PageState kind="notFound" />} />
       </Route>
     </Routes>

@@ -49,7 +49,7 @@ describe('RichTextEditor', () => {
     const onSave = vi.fn();
     const { rerender } = render(<RichTextEditor label="C" value={doc('Hello')} onSave={onSave} />);
     await user.click(await screen.findByRole('button', { name: 'Save' }));
-    expect(onSave).toHaveBeenCalledWith(doc('Hello'));
+    expect(onSave).toHaveBeenCalledWith(doc('Hello'), '<p>Hello</p>');
     rerender(<RichTextEditor label="C" value={doc('Hello')} onSave={onSave} saving />);
     expect(screen.getByRole('button', { name: /Save/ })).toHaveAttribute('aria-busy', 'true');
   });

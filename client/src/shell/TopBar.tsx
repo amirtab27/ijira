@@ -1,4 +1,5 @@
-import { Settings } from 'lucide-react';
+import { Plus, Settings } from 'lucide-react';
+import { useCreateDialog } from '../pages/workItem/CreateDialog';
 import { Link, useNavigate } from 'react-router-dom';
 import { useProductName, useSignOut, type Me } from '../app/session';
 import { Avatar, Button, DropdownMenu, Skeleton, useToast } from '../components';
@@ -16,6 +17,7 @@ export function TopBar({ me }: { me: Me | undefined }) {
   const signOut = useSignOut();
   const toast = useToast();
   const navigate = useNavigate();
+  const create = useCreateDialog();
   return (
     <header className={styles.topBar}>
       <Link to="/for-you" className={styles.home} aria-label={t('shell.home', { productName })}>
@@ -23,6 +25,7 @@ export function TopBar({ me }: { me: Me | undefined }) {
         <span className={styles.productName}>{productName}</span>
       </Link>
       <div className={styles.spacer} />
+      {me && <Button variant="primary" size="compact" icon={<Plus size={16} aria-hidden="true" />} onClick={() => create.open()}>{t('topBar.create')}</Button>}
       {me?.siteRole === 'admin' && (
         <DropdownMenu
           align="end"

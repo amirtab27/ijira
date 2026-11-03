@@ -32,7 +32,9 @@ export type MentionUser = AvatarUser;
 
 export interface RichTextEditorProps {
   value?: RichTextDoc | null;
-  onChange?: (value: RichTextDoc) => void;
+  /** Initial content as HTML, as the API stores it. Used when `value` is absent. */
+  html?: string | null;
+  onChange?: (value: RichTextDoc, html: string) => void;
   /** Accessible name of the text area. */
   label?: string;
   /** Full: description. Compact: comment, work description. */
@@ -43,7 +45,7 @@ export interface RichTextEditorProps {
   collapsedPlaceholder?: string;
   placeholder?: string;
   /** Shows Save and Cancel. Ctrl/Cmd+Enter also saves. */
-  onSave?: (value: RichTextDoc) => void;
+  onSave?: (value: RichTextDoc, html: string) => void;
   onCancel?: () => void;
   saving?: boolean;
   /** Returns the uploaded image's URL. Omit to hide the image button. */
@@ -253,7 +255,7 @@ function MentionList({ state, listId }: { state: MentionState; listId: string })
 }
 
 export default function RichTextEditorImpl({
-  value, onChange, label, variant = 'full', readOnly, collapsedPlaceholder, placeholder, onSave, onCancel, saving, uploadImage, searchMentions, autoFocus,
+  value, html, onChange, label, variant = 'full', readOnly, collapsedPlaceholder, placeholder, onSave, onCancel, saving, uploadImage, searchMentions, autoFocus,
 }: RichTextEditorProps) {
   const [expanded, setExpanded] = useState(!collapsedPlaceholder);
   const [upload, setUpload] = useState<'idle' | 'busy' | 'failed'>('idle');
@@ -273,14 +275,14 @@ export default function RichTextEditorImpl({
   const editor = useEditor({
     editable: !readOnly && !saving,
     autofocus: autoFocus || Boolean(collapsedPlaceholder) ? 'end' : false,
-    content: value ?? undefined,
+    content: value ?? html ?? undefined,
     editorProps: {
       attributes: {
         class: styles.content,
         ...(readOnly ? {} : { role: 'textbox', 'aria-multiline': 'true', 'aria-label': name }),
       },
     },
-    onUpdate: ({ editor: ed }) => changeRef.current?.(ed.getJSON()),
+    onUpdate: ({ editor: ed }) => changeRef.current?.(ed.getJSON(), ed.getHTML()),
     extensions: [
       StarterKit,
       LinkExtension.configure({ openOnClick: Boolean(readOnly), autolink: true, isAllowedUri: (url) => isSafeHref(url ?? ''), HTMLAttributes: { rel: 'noopener noreferrer nofollow' } }),
@@ -336,7 +338,7 @@ export default function RichTextEditorImpl({
         addKeyboardShortcuts: () => ({
           'Mod-Enter': ({ editor: ed }) => {
             if (!saveRef.current) return false;
-            saveRef.current(ed.getJSON());
+            saveRef.current(ed.getJSON(), ed.getHTML());
             return true;
           },
         }),
@@ -400,7 +402,7 @@ export default function RichTextEditorImpl({
       {(onSave || onCancel) && (
         <div className={styles.actions}>
           {onSave && (
-            <Button variant="primary" size="compact" loading={saving} onClick={() => editor && onSave(editor.getJSON())}>
+            <Button variant="primary" size="compact" loading={saving} onClick={() => editor && onSave(editor.getJSON(), editor.getHTML())}>
               {t('common.save')}
             </Button>
           )}

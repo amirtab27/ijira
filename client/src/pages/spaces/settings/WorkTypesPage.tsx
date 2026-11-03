@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { api, unwrap, type ApiSchemas } from '../../../api/client';
 import { Button, DropdownMenu, Modal, Select, Table, TextArea, TextField, useToast, type TableColumn } from '../../../components';
 import { t } from '../../../i18n';
+import { MigrationMapping } from '../../workflows/MigrationMapping';
 import { WORK_TYPE_COLORS, WORK_TYPE_ICON_KEYS, WORK_TYPE_ICONS, WorkTypeTile } from '../shared';
 import styles from '../spaces.module.css';
 import { isCode, LoadFailed, useInvalidateSpace } from './common';
@@ -124,6 +125,23 @@ function RemoveWorkTypeDialog({ spaceKey, workType, others, onClose, onDone }: {
   const [target, setTarget] = useState<{ value: string; label: string } | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [mapping, setMapping] = useState<{ impact: ApiSchemas['MigrationImpactDto']; statuses: ApiSchemas['WorkflowStatusDto'][] } | null>(null);
+  const loadMapping = async () => {
+    if (!target) return;
+    const to = others.find((w) => String(w.id) === target.value);
+    try {
+      const impact = await unwrap(api.POST('/api/v1/spaces/{key}/work-types/{id}/remove/impact', { params: { path: { key: spaceKey, id: workType.id } }, body: { moveItemsTo: Number(target.value) } }));
+      const wf = await unwrap(api.GET('/api/v1/workflows/{id}', { params: { path: { id: to?.workflowId ?? 0 } } }));
+      setMapping({ impact, statuses: wf.published.statuses });
+    } catch {
+      setFailure(t('spaceSettings.migrationNeeded'));
+    }
+  };
+  const finish = (mappings?: ApiSchemas['StatusMappingDto'][]) =>
+    unwrap(api.POST('/api/v1/spaces/{key}/work-types/{id}/remove', {
+      params: { path: { key: spaceKey, id: workType.id } },
+      body: { moveItemsTo: Number(target?.value), mappings: mappings?.map((m) => ({ fromStatusId: m.fromStatusId, toStatusId: m.toStatusId, itemCount: m.itemCount })) },
+    }));
   const run = async () => {
     setFailure(null);
     setSubmitting(true);
@@ -138,12 +156,13 @@ function RemoveWorkTypeDialog({ spaceKey, workType, others, onClose, onDone }: {
       setSubmitting(false);
       if (isCode(e, 'WORK_TYPE_IN_USE')) {
         setNeedsMove(0);
-      } else if (isCode(e, 'MIGRATION_REQUIRED')) setFailure(t('spaceSettings.migrationNeeded'));
+      } else if (isCode(e, 'MIGRATION_REQUIRED')) void loadMapping();
       else setFailure(isCode(e, 'WORK_TYPE_PROTECTED') ? t('spaceSettings.protectedType') : t('spaceSettings.saveFailed'));
     }
   };
   const options = others.map((w) => ({ value: String(w.id), label: w.name }));
   return (
+    <>
     <Modal
       open onOpenChange={(o) => { if (!o) onClose(); }} size="small"
       title={needsMove !== null ? t('spaceSettings.removeWorkTypeMove') : t('spaceSettings.removeWorkTypeTitle', { name: workType.name })}
@@ -156,5 +175,15 @@ function RemoveWorkTypeDialog({ spaceKey, workType, others, onClose, onDone }: {
         <p className={styles.sentence}>{t('spaceSettings.removeWorkTypeBody')}</p>
       )}
     </Modal>
+      {mapping && (
+        <MigrationMapping
+          title={t('migration.titleRemove', { name: workType.name })} confirmLabel={(n) => t('migration.confirmApply', { total: n })}
+          rows={mapping.impact.requiredMappings} boards={mapping.impact.boards}
+          targets={mapping.statuses.map((s) => ({ id: s.id, name: s.name, category: s.category, isFinal: s.isFinal }))}
+          onSubmit={async (m) => { await finish(m); onDone(); toast.show({ type: 'success', message: t('spaceSettings.saved') }); setMapping(null); onClose(); }}
+          onReload={() => void loadMapping()} onClose={() => setMapping(null)}
+        />
+      )}
+    </>
   );
 }

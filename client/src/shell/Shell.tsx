@@ -10,6 +10,8 @@ import styles from './Shell.module.css';
 import { Sidebar } from './Sidebar';
 import { useIsTablet, useSidebarPrefs } from './sidebarPrefs';
 import { TopBar } from './TopBar';
+import { CreateProvider } from '../pages/workItem/CreateDialog';
+import { ItemPanelHost } from './ItemPanelHost';
 
 /** After a route change, focus the page's h1 so screen readers start at the new page. */
 function useFocusHeadingOnNavigate(mainRef: React.RefObject<HTMLElement>) {
@@ -31,6 +33,7 @@ export function ShellFrame({ me, children }: { me: Me | undefined; children: Rea
   const { pathname } = useLocation();
   useFocusHeadingOnNavigate(mainRef);
   return (
+    <CreateProvider>
     <div className={styles.frame}>
       <a href="#main" className={styles.skipLink}>{t('shell.skipLink')}</a>
       <TopBar me={me} />
@@ -48,7 +51,9 @@ export function ShellFrame({ me, children }: { me: Me | undefined; children: Rea
           {me ? <PageErrorBoundary resetKey={pathname}>{children}</PageErrorBoundary> : <AppLoading />}
         </main>
       </div>
+      {me && <ItemPanelHost />}
     </div>
+    </CreateProvider>
   );
 }
 

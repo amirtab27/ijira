@@ -21,6 +21,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/spaces/{key}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Server-sent events: something in this space changed (N-LIVE)
+         * @description Open with EventSource (the session cookie is sent). Event "changed" carries {itemKeys, boardIds, at}: reload the board, backlog or item view when yours is listed, debounced. Changes arrive within a second of the write. Event "heartbeat" every 25 s. Needs Browse space; 404 otherwise, as a normal error before the stream starts.
+         */
+        get: operations["streamSpaceEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/notifications": {
         parameters: {
             query?: never;
@@ -1535,6 +1555,416 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/spaces/{spaceKey}/boards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a board (SP-04, P-03). Administer space
+         * @description Three default columns, To Do, In Progress and Done, holding the statuses of those names; other statuses are hidden. The filter is the Phase 1 subset (space, type, status, assignee, labels, AND, ORDER BY Rank); 400 INVALID_FILTER carries "Line 1, column 18: expected a value." 409 BOARD_NAME_TAKEN.
+         */
+        post: operations["createBoard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/boards/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Board settings and column layout with hidden statuses (WF-07). Browse space */
+        get: operations["getBoard"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a board (P-37). Administer space
+         * @description Soft delete: the items stay in the space and there is no restore (P-47). 409 LAST_BOARD, BOARD_HAS_ACTIVE_SPRINT.
+         */
+        delete: operations["deleteBoard"];
+        options?: never;
+        head?: never;
+        /**
+         * Board settings: name, filter, Kanban backlog, sub-filter days, column mode. Administer space
+         * @description 409 BOARD_NAME_TAKEN, BACKLOG_NEEDS_TWO_COLUMNS, COLUMN_HOLDS_SEVERAL_STATUSES. 400 INVALID_FILTER.
+         */
+        patch: operations["updateBoard"];
+        trace?: never;
+    };
+    "/api/v1/boards/{id}/columns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace the column layout: names, statuses, WIP limits (WF-07, WF-08, WF-10). Administer space
+         * @description Send the whole layout in order. Simplified mode applies each change at once; Advanced applies once the editor publishes, which is one call. Columns left out are deleted and their statuses become hidden. Pass expectedUpdatedAt to get 409 BOARD_CHANGED if another admin saved first. 409 BACKLOG_NEEDS_TWO_COLUMNS.
+         */
+        put: operations["saveBoardColumns"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/boards/{id}/data": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Columns with cards in rank order (KB-02, KB-03, SC-11, SC-12)
+         * @description Applies the board filter, leaves out archived items and items in hidden statuses (WF-07). Kanban also leaves out final items resolved more than doneHideDays ago (KB-06, P-20) and last-column items already released. With the Kanban backlog on, the first column is not here. A column returns at most 500 cards (truncated). On a Scrum board it shows the items of one active sprint (sprintId, default the first started), sub-tasks included, and the Kanban-only hiding does not apply. Toolbar search, assignee and filter state and grouping are applied by the client. Subscribe to GET /spaces/{key}/events to refresh.
+         */
+        get: operations["getBoardData"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/boards/{id}/backlog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Kanban backlog tab (KB-04)
+         * @description The first column's items, ranked and paged, and the board's next column as a read-only section. Moving an item onto the board is a transition to moveToStatusId; reordering is POST /work-items/{key}/rank. 409 BACKLOG_DISABLED, NOT_A_KANBAN_BOARD.
+         */
+        get: operations["getKanbanBacklog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/boards/{id}/release-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What Release would take: the last column's items. Administer space only (P-46) */
+        get: operations["getReleasePreview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/boards/{id}/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Release the last column to a version (KB-06). Administer space only (P-46)
+         * @description Every item in the last column, whatever its status or final flag, gets the version as a fix version, and the version is marked released; the items leave the board and show under Releases. Give versionId or name. 409 NOTHING_TO_RELEASE, NAME_TAKEN, NOT_A_KANBAN_BOARD.
+         */
+        post: operations["releaseBoard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-items/{key}/rank": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Put an item between two others (drag ranking; KB-04, SC-05)
+         * @description Needs Edit work items only (P-50). Neighbours are in the same space. Ranks are space-wide, so a list is ordered by rank among its own items.
+         */
+        post: operations["rankWorkItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/boards/{id}/planning": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The Scrum Backlog tab: active and future sprint sections, then the backlog (SC-01 to SC-05)
+         * @description Sprint sections carry header data (dates, goal, owner board, totals by category in the board's estimation statistic, assignees) and their rows. Rows are level-0 items with their sub-tasks nested (A-06); epics are never rows. The backlog is the first page; page on with GET /boards/{id}/planning/backlog. 409 NOT_A_SCRUM_BOARD.
+         */
+        get: operations["getBoardPlanning"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/boards/{id}/planning/backlog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Further pages of the Scrum backlog section */
+        get: operations["getBoardBacklogPage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/boards/{id}/sprints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sprints visible to a board, newest first; state=closed gives the completed ones (SC-17) */
+        get: operations["listBoardSprints"];
+        put?: never;
+        /**
+         * Create a future sprint named by the pattern, such as "PTB Sprint 4" (SC-06, A-11). Manage sprints
+         * @description Appears as the last future sprint. 409 NOT_A_SCRUM_BOARD.
+         */
+        post: operations["createSprint"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/boards/{id}/sprint-end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * End date for a duration preset: the last working day of the n-th week (SC-08, P-49)
+         * @description Uses the board's working days (Monday to Friday by default) and non-working dates.
+         */
+        get: operations["getSprintEndDate"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/boards/{id}/sprint-items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move work items between sprints and the backlog (SC-05). Manage sprints only (P-50)
+         * @description sprintId null is the backlog. Level-0 items only: 409 MOVE_PARENT_INSTEAD for a sub-task, EPIC_NOT_PLANNABLE for an epic, ITEM_ARCHIVED, SPRINT_STATE for a completed sprint. An item is in one open sprint at a time, so moving removes it from the previous one. Reordering inside a list is POST /work-items/{key}/rank and needs only Edit work items.
+         */
+        post: operations["moveItemsToSprint"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sprints/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A sprint, completed ones included (SC-17) */
+        get: operations["getSprint"];
+        put?: never;
+        post?: never;
+        /** Delete a future sprint; its items return to the backlog (SC-03). The owner board only */
+        delete: operations["deleteSprint"];
+        options?: never;
+        head?: never;
+        /**
+         * Edit name, goal and dates (SC-03). The owner board only (P-51)
+         * @description On an active sprint the start date is read-only. Both dates are optional on a future sprint. 409 SPRINT_STATE.
+         */
+        patch: operations["updateSprint"];
+        trace?: never;
+    };
+    "/api/v1/sprints/{id}/position": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move a future sprint to the top or bottom of the future sprints (SC-03) */
+        post: operations["placeSprint"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sprints/{id}/share": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Share a sprint with another Scrum board (SC-07). The owner board only */
+        post: operations["shareSprint"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sprints/{id}/share/{boardId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Stop sharing a sprint with a board */
+        delete: operations["unshareSprint"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sprints/{id}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start a future sprint (SC-08, SC-09). Manage sprints on the owner board or a sharing board (P-51)
+         * @description Dates are required and the end is after the start. With parallel sprints off a second start is refused: 409 SPRINT_ALREADY_ACTIVE. 409 SPRINT_STATE.
+         */
+        post: operations["startSprint"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sprints/{id}/complete-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What completing would do: counts, open items, blockers and destinations (SC-15, SC-16)
+         * @description Only items in the completing board's last column count as complete (P-07). boardId names the sharing board completing it. blockedBy lists open sub-tasks whose parent is already in the last column (P-09, P-19).
+         */
+        get: operations["getCompleteSprintPreview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sprints/{id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Complete an active sprint (SC-15, SC-16, P-09)
+         * @description Open level-0 items move, with their sub-tasks, to the destination (backlog, a sprint, or a new sprint named by the pattern); finished items stay in the closed sprint (SC-17). On a shared sprint only the completing board's items move. 409 SPRINT_HAS_OPEN_SUBTASKS with details.subtasks while an open sub-task has a parent in the last column. 400 when open items exist and no destination is given.
+         */
+        post: operations["completeSprint"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settings/parallel-sprints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Allow or forbid several active sprints per board (SC-09, A-12). Site admins only */
+        put: operations["setParallelSprints"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1558,6 +1988,10 @@ export interface components {
             message: string;
             /** @description Empty unless the error concerns specific fields. */
             fieldErrors: components["schemas"]["FieldErrorDto"][];
+            /** @description Present on a few errors, such as SPRINT_HAS_OPEN_SUBTASKS, with the facts the screen needs. */
+            details?: {
+                [key: string]: unknown;
+            };
         };
         HealthDto: {
             /** @enum {string} */
@@ -2244,10 +2678,10 @@ export interface components {
         };
         CreateSpaceDto: {
             /**
-             * @description Kanban only until Scrum arrives in BE-11 (P-03).
+             * @description The type of the space's first board (P-03). Scrum from Phase 2.
              * @enum {string}
              */
-            template: "kanban";
+            template: "kanban" | "scrum";
             name: string;
             /**
              * @description Unique. Keys of archived and trashed spaces stay taken.
@@ -2519,7 +2953,9 @@ export interface components {
         CreateWorkItemDto: {
             /** @description Rich text as HTML. */
             description?: string | null;
-            /** @description An active user. Needs Assign work items. */
+            /** @description Whom the description mentions with @. Active people who can see the space; each gets a Direct notification, and on edit only people newly mentioned. */
+            descriptionMentionedUserIds?: number[];
+            /** @description An active member of the space (a person with a role in it); USER_NOT_ASSIGNABLE otherwise. Needs Assign work items. */
             assigneeId?: number | null;
             /** @description An active user. Defaults to the creator on create. */
             reporterId?: number | null;
@@ -2563,6 +2999,13 @@ export interface components {
         ItemNamedRefDto: {
             id: number;
             name: string;
+        };
+        /** @enum {string} */
+        OpenSprintState: "future" | "active";
+        ItemSprintDto: {
+            id: number;
+            name: string;
+            state: components["schemas"]["OpenSprintState"];
         };
         ItemProgressDto: {
             /** @description Children not archived. */
@@ -2630,6 +3073,8 @@ export interface components {
             flagged: boolean;
             /** @description Position among its siblings; sorts in byte order. */
             rank: string;
+            /** @description The open sprint the item is in; a sub-task shows its parent's (A-06). Move it with POST /boards/{id}/sprint-items. */
+            sprint: (components["schemas"]["ItemSprintDto"] | null) & components["schemas"]["ItemSprintDto"];
             /** @description Zeroes for a sub-task. */
             childProgress: components["schemas"]["ItemProgressDto"];
             watcherCount: number;
@@ -2652,7 +3097,9 @@ export interface components {
         UpdateWorkItemDto: {
             /** @description Rich text as HTML. */
             description?: string | null;
-            /** @description An active user. Needs Assign work items. */
+            /** @description Whom the description mentions with @. Active people who can see the space; each gets a Direct notification, and on edit only people newly mentioned. */
+            descriptionMentionedUserIds?: number[];
+            /** @description An active member of the space (a person with a role in it); USER_NOT_ASSIGNABLE otherwise. Needs Assign work items. */
             assigneeId?: number | null;
             /** @description An active user. Defaults to the creator on create. */
             reporterId?: number | null;
@@ -2875,6 +3322,464 @@ export interface components {
             /** @description Defaults to the caller. Adding someone else needs Edit work items. */
             userId?: number;
         };
+        CreateBoardDto: {
+            /** @description Kanban or Scrum. */
+            type: components["schemas"]["BoardType"];
+            name: string;
+            /** @description Null or omitted: all work items of the space. 400 INVALID_FILTER with line and column otherwise. */
+            filterQuery?: string | null;
+        };
+        /** @enum {string} */
+        ColumnMode: "simplified" | "advanced";
+        BoardColumnStatusDto: {
+            id: number;
+            name: string;
+            category: components["schemas"]["StatusCategory"];
+            isFinal: boolean;
+            /** @description Work items in this status that the board filter lets through (not archived). */
+            itemCount: number;
+        };
+        BoardColumnDto: {
+            id: number;
+            /** @description Stored as typed; the board shows it in upper case. */
+            name: string;
+            position: number;
+            statuses: components["schemas"]["BoardColumnStatusDto"][];
+            minItems: number | null;
+            maxItems: number | null;
+            /** @description The last column counts as complete for the board (WF-11, P-07). */
+            isLast: boolean;
+        };
+        HiddenStatusDto: {
+            id: number;
+            name: string;
+            category: components["schemas"]["StatusCategory"];
+            isFinal: boolean;
+            /** @description Work items in this status that the board filter lets through (not archived). */
+            itemCount: number;
+        };
+        BoardDto: {
+            id: number;
+            name: string;
+            type: components["schemas"]["BoardType"];
+            /** @example PTB */
+            spaceKey: string;
+            /** @description Query text from the Phase 1 subset: space, type, status, assignee, labels, AND, ORDER BY Rank. */
+            filterQuery: string;
+            columnMode: components["schemas"]["ColumnMode"];
+            /** @description Kanban only (KB-04): the first column leaves the board for a Backlog tab. */
+            kanbanBacklog: boolean;
+            /** @description Kanban only (KB-06): hide final-status items this many days after they were resolved. */
+            doneHideDays: number;
+            columns: components["schemas"]["BoardColumnDto"][];
+            /** @description Statuses of the space's workflows that no column holds; their items are off the board (WF-07). */
+            hiddenStatuses: components["schemas"]["HiddenStatusDto"][];
+            /** @description Administer space: create, edit, configure columns, release, delete. */
+            canAdminister: boolean;
+            /**
+             * Format: date-time
+             * @description Pass back as expectedUpdatedAt when saving columns, to detect another admin's publish.
+             */
+            updatedAt: string;
+        };
+        UpdateBoardDto: {
+            name?: string;
+            /** @description Null: all work items of the space. */
+            filterQuery?: string | null;
+            /** @description Kanban only. */
+            kanbanBacklog?: boolean;
+            /** @description Kanban only. */
+            doneHideDays?: number;
+            /** @description 409 COLUMN_HOLDS_SEVERAL_STATUSES when switching to simplified while a column holds several. */
+            columnMode?: components["schemas"]["ColumnMode"];
+        };
+        ColumnInputDto: {
+            /** @description An existing column to keep; omit for a new one. Columns left out are deleted and their statuses go to hidden. */
+            id?: number;
+            name: string;
+            /** @description Statuses of the space's workflows. A status sits in one column at most. */
+            statusIds: number[];
+            minItems?: number | null;
+            maxItems?: number | null;
+        };
+        SaveColumnsDto: {
+            /** @description The whole layout, in order. At least one column. */
+            columns: components["schemas"]["ColumnInputDto"][];
+            /**
+             * Format: date-time
+             * @description The board's updatedAt when the editor opened; 409 BOARD_CHANGED if it moved on (configure-columns.md section 6).
+             */
+            expectedUpdatedAt?: string;
+        };
+        CardEpicDto: {
+            key: string;
+            name: string;
+        };
+        BoardCardDto: {
+            id: number;
+            key: string;
+            summary: string;
+            workType: components["schemas"]["ItemWorkTypeDto"];
+            status: components["schemas"]["ItemStatusDto"];
+            priority: (components["schemas"]["ItemPriorityDto"] | null) & components["schemas"]["ItemPriorityDto"];
+            assignee: (components["schemas"]["UserSummaryDto"] | null) & components["schemas"]["UserSummaryDto"];
+            labels: string[];
+            /** @description For a standard item its epic; for a sub-task its parent's epic. */
+            epic: (components["schemas"]["CardEpicDto"] | null) & components["schemas"]["CardEpicDto"];
+            /** @description Set on sub-tasks (parent key shown before the key). */
+            parentKey: string | null;
+            /** @description Parent summary, for the Sub-task grouping. */
+            parentSummary: string | null;
+            /** @example 2026-11-30 */
+            dueDate: string | null;
+            flagged: boolean;
+            /** @description Story points (Scrum cards). */
+            storyPoints: number | null;
+            /** @description Minutes. */
+            originalEstimateMinutes: number | null;
+            /** @description Sorts in byte order; rank within the whole space. */
+            rank: string;
+        };
+        BoardDataColumnDto: {
+            id: number;
+            name: string;
+            statuses: components["schemas"]["ItemStatusDto"][];
+            minItems: number | null;
+            maxItems: number | null;
+            isLast: boolean;
+            /** @description Cards in the column after board filter and sub-filter (before toolbar filters). WIP limits compare against this. */
+            count: number;
+            /** @description True when cards holds only the first 500 by rank. */
+            truncated: boolean;
+            /** @description In rank order. */
+            cards: components["schemas"]["BoardCardDto"][];
+        };
+        SprintRefDto: {
+            id: number;
+            name: string;
+            goal: string | null;
+            /** @example 2026-11-02 */
+            startDate: string | null;
+            /** @example 2026-11-06 */
+            endDate: string | null;
+        };
+        BoardDataDto: {
+            boardId: number;
+            name: string;
+            type: components["schemas"]["BoardType"];
+            /** @description With the Kanban backlog on, the first column is left out (see the backlog endpoint). */
+            columns: components["schemas"]["BoardDataColumnDto"][];
+            /** @description Scrum: the sprint shown. Null when none is active (show the empty state), and always null on Kanban. */
+            sprint: (components["schemas"]["SprintRefDto"] | null) & components["schemas"]["SprintRefDto"];
+            /** @description Scrum: every active sprint of this board, for the selector (SC-09). Empty on Kanban. */
+            activeSprints: components["schemas"]["SprintRefDto"][];
+            /** @description Work items in hidden statuses, for Administer space holders ("{n} work items in hidden statuses"); 0 for others. */
+            hiddenStatusItemCount: number;
+            /** @description Whether the caller may drag, create and flag (Edit work items and Transition). */
+            canEdit: boolean;
+            canAdminister: boolean;
+            /** Format: date-time */
+            generatedAt: string;
+        };
+        BacklogDto: {
+            /** @description The board's own first remaining column; null if the backlog column is the only one. */
+            boardColumnId: number | null;
+            boardColumnName: string | null;
+            /** @description Items in the board's first remaining column, read-only order. Up to 200. */
+            boardItems: components["schemas"]["BoardCardDto"][];
+            boardItemCount: number;
+            /** @description The first status of that column: dragging a backlog item onto the board is a transition to it. */
+            moveToStatusId: number | null;
+            backlogColumnName: string;
+            /** @description The backlog, ranked. Paged. */
+            items: components["schemas"]["BoardCardDto"][];
+            backlogCount: number;
+            nextCursor: string | null;
+            canEdit: boolean;
+        };
+        ReleaseItemDto: {
+            key: string;
+            summary: string;
+            workType: components["schemas"]["ItemWorkTypeDto"];
+        };
+        ReleasePreviewDto: {
+            columnName: string;
+            count: number;
+            /** @description Up to 50. */
+            items: components["schemas"]["ReleaseItemDto"][];
+        };
+        ReleaseDto: {
+            /** @description An unreleased version of the space. Give this or name. */
+            versionId?: number;
+            /** @description A new version. 409 NAME_TAKEN if one exists. */
+            name?: string;
+            /**
+             * @description Defaults to today.
+             * @example 2026-11-02
+             */
+            releaseDate?: string;
+            description?: string;
+        };
+        ReleaseResultDto: {
+            versionId: number;
+            versionName: string;
+            released: number;
+        };
+        RankDto: {
+            /**
+             * @description Put the item directly after this one.
+             * @example PTB-4
+             */
+            afterKey?: string;
+            /**
+             * @description Put the item directly before this one. Give one or both; with neither, the item goes first.
+             * @example PTB-5
+             */
+            beforeKey?: string;
+        };
+        /** @enum {string} */
+        EstimationStatistic: "story_points" | "original_estimate" | "issue_count" | "custom_field";
+        /** @enum {string} */
+        SprintState: "future" | "active" | "closed";
+        SprintBoardRefDto: {
+            id: number;
+            name: string;
+            spaceKey: string;
+        };
+        EstimateTotalDto: {
+            count: number;
+            /** @description By the board's statistic: minutes, story points, or the item count. */
+            estimate: number;
+        };
+        SprintTotalsDto: {
+            todo: components["schemas"]["EstimateTotalDto"];
+            in_progress: components["schemas"]["EstimateTotalDto"];
+            done: components["schemas"]["EstimateTotalDto"];
+        };
+        PlanningRowDto: {
+            id: number;
+            key: string;
+            summary: string;
+            workType: components["schemas"]["ItemWorkTypeDto"];
+            status: components["schemas"]["ItemStatusDto"];
+            priority: (components["schemas"]["ItemPriorityDto"] | null) & components["schemas"]["ItemPriorityDto"];
+            assignee: (components["schemas"]["UserSummaryDto"] | null) & components["schemas"]["UserSummaryDto"];
+            labels: string[];
+            /** @description For a standard item its epic; for a sub-task its parent's epic. */
+            epic: (components["schemas"]["CardEpicDto"] | null) & components["schemas"]["CardEpicDto"];
+            /** @description Set on sub-tasks (parent key shown before the key). */
+            parentKey: string | null;
+            /** @description Parent summary, for the Sub-task grouping. */
+            parentSummary: string | null;
+            /** @example 2026-11-30 */
+            dueDate: string | null;
+            flagged: boolean;
+            /** @description Story points (Scrum cards). */
+            storyPoints: number | null;
+            /** @description Minutes. */
+            originalEstimateMinutes: number | null;
+            /** @description Sorts in byte order; rank within the whole space. */
+            rank: string;
+            subtaskCount: number;
+            /** @description Its sub-tasks in rank order. They are never rows of their own (A-06). */
+            subtasks: components["schemas"]["BoardCardDto"][];
+        };
+        SprintSectionDto: {
+            id: number;
+            name: string;
+            goal: string | null;
+            state: components["schemas"]["SprintState"];
+            /** @example 2026-11-02 */
+            startDate: string | null;
+            /** @example 2026-11-06 */
+            endDate: string | null;
+            /** @description Order among future sprints. */
+            position: number;
+            /** Format: date-time */
+            completedAt: string | null;
+            /** @description The board that owns it: only that board edits, reorders or deletes it (P-51). */
+            ownerBoard: components["schemas"]["SprintBoardRefDto"];
+            /** @description Other boards it is shared with (SC-07). */
+            sharedWith: components["schemas"]["SprintBoardRefDto"][];
+            /** @description Work items in it, sub-tasks included. */
+            itemCount: number;
+            /** @description The caller holds Manage sprints on the owner board or a sharing board: Start and Complete (P-51). */
+            canManage: boolean;
+            /** @description The caller holds Manage sprints in the owner board's space: Edit, reorder, delete, share. */
+            canEdit: boolean;
+            /** @description Sums by status category (P-07), sub-tasks included. */
+            totals: components["schemas"]["SprintTotalsDto"];
+            /** @description Distinct assignees, up to 20. */
+            assignees: components["schemas"]["UserSummaryDto"][];
+            /** @description Shared from another board (SC-07): show "from {ownerBoard}". */
+            fromOtherBoard: boolean;
+            /** @description Level-0 items of the board's filter in this sprint, in rank order. */
+            rows: components["schemas"]["PlanningRowDto"][];
+        };
+        BacklogSectionDto: {
+            /** @description Null on the last page. */
+            nextCursor: string | null;
+            /** @description Items in no open sprint and not finished in a closed one, in rank order. Epics and sub-tasks are not rows. */
+            rows: components["schemas"]["PlanningRowDto"][];
+            count: number;
+        };
+        PlanningDto: {
+            boardId: number;
+            estimationStatistic: components["schemas"]["EstimationStatistic"];
+            /** @description Site setting (SC-09, A-12): off means a second Start is refused. */
+            parallelSprints: boolean;
+            /** @description Manage sprints on this board's space: create, move between sprints, start, complete. */
+            canManage: boolean;
+            /** @description Edit work items: reorder within a list, estimates. */
+            canEdit: boolean;
+            /** @description Active sprints in start order, then future sprints in position order. */
+            sprints: components["schemas"]["SprintSectionDto"][];
+            backlog: components["schemas"]["BacklogSectionDto"];
+        };
+        SprintDto: {
+            id: number;
+            name: string;
+            goal: string | null;
+            state: components["schemas"]["SprintState"];
+            /** @example 2026-11-02 */
+            startDate: string | null;
+            /** @example 2026-11-06 */
+            endDate: string | null;
+            /** @description Order among future sprints. */
+            position: number;
+            /** Format: date-time */
+            completedAt: string | null;
+            /** @description The board that owns it: only that board edits, reorders or deletes it (P-51). */
+            ownerBoard: components["schemas"]["SprintBoardRefDto"];
+            /** @description Other boards it is shared with (SC-07). */
+            sharedWith: components["schemas"]["SprintBoardRefDto"][];
+            /** @description Work items in it, sub-tasks included. */
+            itemCount: number;
+            /** @description The caller holds Manage sprints on the owner board or a sharing board: Start and Complete (P-51). */
+            canManage: boolean;
+            /** @description The caller holds Manage sprints in the owner board's space: Edit, reorder, delete, share. */
+            canEdit: boolean;
+        };
+        SprintListDto: {
+            /** @description Null on the last page. */
+            nextCursor: string | null;
+            items: components["schemas"]["SprintDto"][];
+        };
+        CreateSprintDto: {
+            /** @description Defaults to the pattern, "PTB Sprint 4": one more than the highest number used in the space (A-11). */
+            name?: string;
+        };
+        SprintEndDto: {
+            /**
+             * @description The last working day of the n-th week by the board's working days (P-49).
+             * @example 2026-10-30
+             */
+            endDate: string;
+        };
+        MoveToSprintDto: {
+            /**
+             * @description Level-0 work items (sub-tasks go with their parent; epics are never placed).
+             * @example [
+             *       "PTB-3"
+             *     ]
+             */
+            keys: string[];
+            /** @description A future or active sprint visible to this board, or null for the backlog. */
+            sprintId: number | null;
+            /**
+             * @description Also put them at the top or bottom of the target list (Move to top, Move to bottom). Without it ranks are unchanged; use POST /work-items/{key}/rank for exact drops.
+             * @enum {string}
+             */
+            placement?: "top" | "bottom";
+        };
+        MovedDto: {
+            moved: number;
+        };
+        UpdateSprintDto: {
+            name?: string;
+            goal?: string | null;
+            /**
+             * @description Read-only on an active sprint.
+             * @example 2026-11-02
+             */
+            startDate?: string | null;
+            /** @example 2026-11-06 */
+            endDate?: string | null;
+        };
+        SprintPlacementDto: {
+            /**
+             * @description Among future sprints.
+             * @enum {string}
+             */
+            placement: "top" | "bottom";
+        };
+        ShareSprintDto: {
+            /** @description A Scrum board to share the sprint with. */
+            boardId: number;
+        };
+        StartSprintDto: {
+            name?: string;
+            /** @example 2026-11-02 */
+            startDate: string;
+            /**
+             * @description After the start date.
+             * @example 2026-11-06
+             */
+            endDate: string;
+            goal?: string | null;
+        };
+        OpenSubtaskDto: {
+            key: string;
+            summary: string;
+            status: components["schemas"]["ItemStatusDto"];
+            parentKey: string;
+        };
+        SprintItemRefDto: {
+            key: string;
+            summary: string;
+            workType: components["schemas"]["ItemWorkTypeDto"];
+            status: components["schemas"]["ItemStatusDto"];
+        };
+        CompletePreviewDto: {
+            /** @description The completing board's last column: only items in it count as complete (P-07, SC-16). */
+            lastColumnName: string;
+            /** @description Sub-tasks included. */
+            completed: number;
+            /** @description Sub-tasks included. */
+            open: number;
+            /** @description Some open sub-task moves along with an open parent (P-09). */
+            subtasksMoveWithParent: boolean;
+            /** @description Open sub-tasks under a parent already in the last column; completion is blocked while any exist (P-09, P-19). Up to 50. */
+            blockedBy: components["schemas"]["OpenSubtaskDto"][];
+            blockedCount: number;
+            /** @description Open work items that would move, up to 50. */
+            openItems: components["schemas"]["SprintItemRefDto"][];
+            /** @description Other boards sharing the sprint; only this board's items move (SC-07). */
+            sharedWith: components["schemas"]["SprintBoardRefDto"][];
+            /** @description Where open items can go: future sprints in order, then other active sprints when parallel sprints are on. */
+            destinations: components["schemas"]["SprintDto"][];
+        };
+        CompleteDestinationDto: {
+            /** @enum {string} */
+            type: "backlog" | "sprint" | "new";
+            /** @description For type sprint: a future sprint, or another active one. */
+            sprintId?: number;
+        };
+        CompleteSprintDto: {
+            /** @description The board completing it, for a shared sprint; defaults to the owner. Only its items move. */
+            boardId?: number;
+            /** @description Required when open work items exist (400 otherwise). */
+            destination?: components["schemas"]["CompleteDestinationDto"];
+        };
+        CompleteResultDto: {
+            completed: number;
+            moved: number;
+            /** @description Where the open items went; null for the backlog or when none were open. */
+            destination: (components["schemas"]["SprintDto"] | null) & components["schemas"]["SprintDto"];
+        };
+        ParallelSprintsDto: {
+            enabled: boolean;
+        };
         PageInfoDto: {
             /** @description Null on the last page. */
             nextCursor: string | null;
@@ -2912,6 +3817,53 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    streamSpaceEvents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description text/event-stream */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["ErrorResponseDto"];
                 };
             };
         };
@@ -9523,6 +10475,1676 @@ export interface operations {
             };
             /** @description Conflict with current state */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    createBoard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                spaceKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateBoardDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    getBoard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    deleteBoard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    updateBoard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateBoardDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    saveBoardColumns: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveColumnsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    getBoardData: {
+        parameters: {
+            query?: {
+                /** @description Scrum: which active sprint to show when several are active; defaults to the first started. */
+                sprintId?: number;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardDataDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    getKanbanBacklog: {
+        parameters: {
+            query?: {
+                /** @description Opaque; pass back nextCursor from the previous page. */
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BacklogDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    getReleasePreview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleasePreviewDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    releaseBoard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReleaseDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseResultDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    rankWorkItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RankDto"];
+            };
+        };
+        responses: {
+            /** @description The new rank. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        rank: string;
+                    };
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    getBoardPlanning: {
+        parameters: {
+            query?: {
+                /** @description Opaque; pass back nextCursor from the previous page. */
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanningDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    getBoardBacklogPage: {
+        parameters: {
+            query?: {
+                /** @description Opaque; pass back nextCursor from the previous page. */
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BacklogSectionDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    listBoardSprints: {
+        parameters: {
+            query?: {
+                /** @description Opaque; pass back nextCursor from the previous page. */
+                cursor?: string;
+                limit?: number;
+                state?: components["schemas"]["SprintState"];
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SprintListDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    createSprint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateSprintDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SprintDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    getSprintEndDate: {
+        parameters: {
+            query: {
+                start: string;
+                weeks: number;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SprintEndDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    moveItemsToSprint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveToSprintDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MovedDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    getSprint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SprintDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    deleteSprint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    updateSprint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSprintDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SprintDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    placeSprint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SprintPlacementDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SprintDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    shareSprint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShareSprintDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SprintDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    unshareSprint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                boardId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    startSprint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartSprintDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SprintDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    getCompleteSprintPreview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompletePreviewDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    completeSprint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompleteSprintDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompleteResultDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    setParallelSprints: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ParallelSprintsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParallelSprintsDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

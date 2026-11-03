@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { FolderKanban, LayoutGrid, Plus } from 'lucide-react';
+import { FolderKanban, LayoutGrid, Plus, SquareKanban } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { NavLink, matchPath, useLocation } from 'react-router-dom';
 import { api, unwrap } from '../api/client';
@@ -26,10 +26,12 @@ export function SpacesSection({ collapsed, isAdmin, expanded, onExpandedChange }
     staleTime: 60_000,
   });
   const nodes: TreeNode[] = useMemo(
-    () => (spaces.data?.items ?? []).map((s) => ({ id: s.key, label: s.name, to: `/spaces/${s.key}`, icon: <SpaceIcon icon={s.icon} /> })),
+    () => (spaces.data?.items ?? []).map((s) => ({ id: s.key, label: s.name, to: `/spaces/${s.key}`, icon: <SpaceIcon icon={s.icon} />,
+      children: s.boards.length ? s.boards.map((b) => ({ id: `board:${b.id}`, label: b.name, to: `/spaces/${s.key}/boards/${b.id}`, icon: <SquareKanban size={16} aria-hidden="true" /> })) : undefined })),
     [spaces.data],
   );
-  const selected = matchPath('/spaces/:key/*', pathname)?.params.key;
+  const boardMatch = matchPath('/spaces/:key/boards/:id/*', pathname);
+  const selected = boardMatch ? `board:${boardMatch.params.id}` : matchPath('/spaces/:key/*', pathname)?.params.key;
   const moreLabel = t('sidebar.moreSpaces');
   const moreLink = (
     <NavLink to="/spaces" end className={styles.navItem} aria-label={collapsed ? moreLabel : undefined}>
@@ -55,7 +57,7 @@ export function SpacesSection({ collapsed, isAdmin, expanded, onExpandedChange }
       )}
       {spaces.isSuccess && nodes.length === 0 && <p className={styles.sectionNote}>{t('sidebar.noSpaces')}</p>}
       {nodes.length > 0 && (
-        <TreeNav aria-label={t('sidebar.spacesTree')} nodes={nodes} selectedId={selected} expandedIds={new Set(expanded)} onExpandedChange={(ids) => onExpandedChange([...ids])} />
+        <TreeNav aria-label={t('sidebar.spacesTree')} nodes={nodes} selectedId={selected} expandedIds={new Set([...expanded, ...(boardMatch ? [boardMatch.params.key ?? ''] : [])])} onExpandedChange={(ids) => onExpandedChange([...ids])} />
       )}
       <ul className={styles.navList}><li>{moreLink}</li></ul>
       {creating && <CreateSpaceDialog onClose={() => setCreating(false)} />}
