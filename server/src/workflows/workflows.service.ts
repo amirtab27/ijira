@@ -284,7 +284,7 @@ export class WorkflowsService {
   /** What giving this work type that workflow would need mapped. */
   async schemeImpact(spaceId: number, workTypeId: number, workflowId: number): Promise<MigrationImpactDto> {
     const type = await this.loadWorkType(this.db, spaceId, workTypeId);
-    await this.assignable(this.db, workflowId);
+    await this.assignable(this.db, workflowId, false, spaceId);
     const required = type.workflow_id === workflowId ? [] : await this.outsideHolding(this.db, type.id, workflowId);
     return { requiredMappings: required, boards: await this.boards(this.db, required) };
   }
@@ -294,7 +294,7 @@ export class WorkflowsService {
     await this.db.transaction().execute(async (trx) => {
       const type = await this.loadWorkType(trx, spaceId, workTypeId, true);
       if (type.workflow_id === dto.workflowId) return;
-      await this.assignable(trx, dto.workflowId, true);
+      await this.assignable(trx, dto.workflowId, true, spaceId);
       const target = await trx.selectFrom('workflow_statuses').select('status_id').where('workflow_id', '=', dto.workflowId).execute();
       const required = await this.outsideHolding(trx, type.id, dto.workflowId);
       this.checkMappings(required, dto.mappings ?? [], new Set(target.map((t) => t.status_id)));
@@ -337,6 +337,7 @@ export class WorkflowsService {
         'w.is_template',
         'w.version',
         'w.updated_at',
+        sql<string | null>`(SELECT key FROM spaces WHERE id = w.owner_space_id)`.as('owner_space_key'),
         sql<boolean>`w.draft IS NOT NULL`.as('has_draft'),
         sql<number>`(SELECT count(*)::int FROM workflow_statuses ws WHERE ws.workflow_id = w.id)`.as('status_count'),
         sql<number>`(SELECT count(DISTINCT t.space_id)::int FROM work_types t JOIN spaces sp ON sp.id = t.space_id
@@ -354,6 +355,7 @@ export class WorkflowsService {
     is_template: boolean;
     version: number;
     updated_at: unknown;
+    owner_space_key: string | null;
     has_draft: boolean;
     status_count: number;
     space_count: number;
@@ -364,6 +366,7 @@ export class WorkflowsService {
       name: r.name,
       description: r.description,
       isTemplate: r.is_template,
+      ownerSpaceKey: r.owner_space_key,
       version: r.version,
       hasDraft: r.has_draft,
       statusCount: r.status_count,
@@ -514,11 +517,12 @@ export class WorkflowsService {
     return type;
   }
 
-  private async assignable(db: Database, workflowId: number, lock = false): Promise<void> {
-    let q = db.selectFrom('workflows').select('version').where('id', '=', workflowId).where('deleted_at', 'is', null);
+  private async assignable(db: Database, workflowId: number, lock = false, spaceId?: number): Promise<void> {
+    let q = db.selectFrom('workflows').select(['version', 'owner_space_id']).where('id', '=', workflowId).where('deleted_at', 'is', null);
     if (lock) q = q.forShare();
     const w = await q.executeTakeFirst();
-    if (!w || w.version === 0) {
+    // A workflow a space owns (made when a board column added a status) is for that space only.
+    if (!w || w.version === 0 || (w.owner_space_id !== null && w.owner_space_id !== spaceId)) {
       throw new ApiError(HttpStatus.BAD_REQUEST, 'WORKFLOW_NOT_AVAILABLE', 'Choose a published workflow.', [{ field: 'workflowId', message: 'Choose a published workflow.' }]);
     }
   }

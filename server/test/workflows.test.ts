@@ -76,7 +76,8 @@ describe('statuses, workflows and transitions (BE-3)', () => {
   describe('statuses (WF-01, WF-02, P-21, P-24, Q6)', () => {
     it('seeds To Do, In Progress and Done, only Done final, readable by anyone signed in', async () => {
       const user = await h.person();
-      const items = (await user.agent.get('/api/v1/statuses').expect(200)).body.items as (Status & { usage: unknown })[];
+      // Other test files add statuses to this shared database, so look at the three seeded ones only.
+      const items = ((await user.agent.get('/api/v1/statuses').query({ limit: 200 }).expect(200)).body.items as (Status & { usage: unknown })[]).filter((x) => ['To Do', 'In Progress', 'Done'].includes(x.name));
       expect(items.slice(0, 3).map((s) => [s.name, s.category, s.isFinal, s.usage])).toEqual([
         ['To Do', 'todo', false, null],
         ['In Progress', 'in_progress', false, null],

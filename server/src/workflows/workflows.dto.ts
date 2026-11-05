@@ -255,6 +255,7 @@ export class WorkflowSummaryDto {
   @ApiProperty({ type: String }) name!: string;
   @ApiProperty({ type: String, nullable: true }) description!: string | null;
   @ApiProperty({ type: Boolean, description: 'The locked default new spaces use (provisional rule). Copy it to change it.' }) isTemplate!: boolean;
+  @ApiProperty({ type: String, nullable: true, description: 'Set when a board administrator\'s new column made the space its own copy of a workflow; only that space can use it. Site admins can still edit it.' }) ownerSpaceKey!: string | null;
   @ApiProperty({ type: Number, description: 'Publishes so far. 0: never published, so no work type can use it yet.' }) version!: number;
   @ApiProperty({ type: Boolean }) hasDraft!: boolean;
   @ApiProperty({ type: Number, description: 'In the published version.' }) statusCount!: number;

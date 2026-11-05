@@ -22,11 +22,17 @@ Saved filters (SE-04)
 - Stars: `PUT`/`DELETE /me/stars/filter/{id}` now work for filters the caller can see; `GET /me/stars` includes them with `kind: filter` (space fields are null).
 - Boards can follow a filter: `savedFilterId` on `POST /spaces/{key}/boards` and `PATCH /boards/{id}`; `BoardDto.savedFilter` names it and `filterQuery` shows its query live. The board keeps its own order. `savedFilterId: null` stops following and keeps the current query.
 
+Board columns create statuses (PO decision, applies to Kanban and Scrum boards)
+- `PUT /boards/{id}/columns`: a column without an `id` may carry `createStatus: {category?}` (default `in_progress`; never final). The server creates a status named like the column (or reuses an existing status of that name, ignoring case, unless another column of the submitted layout holds it: 409 `STATUS_NAME_TAKEN`, `fieldErrors[].field` `columns.{i}.name`), and makes it usable in the board's space. Board administrators can do this (`BoardDto.canConfigure`); no site admin is needed. It is one atomic call: if any part of the save fails, no status or workflow is left behind. `createStatus` on an existing column is 400.
+- How it stays inside P-41 and P-42: shared workflows are never edited. The first time a status has to be added, each workflow the space's work types use is copied into a workflow the space owns (`WorkflowSummaryDto.ownerSpaceKey`), the space's work types switch to the copy (same statuses and transitions, so items and people notice nothing), and the new status is added to the copy with a move from any status into it; if a copy is not any-to-any it also gets moves out to the statuses nothing else reaches. Later additions edit the space's copy. The seeded default workflow stays locked. Site admins can still open and edit the copy. A workflow a space owns cannot be assigned by another space (`WORKFLOW_NOT_AVAILABLE`).
+- Audit: `status.create`, `workflow.copy`, `workflow.status_add` and `board.columns` are recorded against the board administrator.
+- `WorkflowSummaryDto.ownerSpaceKey` is new (null for shared workflows).
+
 Other
 - `ErrorResponseDto.details` is used by `FILTER_IN_USE`.
 - Search is indexed (trigram indexes on key, summary and description text): at 100,000 work items global search answers in about 0.3 s and query searches in 0.2 to 0.5 s on a development machine (`PERF=1 npx vitest run test/perf.test.ts`).
 
-Contract: 2642fce78fa49bcb
+Contract: f8413787e19536d2
 
 ## 0.10.0 (BE-7, search, For you, Summary)
 

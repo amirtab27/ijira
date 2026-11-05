@@ -448,6 +448,7 @@ export interface Workflows {
   id: Generated<number>;
   is_template: Generated<boolean>;
   name: string;
+  owner_space_id: number | null;
   updated_at: Generated<Timestamp>;
   version: Generated<number>;
 }

@@ -65,10 +65,21 @@ export class UpdateBoardDto {
   @ApiPropertyOptional({ enum: COLUMN_MODES, enumName: 'ColumnMode', description: '409 COLUMN_HOLDS_SEVERAL_STATUSES when switching to simplified while a column holds several.' }) @OmitOnly() @IsEnum(COLUMN_MODES) columnMode?: 'simplified' | 'advanced';
 }
 
+export class NewStatusDto {
+  @ApiPropertyOptional({ enum: ['todo', 'in_progress', 'done'], enumName: 'StatusCategory', default: 'in_progress', description: 'The category of the new status. It is never marked final here (the final flag is a site admin setting, P-21).' })
+  @OmitOnly() @IsEnum(['todo', 'in_progress', 'done']) category?: 'todo' | 'in_progress' | 'done';
+}
+
 export class ColumnInputDto {
   @ApiPropertyOptional({ type: Number, description: 'An existing column to keep; omit for a new one. Columns left out are deleted and their statuses go to hidden.' }) @OmitOnly() @IsInt() id?: number;
   @ApiProperty({ type: String, minLength: 1, maxLength: 40 }) @Trim() @IsString() @Length(1, 40, { message: 'Column name must be 1 to 40 characters' }) name!: string;
   @ApiProperty({ type: [Number], description: 'Statuses of the space\'s workflows. A status sits in one column at most.' }) @IsArray() @ArrayMaxSize(50) @IsInt({ each: true }) statusIds!: number[];
+  @ApiPropertyOptional({
+    type: NewStatusDto,
+    description:
+      'On a new column (no id): also create a status named like the column, in this category, and put it in the column. Board administrators can do this. If a status of that name exists it is reused, unless another column of this layout holds it (409 STATUS_NAME_TAKEN). The status is added to the space\'s workflows through a copy the space owns; shared workflows are not edited.',
+  })
+  @OmitOnly() @ValidateNested() @Type(() => NewStatusDto) createStatus?: NewStatusDto;
   @ApiPropertyOptional({ type: Number, nullable: true, minimum: 0 }) @IsOptional() @IsInt() @Min(0) minItems?: number | null;
   @ApiPropertyOptional({ type: Number, nullable: true, minimum: 0 }) @IsOptional() @IsInt() @Min(0) maxItems?: number | null;
 }

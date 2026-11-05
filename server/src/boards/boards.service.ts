@@ -14,6 +14,7 @@ import { ItemGate } from '../work-items/item-gate.service';
 import { findItem, recordHistory } from '../work-items/item-support';
 import { FiltersService } from '../filters/filters.service';
 import { IqlService } from '../iql/iql.service';
+import { SpaceWorkflowService } from './space-workflow.service';
 import { BoardDisplayService } from './board-display.service';
 import { allItemsFilter, filterCondition, FilterSyntaxError, ParsedFilter, parseBoardFilter } from './board-filter';
 import {
@@ -97,6 +98,7 @@ export class BoardsService {
     private readonly display: BoardDisplayService,
     private readonly iql: IqlService,
     private readonly filters: FiltersService,
+    private readonly spaceFlow: SpaceWorkflowService,
   ) {}
 
   // ---------- Access ----------
@@ -314,6 +316,23 @@ export class BoardsService {
         throw ApiError.conflict('BOARD_CHANGED', 'This board\'s columns changed. Reload to see the latest.');
       }
       const existing = await this.columnsOf(trx, id);
+      // New columns that ask for a status get one first, so it is a normal status of the space's workflows below.
+      const layout = dto.columns.map((c) => ({ ...c, statusIds: [...c.statusIds] }));
+      const createErrors: FieldError[] = [];
+      for (const [i, c] of layout.entries()) {
+        if (!c.createStatus) continue;
+        if (c.id !== undefined) {
+          createErrors.push({ field: `columns.${i}.createStatus`, message: 'A status can be created only for a new column.' });
+          continue;
+        }
+        const usedElsewhere = new Set(layout.flatMap((o, j) => (j === i ? [] : o.statusIds)));
+        const space = await trx.selectFrom('spaces').select(['id', 'key']).where('id', '=', board.space_id).executeTakeFirstOrThrow();
+        const statusId = await this.spaceFlow.statusForColumn(trx, space, c.name, c.createStatus.category ?? 'in_progress', usedElsewhere, `columns.${i}.name`, user.id);
+        if (c.statusIds.includes(statusId)) createErrors.push({ field: `columns.${i}.statusIds`, message: 'This column already holds that status.' });
+        c.statusIds.push(statusId);
+      }
+      if (createErrors.length) throw ApiError.validation(createErrors);
+      dto = { ...dto, columns: layout };
       const available = new Set((await availableStatuses(trx, board.space_id)).map((s) => s.id));
       const errors: FieldError[] = [];
       const seen = new Set<number>();
