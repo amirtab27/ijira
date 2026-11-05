@@ -53,3 +53,4 @@
 .sprintBar { display: flex; align-items: center; gap: var(--space-200); padding: var(--space-200) var(--space-300) 0; flex-wrap: wrap; }
 .dragHandle { background: none; border: 0; padding: 0; cursor: grab; color: var(--color-text-subtle); display: inline-flex; align-items: center; touch-action: none; }
 .dragHandle:focus-visible { outline: 2px solid var(--color-border-focus); }
+.addColumn { flex: none; padding-top: var(--space-050); }

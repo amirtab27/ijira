@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { MoreHorizontal } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useMe } from '../../app/session';
 import { api, ApiError, unwrap, type ApiSchemas } from '../../api/client';
 import { Button, DropdownMenu, InlineEdit, MessageBanner, Modal, RadioGroup, Skeleton, Tag, TextField } from '../../components';
 import { t } from '../../i18n';
@@ -17,6 +18,7 @@ const num = (v: string): number | null => (v.trim() === '' ? null : Number(v));
 
 /** Configure columns (configure-columns.md). Simplified applies each change; Advanced applies on Publish (WF-08). */
 export function ConfigureColumns({ boardId, onClose }: { boardId: number; onClose: () => void }) {
+  const me = useMe().data;
   const queryClient = useQueryClient();
   const query = useQuery({ queryKey: ['board', boardId], queryFn: () => unwrap(api.GET('/api/v1/boards/{id}', { params: { path: { id: boardId } } })), retry: false });
   const board = query.data;
@@ -28,6 +30,7 @@ export function ConfigureColumns({ boardId, onClose }: { boardId: number; onClos
   const [saving, setSaving] = useState(false);
   const [announce, setAnnounce] = useState('');
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [deleting, setDeleting] = useState<string | null>(null);
 
   useEffect(() => { if (board) { setMode(board.columnMode); setCols(toCols(board)); setDirty(false); } }, [board]);
   if (query.isError) return <Modal open onOpenChange={(o) => { if (!o) onClose(); }} title={t('boardAdmin.colTitle')} footer={<Button onClick={onClose}>{t('boardAdmin.close')}</Button>}><MessageBanner type="error">{t('boardAdmin.colLoadFailed')}</MessageBanner></Modal>;
@@ -82,6 +85,11 @@ export function ConfigureColumns({ boardId, onClose }: { boardId: number; onClos
     change(next);
   };
   const remove = (key: string) => change(cols.filter((c) => c.key !== key));
+  const itemsIn = (c: Col) => c.statusIds.reduce((n, id) => n + (all.get(id)?.itemCount ?? 0), 0);
+  const requestRemove = (key: string) => {
+    const c = cols.find((x) => x.key === key);
+    if (c && c.statusIds.length > 0) setDeleting(key); else remove(key);
+  };
   const add = () => change([...cols, { key: `n${Date.now()}`, name: `Column ${cols.length + 1}`, statusIds: [], min: '', max: '' }]);
 
   const switchMode = async (next: 'simplified' | 'advanced') => {
@@ -137,7 +145,7 @@ export function ConfigureColumns({ boardId, onClose }: { boardId: number; onClos
                       items={[
                         { id: 'left', label: t('boardAdmin.moveLeft'), disabled: i === 0, onSelect: () => reorder(i, -1) },
                         { id: 'right', label: t('boardAdmin.moveRight'), disabled: isLast, onSelect: () => reorder(i, 1) },
-                        ...(cols.length > 1 ? [{ id: 'delete', label: t('boardAdmin.deleteColumn'), destructive: true, onSelect: () => remove(c.key) }] : []),
+                        ...(cols.length > 1 ? [{ id: 'delete', label: t('boardAdmin.deleteColumn'), destructive: true, onSelect: () => requestRemove(c.key) }] : []),
                       ]}
                       trigger={<Button variant="icon" size="compact" label={`${c.name}: ${t('boardAdmin.menu')}`} icon={<MoreHorizontal size={16} aria-hidden="true" />} />}
                     />
@@ -164,6 +172,11 @@ export function ConfigureColumns({ boardId, onClose }: { boardId: number; onClos
             })}
             <Button onClick={add}>{t('boardAdmin.addColumn')}</Button>
           </div>
+          {cols.some((c) => c.statusIds.length === 0) && hidden.length === 0 && (
+            <MessageBanner type="information" action={me?.siteRole === 'admin' ? <Link to="/settings/statuses">{t('boardAdmin.statusesLink')}</Link> : undefined}>
+              {t('boardAdmin.noStatusFree')} {t(me?.siteRole === 'admin' ? 'boardAdmin.noStatusAdmin' : 'boardAdmin.noStatusOthers')}
+            </MessageBanner>
+          )}
           <section aria-label={t('boardAdmin.hiddenHeading')}>
             <h3 className={styles.groupLabel}>{hiddenItems > 0 ? t('boardAdmin.hiddenHeadingCount', { count: hiddenItems }) : t('boardAdmin.hiddenHeading')}</h3>
             <p className={styles.meta}>{t('boardAdmin.hiddenSentence')}</p>
@@ -178,6 +191,16 @@ export function ConfigureColumns({ boardId, onClose }: { boardId: number; onClos
           </section>
         </div>
       </Modal>
+      {deleting && (() => {
+        const c = cols.find((x) => x.key === deleting);
+        const n = c ? itemsIn(c) : 0;
+        return (
+          <Modal open onOpenChange={(o) => { if (!o) setDeleting(null); }} size="small" title={t('boardAdmin.deleteColumnTitle', { name: c?.name ?? '' })}
+            footer={<><Button variant="subtle" onClick={() => setDeleting(null)}>{t('common.cancel')}</Button><Button variant="danger" onClick={() => { remove(deleting); setDeleting(null); }}>{t('boardAdmin.deleteColumnConfirm')}</Button></>}>
+            {n > 0 ? t('boardAdmin.deleteColumnBody', { count: n }) : t('boardAdmin.deleteColumnEmpty')}
+          </Modal>
+        );
+      })()}
       {confirmDiscard && (
         <Modal open onOpenChange={(o) => { if (!o) setConfirmDiscard(false); }} size="small" title={t('boardAdmin.discardTitle')}
           footer={<><Button variant="subtle" onClick={() => setConfirmDiscard(false)}>{t('dialog.keepEditing')}</Button><Button variant="primary" onClick={onClose}>{t('dialog.discard')}</Button></>}>

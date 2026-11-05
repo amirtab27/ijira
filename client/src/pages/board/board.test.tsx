@@ -259,3 +259,67 @@ describe('sidebar state (DEF-003)', () => {
     await waitFor(() => expect(calls.find((c) => c.method === 'PUT' && c.path.endsWith('/sidebar'))?.body).toMatchObject({ value: { collapsed: false } }));
   });
 });
+
+describe('editing columns on the board (WF-08)', () => {
+  const cols = [
+    { id: 1, name: 'To Do', position: 0, statuses: [{ id: 1, name: 'To Do', category: 'todo', isFinal: false, itemCount: 2 }], minItems: null, maxItems: null, isLast: false },
+    { id: 3, name: 'Done', position: 1, statuses: [{ id: 3, name: 'Done', category: 'done', isFinal: true, itemCount: 0 }], minItems: null, maxItems: null, isLast: true },
+  ];
+  const setup = (over: object = {}) => mock({
+    'GET /api/v1/boards/4': () => ({ status: 200, body: boardDto({ columns: cols, ...over }) }),
+    'PUT /api/v1/boards/4/columns': () => ({ status: 200, body: boardDto({ columns: cols }) }),
+  });
+
+  it('administrators see Add column and a menu on each header without opening other menus', async () => {
+    setup();
+    renderApp('/spaces/PTB/boards/4');
+    expect(await screen.findByRole('button', { name: 'Add column' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Column actions for To Do' })).toBeInTheDocument();
+  });
+
+  it('others, and Advanced mode, get plain headers', async () => {
+    setup({ canConfigure: false });
+    const first = renderApp('/spaces/PTB/boards/4');
+    await screen.findByRole('region', { name: 'To Do column' });
+    expect(screen.queryByRole('button', { name: 'Add column' })).not.toBeInTheDocument();
+    first.unmount();
+    setup({ columnMode: 'advanced' });
+    renderApp('/spaces/PTB/boards/4');
+    await screen.findByRole('region', { name: 'To Do column' });
+    expect(screen.queryByRole('button', { name: 'Add column' })).not.toBeInTheDocument();
+  });
+
+  it('renames, moves and deletes in place, saving the whole layout each time', async () => {
+    const user = userEvent.setup();
+    const { calls } = setup();
+    renderApp('/spaces/PTB/boards/4');
+    const puts = () => calls.filter((c) => c.method === 'PUT').map((c) => c.body as { columns: Array<{ id: number; name: string }> });
+    await user.click(await screen.findByRole('button', { name: 'Column actions for To Do' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Rename' }));
+    const rename = await screen.findByRole('dialog', { name: 'Rename column' });
+    await user.clear(within(rename).getByLabelText(/Column name/));
+    await user.type(within(rename).getByLabelText(/Column name/), 'Ready');
+    await user.click(within(rename).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(puts().at(-1)?.columns[0]).toMatchObject({ id: 1, name: 'Ready' }));
+    await user.click(screen.getByRole('button', { name: 'Column actions for To Do' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Move right' }));
+    await waitFor(() => expect(puts().at(-1)?.columns.map((c) => c.id)).toEqual([3, 1]));
+    await user.click(screen.getByRole('button', { name: 'Column actions for To Do' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
+    const confirm = await screen.findByRole('dialog', { name: 'Delete To Do?' });
+    expect(within(confirm).getByText('Its statuses move to Hidden. 2 work items leave the board.')).toBeInTheDocument();
+    await user.click(within(confirm).getByRole('button', { name: 'Delete column' }));
+    await waitFor(() => expect(puts().at(-1)?.columns.map((c) => c.id)).toEqual([3]));
+  });
+
+  it('Add column asks for a name and a category defaulting to In Progress', async () => {
+    const user = userEvent.setup();
+    setup();
+    renderApp('/spaces/PTB/boards/4');
+    await user.click(await screen.findByRole('button', { name: 'Add column' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add column' });
+    expect(within(dialog).getByRole('combobox', { name: /Status category/ })).toHaveAttribute('placeholder', 'In Progress');
+    await user.click(within(dialog).getByRole('button', { name: 'Add' }));
+    expect(await within(dialog).findByText('Enter a name')).toBeInTheDocument();
+  });
+});

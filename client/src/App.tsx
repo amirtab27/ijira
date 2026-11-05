@@ -18,6 +18,9 @@ import { BoardPage } from './pages/board/BoardPage';
 import { BoardSettingsPage } from './pages/board/BoardSettingsPage';
 import { TimeTrackingSettings } from './pages/time/TimeTrackingSettings';
 import { Timesheet } from './pages/time/Timesheet';
+import { GroupList, GroupPage } from './pages/groups/Groups';
+import { FiltersPage } from './pages/search/FiltersPage';
+import { SearchPage } from './pages/search/SearchPage';
 import { PageState } from './shell/PageState';
 import { SignedInShell } from './shell/Shell';
 
@@ -53,6 +56,10 @@ export function AppRoutes() {
         <Route path="/spaces/:key/boards/:id/*" element={<BoardPage />} />
         <Route path="/settings/time-tracking" element={<TimeTrackingSettings />} />
         <Route path="/timesheet" element={<Timesheet />} />
+        <Route path="/settings/groups" element={<GroupList />} />
+        <Route path="/settings/groups/:id" element={<GroupPage />} />
+        <Route path="/filters" element={<FiltersPage />} />
+        <Route path="/search" element={<SearchPage />} />
         <Route path="*" element={<PageState kind="notFound" />} />
       </Route>
     </Routes>

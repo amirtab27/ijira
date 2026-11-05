@@ -281,3 +281,82 @@ describe('board settings page (Scrum)', () => {
     expect(await screen.findByText("Existing estimates stay as they are. Only what's shown changes.")).toBeInTheDocument();
   });
 });
+
+describe('Configure columns on a Scrum board', () => {
+  const st = (id: number, name: string, category: string, isFinal = false, itemCount = 0) => ({ id, name, category, isFinal, itemCount });
+  const full = (hidden: object[] = []) => ({
+    ...boardDto, columns: [
+      { id: 1, name: 'To Do', position: 0, statuses: [st(1, 'To Do', 'todo', false, 3)], minItems: null, maxItems: null, isLast: false },
+      { id: 2, name: 'Done', position: 1, statuses: [st(3, 'Done', 'done', true, 1)], minItems: null, maxItems: null, isLast: true },
+    ], hiddenStatuses: hidden,
+  });
+  const setup = (hidden: object[] = [], who: object = me) => mock({
+    'GET /api/v1/me': () => ({ status: 200, body: who }),
+    'GET /api/v1/boards/4': () => ({ status: 200, body: full(hidden) }),
+    'PUT /api/v1/boards/4/columns': () => ({ status: 200, body: full(hidden) }),
+  });
+
+  it('opens from the Backlog and Active sprints headers', async () => {
+    const user = userEvent.setup();
+    setup();
+    for (const path of ['/spaces/DLV/boards/4/backlog', '/spaces/DLV/boards/4']) {
+      const view = renderApp(path);
+      await user.click(await screen.findByRole('button', { name: 'More actions' }));
+      await user.click(await screen.findByRole('menuitem', { name: 'Configure columns' }));
+      expect(await screen.findByRole('dialog', { name: 'Configure columns' })).toBeInTheDocument();
+      view.unmount();
+    }
+  });
+
+  it('adding a column with no unused status explains it, with a Statuses link for site admins only', async () => {
+    const user = userEvent.setup();
+    setup([], { ...me, siteRole: 'admin' });
+    const first = renderApp('/spaces/DLV/boards/4?dialog=columns');
+    const dialog = await screen.findByRole('dialog', { name: 'Configure columns' });
+    await user.click(await within(dialog).findByRole('button', { name: 'Add column' }));
+    expect(await within(dialog).findByText(/Every status is already on a column/)).toBeInTheDocument();
+    expect(within(dialog).getByRole('link', { name: 'Go to Statuses' })).toHaveAttribute('href', '/settings/statuses');
+    first.unmount();
+    setup([], me);
+    renderApp('/spaces/DLV/boards/4?dialog=columns');
+    const d2 = await screen.findByRole('dialog', { name: 'Configure columns' });
+    await user.click(await within(d2).findByRole('button', { name: 'Add column' }));
+    expect(await within(d2).findByText(/Ask a site admin to create a status/)).toBeInTheDocument();
+    expect(within(d2).queryByRole('link', { name: 'Go to Statuses' })).not.toBeInTheDocument();
+  });
+
+  it('deleting a column with work items warns how many leave the board, then saves', async () => {
+    const user = userEvent.setup();
+    const { calls } = setup();
+    renderApp('/spaces/DLV/boards/4?dialog=columns');
+    const dialog = await screen.findByRole('dialog', { name: 'Configure columns' });
+    await user.click(await within(dialog).findByRole('button', { name: 'To Do: More actions' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
+    const confirm = await screen.findByRole('dialog', { name: 'Delete To Do?' });
+    expect(within(confirm).getByText('Its statuses move to Hidden. 3 work items leave the board.')).toBeInTheDocument();
+    await user.click(within(confirm).getByRole('button', { name: 'Delete column' }));
+    await waitFor(() => expect(calls.find((c) => c.method === 'PUT')?.body).toMatchObject({ columns: [{ id: 2, statusIds: [3] }] }));
+  });
+
+  it('reorders columns with Move right', async () => {
+    const user = userEvent.setup();
+    const { calls } = setup();
+    renderApp('/spaces/DLV/boards/4?dialog=columns');
+    const dialog = await screen.findByRole('dialog', { name: 'Configure columns' });
+    await user.click(await within(dialog).findByRole('button', { name: 'To Do: More actions' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Move right' }));
+    await waitFor(() => expect(calls.find((c) => c.method === 'PUT')?.body).toMatchObject({ columns: [{ id: 2 }, { id: 1 }] }));
+  });
+
+  it('renames a column and saves it', async () => {
+    const user = userEvent.setup();
+    const { calls } = setup();
+    renderApp('/spaces/DLV/boards/4?dialog=columns');
+    const dialog = await screen.findByRole('dialog', { name: 'Configure columns' });
+    await user.click((await within(dialog).findAllByRole('button', { name: /Edit Column name/ }))[0]);
+    const input = await within(dialog).findByRole('textbox', { name: /Column name/ });
+    await user.clear(input);
+    await user.type(input, 'Backlog items{Enter}');
+    await waitFor(() => expect(calls.find((c) => c.method === 'PUT')?.body).toMatchObject({ columns: [{ id: 1, name: 'Backlog items' }, { id: 2 }] }));
+  });
+});

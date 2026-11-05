@@ -38,6 +38,7 @@ export function TopBar({ me }: { me: Me | undefined }) {
             { id: 'spaces', label: t('settingsMenu.spaces'), onSelect: () => navigate('/settings/spaces') },
             { id: 'statuses', label: t('settingsMenu.statuses'), onSelect: () => navigate('/settings/statuses') },
             { id: 'workflows', label: t('settingsMenu.workflows'), onSelect: () => navigate('/settings/workflows') },
+            { id: 'groups', label: t('settingsMenu.groups'), onSelect: () => navigate('/settings/groups') },
             { id: 'time', label: t('settingsMenu.timeTracking'), onSelect: () => navigate('/settings/time-tracking') },
           ]}
           trigger={<Button variant="icon" label={t('settingsMenu.label')} icon={<Settings size={20} aria-hidden="true" />} />}

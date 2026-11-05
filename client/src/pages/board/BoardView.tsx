@@ -19,7 +19,8 @@ import { TransitionDialog } from '../workItem/WorkItemView';
 import { FilterPopover } from './FilterPopover';
 import { CompleteSprintDialog } from './SprintDialogs';
 import { CardView } from './CardView';
-import type { BoardData, Card, Column } from './data';
+import { useColumnEditing } from './ColumnEdit';
+import type { Board, BoardData, Card, Column } from './data';
 import styles from './board.module.css';
 
 type Transition = ApiSchemas['AvailableTransitionDto'];
@@ -54,7 +55,8 @@ function TimeLeft({ end, tz }: { end: string; tz?: string }) {
   return <span className={styles.meta}>{t('lanes.daysLeft', { count: days(today, end) })}</span>;
 }
 
-export function BoardView({ board, data }: { board: { id: number; spaceKey: string; canAdminister: boolean }; data: BoardData }) {
+export function BoardView({ board, data }: { board: Board; data: BoardData }) {
+  const columnEdit = useColumnEditing(board);
   const queryClient = useQueryClient();
   const toast = useToast();
   const me = useMe().data;
@@ -226,6 +228,7 @@ export function BoardView({ board, data }: { board: { id: number; spaceKey: stri
       <div className={cx(styles.columnHeader, (over || under) && styles.breach)}>
         <span className={styles.columnName}>{filtered ? t('board.columnCountOf', { name: column.name, shown: cards.length, count: column.cards.length }) : t('board.columnCount', { name: column.name, count: column.cards.length })}</span>
         {(over || under) && <TriangleAlert size={16} role="img" aria-label={over ? t('board.overLimit', { n: column.maxItems ?? 0 }) : t('board.underMin', { n: column.minItems ?? 0 })} />}
+        {columnEdit.enabled && columnEdit.menuButton(column.id, column.name)}
         {(column.minItems !== null || column.maxItems !== null) && (
           <span className={styles.limit}>{column.minItems !== null && column.maxItems !== null ? t('board.minMax', { min: column.minItems, max: column.maxItems }) : column.maxItems !== null ? t('board.max', { n: column.maxItems }) : t('board.min', { n: column.minItems ?? 0 })}</span>
         )}
@@ -327,6 +330,7 @@ export function BoardView({ board, data }: { board: { id: number; spaceKey: stri
           <div className={styles.board} style={{ flexDirection: 'column' }}>
             <div className={styles.laneRow}>
               {data.columns.map((column) => <div key={column.id} className={cx(styles.laneCell, styles.column)} style={{ background: 'none', padding: 0 }}>{header(column, column.cards.filter(matches))}</div>)}
+              {columnEdit.enabled && <div className={styles.addColumn}>{columnEdit.addButton}</div>}
             </div>
             {laneList.map((lane) => {
               const open = !collapsedLanes.has(lane.id);
@@ -375,9 +379,11 @@ export function BoardView({ board, data }: { board: { id: number; spaceKey: stri
                 </section>
               );
             })}
+            {columnEdit.enabled && <div className={styles.addColumn}>{columnEdit.addButton}</div>}
           </div>
         )}
       </DragDrop>
+      {columnEdit.dialogs}
       {pendingTransition && (
         <TransitionDialog item={pendingTransition.item} transition={pendingTransition.transition} onClose={() => { setPendingTransition(null); void reload(); }}
           onRun={async (tr, comment) => {

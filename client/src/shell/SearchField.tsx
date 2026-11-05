@@ -86,7 +86,7 @@ export function SearchField() {
       e.preventDefault();
       if (active >= 0 && hits[active]) go(hits[active]);
       else if (hits.find((h) => h.kind === 'item' && h.jump)) go(hits.find((h) => h.kind === 'item' && h.jump) as Hit);
-      else if (hits.length) setActive(0);
+      else if (text.trim()) { setOpen(false); navigate(`/search?mode=basic&text=${encodeURIComponent(text.trim())}`); }
     }
   };
 

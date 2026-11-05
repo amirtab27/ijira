@@ -21,6 +21,118 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/iql/metadata": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fields, operators and functions the query language supports (SE-03)
+         * @description The editor and the Columns popover read this, so a new custom field appears without a release.
+         */
+        get: operations["getQueryMetadata"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/iql/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check query text as it is typed (SE-03)
+         * @description Gives the line and column of the first syntax problem, an unknown field or a wrong operator, and lists values that do not exist where the caller can see ("Value 'Blocked' doesn't exist for status."). Always 200; read `valid`.
+         */
+        post: operations["validateQuery"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/iql/values": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Autocomplete values for a field: statuses, types, priorities, people, labels, versions, components, sprints, spaces
+         * @description Up to 10, in the spaces the caller can see.
+         */
+        get: operations["suggestQueryValues"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settings/public": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Settings the sign-in page needs before anyone is signed in */
+        get: operations["getPublicSettings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settings/product-name": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change the product name. Site admins only */
+        put: operations["updateProductName"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settings/time-tracking": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hours per day and days per week: how "1d" and "1w" are read and shown (TT-01). Any signed-in user */
+        get: operations["getTimeSettings"];
+        /** Change the time settings. Site admins only. Stored minutes do not change */
+        put: operations["updateTimeSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/spaces/{key}/events": {
         parameters: {
             query?: never;
@@ -453,58 +565,6 @@ export interface paths {
         put?: never;
         /** Let a deactivated user sign in again. Safe to repeat. Site admins only */
         post: operations["reactivateUser"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/settings/public": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Settings the sign-in page needs before anyone is signed in */
-        get: operations["getPublicSettings"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/settings/product-name": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Change the product name. Site admins only */
-        put: operations["updateProductName"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/settings/time-tracking": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Hours per day and days per week: how "1d" and "1w" are read and shown (TT-01). Any signed-in user */
-        get: operations["getTimeSettings"];
-        /** Change the time settings. Site admins only. Stored minutes do not change */
-        put: operations["updateTimeSettings"];
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2253,6 +2313,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/work-items/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run a query or a saved filter (SE-02, SE-03)
+         * @description Query text in the query language, or filterId. Results always follow the caller's permissions; archived items are left out. ORDER BY in the query sorts; without it the latest update comes first. Offset paging up to 100,000. 400 INVALID_FILTER gives the line and column, or the value that does not exist.
+         */
+        post: operations["searchWorkItems"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/recent-boards": {
         parameters: {
             query?: never;
@@ -2367,6 +2447,144 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** User groups. Any signed-in user gets names only, for the sharing picker; site admins also get description and member count (U-GRP) */
+        get: operations["listGroups"];
+        put?: never;
+        /**
+         * Create a group. Site admins only
+         * @description 409 NAME_TAKEN, ignoring case.
+         */
+        post: operations["createGroup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/groups/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One group. Site admins only */
+        get: operations["getGroup"];
+        put?: never;
+        post?: never;
+        /** Delete a group. Filters shared with it become private to their owners (P-58). Site admins only */
+        delete: operations["deleteGroup"];
+        options?: never;
+        head?: never;
+        /** Rename or describe a group. Site admins only */
+        patch: operations["updateGroup"];
+        trace?: never;
+    };
+    "/api/v1/groups/{id}/delete-impact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How many filters shared with the group would become private. Site admins only */
+        get: operations["getGroupDeleteImpact"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/groups/{id}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Members of a group. Site admins only; members are never shown elsewhere */
+        get: operations["listGroupMembers"];
+        put?: never;
+        /** Add people. Safe to repeat. Site admins only */
+        post: operations["addGroupMembers"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/groups/{id}/members/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a person, deactivated ones too. Site admins only */
+        delete: operations["removeGroupMember"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/filters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The Filters page: starred, my filters, shared with me, and all (site admins) (SE-04) */
+        get: operations["listFilters"];
+        put?: never;
+        /**
+         * Save a filter (SE-04)
+         * @description The query must be valid: 400 INVALID_FILTER with the position. 409 NAME_TAKEN among the owner's filters, ignoring case.
+         */
+        post: operations["createFilter"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/filters/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A filter the caller can see. A filter that is not shared with the caller is 404 */
+        get: operations["getFilter"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a filter. Blocked while boards use it (P-58)
+         * @description 409 FILTER_IN_USE with details.boards [{id, name, spaceKey}].
+         */
+        delete: operations["deleteFilter"];
+        options?: never;
+        head?: never;
+        /**
+         * Rename, change the query or the sharing. The owner or a site admin
+         * @description boardCount says how many boards will change when the query does.
+         */
+        patch: operations["updateFilter"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2399,13 +2617,68 @@ export interface components {
             /** @enum {string} */
             status: "ok";
         };
-        /** @enum {string} */
-        NotificationTab: "direct" | "watching";
-        /**
-         * @description mentioned and assigned are Direct; commented, status_changed, assignee_changed, unassigned, updated and work_logged are Watching (notification-panel.md section 4).
-         * @enum {string}
-         */
-        NotificationEvent: "mentioned" | "assigned" | "commented" | "status_changed" | "assignee_changed" | "unassigned" | "updated" | "work_logged";
+        IqlFieldDto: {
+            /**
+             * @description Quote it when it has spaces: "Story Points".
+             * @example fixVersion
+             */
+            name: string;
+            aliases: string[];
+            /**
+             * @description How values are read and which suggestions apply.
+             * @enum {string}
+             */
+            kind: "reference" | "user" | "text" | "key" | "date" | "number" | "duration" | "labels" | "bool" | "sprint";
+            /** @description The operators allowed, in the editor's spelling: = != ~ !~ > >= < <= IN, NOT IN, IS EMPTY, IS NOT EMPTY. */
+            operators: string[];
+            /** @description Can follow ORDER BY. */
+            sortable: boolean;
+            /** @description Functions that can give this field a value. */
+            functions: string[];
+            /** @description A custom field (WI-03). */
+            custom: boolean;
+        };
+        IqlFunctionDto: {
+            /** @example membersOf */
+            name: string;
+            /** @example "group name" */
+            args: string;
+            returns: string;
+            description: string;
+        };
+        IqlMetadataDto: {
+            /** @description Standard fields and every custom field, so a new field is searchable without a release. */
+            fields: components["schemas"]["IqlFieldDto"][];
+            functions: components["schemas"]["IqlFunctionDto"][];
+            /**
+             * @example [
+             *       "AND",
+             *       "OR",
+             *       "NOT",
+             *       "ORDER BY",
+             *       "ASC",
+             *       "DESC"
+             *     ]
+             */
+            keywords: string[];
+        };
+        ValidateQueryDto: {
+            /** @description Query text; empty is valid and means all work items. */
+            query: string;
+        };
+        IqlIssueDto: {
+            line: number;
+            column: number;
+            /** @example expected a value. */
+            message: string;
+            /** @example Line 1, column 18: expected a value. */
+            text: string;
+        };
+        ValidationResultDto: {
+            valid: boolean;
+            /** @description The first problem; empty when valid. Syntax errors stop at the first; unknown values are all listed. */
+            errors: components["schemas"]["IqlIssueDto"][];
+        };
         UserSummaryDto: {
             id: number;
             /** @description Null for a deleted user. */
@@ -2418,6 +2691,61 @@ export interface components {
             /** @description False when deactivated or deleted: show the greyed avatar. */
             active: boolean;
         };
+        IqlValueDto: {
+            /** @description Insert this; quote it when it has spaces. */
+            value: string;
+            /** @description A second line such as a key or a user's name. */
+            detail: string | null;
+            /** @description For people, the avatar. */
+            user: (components["schemas"]["UserSummaryDto"] | null) & components["schemas"]["UserSummaryDto"];
+        };
+        IqlValueListDto: {
+            /** @description Up to 10 in the visible spaces. */
+            items: components["schemas"]["IqlValueDto"][];
+        };
+        PublicSettingsDto: {
+            /**
+             * @description Shown in the top bar, the tab title and on sign-in (BR-01).
+             * @example iJIRA
+             */
+            productName: string;
+            /**
+             * @description Password length rule (P-30), for client-side checks.
+             * @example 8
+             */
+            passwordMinLength: number;
+            /** @example 128 */
+            passwordMaxLength: number;
+        };
+        UpdateProductNameDto: {
+            /** @example iJIRA */
+            productName: string;
+        };
+        ProductNameDto: {
+            /** @example iJIRA */
+            productName: string;
+        };
+        TimeSettingsInfoDto: {
+            /** @example 8 */
+            hoursPerDay: number;
+            /** @example 5 */
+            daysPerWeek: number;
+            /** @description Some estimate or work log exists: show "Stored times stay the same. Only how days and weeks are read and shown changes." before saving. */
+            hasStoredTime: boolean;
+        };
+        TimeSettingsDto: {
+            /** @example 8 */
+            hoursPerDay: number;
+            /** @example 5 */
+            daysPerWeek: number;
+        };
+        /** @enum {string} */
+        NotificationTab: "direct" | "watching";
+        /**
+         * @description mentioned and assigned are Direct; commented, status_changed, assignee_changed, unassigned, updated and work_logged are Watching (notification-panel.md section 4).
+         * @enum {string}
+         */
+        NotificationEvent: "mentioned" | "assigned" | "commented" | "status_changed" | "assignee_changed" | "unassigned" | "updated" | "work_logged";
         NotificationItemTypeDto: {
             name: string;
             icon: string;
@@ -2465,7 +2793,7 @@ export interface components {
             total: number;
         };
         /** @enum {string} */
-        StarKind: "space" | "board";
+        StarKind: "space" | "board" | "filter";
         /**
          * @description Boards only.
          * @enum {string}
@@ -2477,15 +2805,18 @@ export interface components {
             id: number;
             /** @description Space or board name. */
             name: string;
-            /** @example PTB */
-            spaceKey: string;
-            spaceName: string;
-            /** @description The space icon (Lucide). */
-            spaceIcon: string;
+            /**
+             * @description Null for a filter.
+             * @example PTB
+             */
+            spaceKey: string | null;
+            spaceName: string | null;
+            /** @description The space icon (Lucide); null for a filter. */
+            spaceIcon: string | null;
             boardType: components["schemas"]["BoardType"] | null;
         };
         StarListDto: {
-            /** @description Spaces and boards the caller can still see (P-14), most recently starred last. */
+            /** @description Spaces, boards and filters the caller can still see (P-14), most recently starred last. */
             items: components["schemas"]["StarDto"][];
         };
         ItemWorkTypeDto: {
@@ -2708,42 +3039,6 @@ export interface components {
         PasswordFieldDto: {
             /** Format: password */
             newPassword: string;
-        };
-        PublicSettingsDto: {
-            /**
-             * @description Shown in the top bar, the tab title and on sign-in (BR-01).
-             * @example iJIRA
-             */
-            productName: string;
-            /**
-             * @description Password length rule (P-30), for client-side checks.
-             * @example 8
-             */
-            passwordMinLength: number;
-            /** @example 128 */
-            passwordMaxLength: number;
-        };
-        UpdateProductNameDto: {
-            /** @example iJIRA */
-            productName: string;
-        };
-        ProductNameDto: {
-            /** @example iJIRA */
-            productName: string;
-        };
-        TimeSettingsInfoDto: {
-            /** @example 8 */
-            hoursPerDay: number;
-            /** @example 5 */
-            daysPerWeek: number;
-            /** @description Some estimate or work log exists: show "Stored times stay the same. Only how days and weeks are read and shown changes." before saving. */
-            hasStoredTime: boolean;
-        };
-        TimeSettingsDto: {
-            /** @example 8 */
-            hoursPerDay: number;
-            /** @example 5 */
-            daysPerWeek: number;
         };
         StatusUsageDto: {
             /** @description Items in this status, across the site: what a final flag change touches (P-24). */
@@ -3177,10 +3472,8 @@ export interface components {
             items: components["schemas"]["MemberDto"][];
         };
         AddMembersDto: {
-            /** @description Active users who aren't members yet. */
+            /** @description Active people. Already members are left as they are. */
             userIds: number[];
-            /** @description Defaults to Member. */
-            roleId?: number;
         };
         ChangeMemberRoleDto: {
             roleId: number;
@@ -3890,6 +4183,12 @@ export interface components {
             name: string;
             /** @description Null or omitted: all work items of the space. 400 INVALID_FILTER with line and column otherwise. */
             filterQuery?: string | null;
+            /** @description Follow a saved filter the caller can see instead of a filter query (search.md 4.5). */
+            savedFilterId?: number;
+        };
+        SavedFilterRefDto: {
+            id: number;
+            name: string;
         };
         /** @enum {string} */
         ColumnMode: "simplified" | "advanced";
@@ -3928,6 +4227,8 @@ export interface components {
             spaceKey: string;
             /** @description Query text from the Phase 1 subset: space, type, status, assignee, labels, AND, ORDER BY Rank. */
             filterQuery: string;
+            /** @description Set when the board follows a saved filter: filterQuery then shows that filter's query, live, and the board keeps its own order (search.md 4.5). */
+            savedFilter: (components["schemas"]["SavedFilterRefDto"] | null) & components["schemas"]["SavedFilterRefDto"];
             columnMode: components["schemas"]["ColumnMode"];
             /** @description Kanban only (KB-04): the first column leaves the board for a Backlog tab. */
             kanbanBacklog: boolean;
@@ -3950,6 +4251,8 @@ export interface components {
             name?: string;
             /** @description Null: all work items of the space. */
             filterQuery?: string | null;
+            /** @description Follow a saved filter (the query is then the filter's), or null to stop following and keep the current query. */
+            savedFilterId?: number | null;
             /** @description Kanban only. */
             kanbanBacklog?: boolean;
             /** @description Kanban only. */
@@ -4541,18 +4844,15 @@ export interface components {
             /** @description Up to 3 active people (P-45). */
             people: components["schemas"]["PersonHitDto"][];
         };
-        RecentBoardDto: {
-            id: number;
-            name: string;
-            type: components["schemas"]["BoardType"];
-            spaceKey: string;
-            spaceName: string;
-            /** Format: date-time */
-            viewedAt: string;
-        };
-        RecentBoardListDto: {
-            /** @description Most recently opened first, up to 20. Opening a board with GET /boards/{id} records it. */
-            items: components["schemas"]["RecentBoardDto"][];
+        QuerySearchDto: {
+            /** @description Query text; empty means every work item the caller can see. Give this or filterId. */
+            query?: string;
+            /** @description A saved filter the caller can see. */
+            filterId?: number;
+            /** @default 50 */
+            limit: number;
+            /** @default 0 */
+            offset: number;
         };
         ForYouItemDto: {
             key: string;
@@ -4573,6 +4873,26 @@ export interface components {
              * @description Recent tab only.
              */
             viewedAt: string | null;
+        };
+        QuerySearchResultDto: {
+            /** @description All matches, not just this page. */
+            total: number;
+            items: components["schemas"]["ForYouItemDto"][];
+            /** @description The query text that ran (a saved filter's, or what was sent). */
+            query: string;
+        };
+        RecentBoardDto: {
+            id: number;
+            name: string;
+            type: components["schemas"]["BoardType"];
+            spaceKey: string;
+            spaceName: string;
+            /** Format: date-time */
+            viewedAt: string;
+        };
+        RecentBoardListDto: {
+            /** @description Most recently opened first, up to 20. Opening a board with GET /boards/{id} records it. */
+            items: components["schemas"]["RecentBoardDto"][];
         };
         ForYouListDto: {
             /** @description Null on the last page. */
@@ -4644,6 +4964,108 @@ export interface components {
             /** @description Newest first. */
             items: components["schemas"]["ActivityDto"][];
         };
+        GroupDto: {
+            id: number;
+            name: string;
+            /** @description Site admins only; null for others (members are never shown outside the admin, user-groups.md section 5). */
+            description: string | null;
+            /** @description Site admins only. */
+            memberCount: number | null;
+        };
+        GroupListDto: {
+            /** @description Null on the last page. */
+            nextCursor: string | null;
+            items: components["schemas"]["GroupDto"][];
+        };
+        CreateGroupDto: {
+            name: string;
+            description?: string | null;
+        };
+        UpdateGroupDto: {
+            /** @description Renaming keeps members and shared filters; queries using membersOf("old name") stop matching. */
+            name?: string;
+            description?: string | null;
+        };
+        GroupDeleteImpactDto: {
+            /** @description Filters shared with the group that become private to their owners on delete (P-58). */
+            filters: number;
+        };
+        GroupMemberDto: {
+            id: number;
+            /** @description Null for a deleted user. */
+            username: string | null;
+            /** @example Asha Rao */
+            displayName: string;
+            avatarUrl: string | null;
+            /** @example AR */
+            initials: string;
+            /** @description False when deactivated or deleted: show the greyed avatar. */
+            active: boolean;
+            email: string | null;
+        };
+        GroupMemberListDto: {
+            /** @description Null on the last page. */
+            nextCursor: string | null;
+            /** @description By name. Deactivated people stay members and show with active false, so reactivating restores them. */
+            items: components["schemas"]["GroupMemberDto"][];
+        };
+        /** @enum {string} */
+        FilterTab: "starred" | "mine" | "shared" | "all";
+        /** @enum {string} */
+        FilterSharing: "private" | "space" | "group" | "everyone";
+        SharingInfoDto: {
+            level: components["schemas"]["FilterSharing"];
+            spaceKey: string | null;
+            spaceName: string | null;
+            groupId: number | null;
+            /** @description Group name only; members are never shown here. */
+            groupName: string | null;
+        };
+        SavedFilterDto: {
+            id: number;
+            name: string;
+            /** @description Query text. */
+            query: string;
+            owner: (components["schemas"]["UserSummaryDto"] | null) & components["schemas"]["UserSummaryDto"];
+            sharing: components["schemas"]["SharingInfoDto"];
+            /** @description Boards that follow this filter. Editing it changes them; deleting is blocked while any exist (P-58). */
+            boardCount: number;
+            starred: boolean;
+            /** @description The owner or a site admin: rename, change sharing, edit, delete. */
+            canEdit: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        SavedFilterListDto: {
+            /** @description Null on the last page. */
+            nextCursor: string | null;
+            items: components["schemas"]["SavedFilterDto"][];
+        };
+        SharingDto: {
+            /** @description private: only the owner. space: members of the space. group: members of the group. everyone: all signed-in users. */
+            level: components["schemas"]["FilterSharing"];
+            /**
+             * @description Required for level space: a space the caller can see.
+             * @example PTB
+             */
+            spaceKey?: string;
+            /** @description Required for level group. */
+            groupId?: number;
+        };
+        CreateFilterDto: {
+            name: string;
+            /** @description Valid query text (400 INVALID_FILTER with the position otherwise). */
+            query: string;
+            /** @description Defaults to private. */
+            sharing?: components["schemas"]["SharingDto"];
+        };
+        UpdateFilterDto: {
+            name?: string;
+            query?: string;
+            sharing?: components["schemas"]["SharingDto"];
+        };
         PageInfoDto: {
             /** @description Null on the last page. */
             nextCursor: string | null;
@@ -4676,6 +5098,263 @@ export interface operations {
             };
             /** @description A dependency is unavailable */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    getQueryMetadata: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IqlMetadataDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    validateQuery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ValidateQueryDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationResultDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    suggestQueryValues: {
+        parameters: {
+            query: {
+                field: string;
+                /** @description What has been typed so far. */
+                prefix?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IqlValueListDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    getPublicSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicSettingsDto"];
+                };
+            };
+        };
+    };
+    updateProductName: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateProductNameDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductNameDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    getTimeSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimeSettingsInfoDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    updateTimeSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TimeSettingsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimeSettingsDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6069,153 +6748,6 @@ export interface operations {
             };
             /** @description Not found, or not visible to this user */
             404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-        };
-    };
-    getPublicSettings: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PublicSettingsDto"];
-                };
-            };
-        };
-    };
-    updateProductName: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateProductNameDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProductNameDto"];
-                };
-            };
-            /** @description Invalid request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-            /** @description Not signed in */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-            /** @description Signed in but not permitted */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-        };
-    };
-    getTimeSettings: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TimeSettingsInfoDto"];
-                };
-            };
-            /** @description Not signed in */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-        };
-    };
-    updateTimeSettings: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TimeSettingsDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TimeSettingsDto"];
-                };
-            };
-            /** @description Invalid request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-            /** @description Not signed in */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-            /** @description Signed in but not permitted */
-            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -14065,6 +14597,56 @@ export interface operations {
             };
         };
     };
+    searchWorkItems: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuerySearchDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuerySearchResultDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
     listRecentBoards: {
         parameters: {
             query?: never;
@@ -14303,6 +14885,765 @@ export interface operations {
             };
             /** @description Not found, or not visible to this user */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    listGroups: {
+        parameters: {
+            query?: {
+                /** @description Opaque; pass back nextCursor from the previous page. */
+                cursor?: string;
+                limit?: number;
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupListDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    createGroup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateGroupDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    getGroup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    deleteGroup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    updateGroup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateGroupDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    getGroupDeleteImpact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupDeleteImpactDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    listGroupMembers: {
+        parameters: {
+            query?: {
+                /** @description Opaque; pass back nextCursor from the previous page. */
+                cursor?: string;
+                limit?: number;
+                search?: string;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupMemberListDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    addGroupMembers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddMembersDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    removeGroupMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    listFilters: {
+        parameters: {
+            query?: {
+                /** @description Opaque; pass back nextCursor from the previous page. */
+                cursor?: string;
+                limit?: number;
+                /** @description all is for site admins. */
+                tab?: components["schemas"]["FilterTab"];
+                search?: string;
+                /** @description Shared with me: only this owner. */
+                ownerId?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedFilterListDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    createFilter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateFilterDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedFilterDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    getFilter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedFilterDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    deleteFilter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    updateFilter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateFilterDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedFilterDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

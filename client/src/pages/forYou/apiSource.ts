@@ -38,10 +38,9 @@ export function createApiSource(): ForYouSource {
     },
     async starred() {
       const { items } = await unwrap(api.GET('/api/v1/me/stars'));
-      for (const s of items) if (s.kind === 'space') spaceIds.set(s.name, s.id);
-      return {
-        boards: items.filter((s) => s.kind === 'board').map((s) => ({ id: String(s.id), name: s.name, spaceKey: s.spaceKey, spaceName: s.spaceName })).sort((a, b) => a.name.localeCompare(b.name)),
-        spaces: items.filter((s) => s.kind === 'space').map((s) => { spaceIds.set(s.spaceKey, s.id); return { key: s.spaceKey, name: s.name }; }).sort((a, b) => a.name.localeCompare(b.name)),
+            return {
+        boards: items.filter((s) => s.kind === 'board').map((s) => ({ id: String(s.id), name: s.name, spaceKey: s.spaceKey ?? '', spaceName: s.spaceName ?? '' })).sort((a, b) => a.name.localeCompare(b.name)),
+        spaces: items.filter((s) => s.kind === 'space').map((s) => { spaceIds.set(s.spaceKey ?? '', s.id); return { key: s.spaceKey ?? '', name: s.name }; }).sort((a, b) => a.name.localeCompare(b.name)),
       };
     },
     async setStar(target, starred) {
