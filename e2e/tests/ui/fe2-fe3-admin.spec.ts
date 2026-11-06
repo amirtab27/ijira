@@ -228,8 +228,8 @@ test.describe('FE-2 profile (US-03, P-31)', () => {
     await p2.goto('/for-you');
     await expect(p2).toHaveURL(/\/signin/);
     await other.close();
-    // Avatar upload arrives with FE-6 and must be absent for now (P-02).
-    await expect(page.getByRole('button', { name: /upload|photo/i })).toHaveCount(0);
+    // Avatar upload arrived with FE-6 (P-32).
+    await expect(page.getByRole('button', { name: /upload|photo/i }).first()).toBeVisible();
   });
 });
 
@@ -368,6 +368,8 @@ test.describe('FE-3 space settings (U-SET, SP-03, P-39)', () => {
     await page.getByRole('option').first().click();
     await dialog.getByRole('button', { name: /Add/ }).last().click();
     await expect(page.getByText(user.username)).toBeVisible({ timeout: 8000 });
+    const members = ((await (await (await admin()).get(`/api/v1/spaces/${key}/members`)).json()).items as any[]).map((m) => m.user.id);
+    expect(members, 'the person chosen in the picker was added').toContain(user.id);
     expect((await user.ctx.get(`/api/v1/spaces/${key}`)).status()).toBe(200);
     await page.goto(`/spaces/${key}/settings/permissions`);
     const boxes = page.getByRole('checkbox', { name: /for Administrator$/ });

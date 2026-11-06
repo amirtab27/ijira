@@ -41,6 +41,18 @@ export function useColumnEditing(board: Board) {
   };
   const itemsIn = (id: number) => (find(id)?.statuses ?? []).reduce((n, s) => n + s.itemCount, 0);
 
+  /** A new column creates a status named after it, in the chosen category, atomically (PO decision). */
+  const addColumn = async (name: string, category: StatusCategory): Promise<string | true> => {
+    const result = await createColumn(board.id, board.updatedAt, current, name, category);
+    if (result === true) {
+      await queryClient.invalidateQueries({ queryKey: ['board', board.id] });
+      toast.show({ type: 'success', message: t('boardAdmin.columnCreated', { name }) });
+    } else if (result === 'other') {
+      toast.show({ type: 'error', message: t('boardAdmin.columnSaveFailed') });
+      return t('boardAdmin.columnSaveFailed');
+    }
+    return result === 'taken' ? t('boardAdmin.statusNameTaken') : true;
+  };
   const menuFor = (columnId: number): MenuEntry[] => {
     const i = board.columns.findIndex((c) => c.id === columnId);
     return [
@@ -65,20 +77,10 @@ export function useColumnEditing(board: Board) {
           {itemsIn(dialog.id) > 0 ? t('boardAdmin.deleteColumnBody', { count: itemsIn(dialog.id) }) : t('boardAdmin.deleteColumnEmpty')}
         </Modal>
       )}
-      {dialog?.kind === 'add' && <AddDialog onClose={() => setDialog(null)} onAdd={(name, category) => addColumn(name, category)} />}
+      {dialog?.kind === 'add' && <AddColumnDialog onClose={() => setDialog(null)} onAdd={addColumn} />}
     </>
   );
 
-  /**
-   * PO decision: a new column creates a status named after it, in the chosen category, by board
-   * administrators. The endpoint isn't in the contract yet; until it is, the column is added empty.
-   */
-  const addColumn = async (name: string, category: StatusCategory): Promise<boolean> => {
-    void category;
-    const ok = await save([...current, { name, statusIds: [], minItems: null, maxItems: null }]);
-    if (ok) toast.show({ type: 'success', message: t('boardAdmin.columnCreated', { name }) });
-    return ok;
-  };
   return { enabled, menuButton, addButton, dialogs };
 }
 
@@ -101,7 +103,20 @@ function RenameDialog({ name, onClose, onSave }: { name: string; onClose: () => 
   );
 }
 
-function AddDialog({ onClose, onAdd }: { onClose: () => void; onAdd: (name: string, category: StatusCategory) => Promise<boolean> }) {
+/** Appends a column with a new status in one call; 'taken' when the status name exists on another column. */
+export async function createColumn(boardId: number, updatedAt: string, current: Layout, name: string, category: StatusCategory): Promise<true | 'taken' | 'other'> {
+  try {
+    await unwrap(api.PUT('/api/v1/boards/{id}/columns', {
+      params: { path: { id: boardId } },
+      body: { expectedUpdatedAt: updatedAt, columns: [...current, { name, statusIds: [], minItems: null, maxItems: null, createStatus: { category } }] },
+    }));
+    return true;
+  } catch (e) {
+    return e instanceof ApiError && e.code === 'STATUS_NAME_TAKEN' ? 'taken' : 'other';
+  }
+}
+
+export function AddColumnDialog({ onClose, onAdd }: { onClose: () => void; onAdd: (name: string, category: StatusCategory) => Promise<string | true> }) {
   const [name, setName] = useState('');
   const [category, setCategory] = useState<StatusCategory>('in_progress');
   const [error, setError] = useState<string>();
@@ -110,7 +125,8 @@ function AddDialog({ onClose, onAdd }: { onClose: () => void; onAdd: (name: stri
   const submit = async () => {
     if (!name.trim()) { setError(t('boardAdmin.nameRequired')); return; }
     setBusy(true);
-    if (await onAdd(name.trim(), category)) onClose(); else setBusy(false);
+    const result = await onAdd(name.trim(), category);
+    if (result === true) onClose(); else { setBusy(false); setError(result); }
   };
   return (
     <Modal open onOpenChange={(o) => { if (!o) onClose(); }} size="small" title={t('boardAdmin.addColumnTitle')} submitting={busy} onSubmit={() => void submit()}

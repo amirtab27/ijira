@@ -12,6 +12,7 @@ import { PageState, pageStateFor } from '../../shell/PageState';
 import { lookupUsers } from '../spaces/shared';
 import { boardUrl, useBoard, type Board } from './data';
 import { ConfigureColumns } from './ConfigureColumns';
+import { ScopeFields, type Scope } from './BoardAdmin';
 import { PALETTE } from './CardView';
 import spaceStyles from '../spaces/spaces.module.css';
 import styles from './board.module.css';
@@ -117,7 +118,8 @@ const isAll = (q: string, key: string) => !q || q.replace(/\s+/g, ' ').trim().to
 function General({ board, settings }: { board: Board; settings: Settings }) {
   const reload = useReloadSettings(board.id);
   const [name, setName] = useState(board.name);
-  const [scope, setScope] = useState<'all' | 'filter'>(isAll(board.filterQuery, board.spaceKey) ? 'all' : 'filter');
+  const [scope, setScope] = useState<Scope>(board.savedFilter ? 'saved' : isAll(board.filterQuery, board.spaceKey) ? 'all' : 'filter');
+  const [saved, setSaved] = useState<{ id: number; name: string } | null>(board.savedFilter ?? null);
   const [filter, setFilter] = useState(isAll(board.filterQuery, board.spaceKey) ? '' : board.filterQuery);
   const [admins, setAdmins] = useState(settings.admins.map((a) => ({ value: String(a.id), label: a.displayName })));
   const [backlog, setBacklog] = useState(board.kanbanBacklog);
@@ -127,11 +129,11 @@ function General({ board, settings }: { board: Board; settings: Settings }) {
   const loadOptions = useCallback(async (q: string) => (await lookupUsers(q)).map((u) => ({ value: String(u.id), label: u.displayName })), []);
   const newFilter = scope === 'filter' ? filter.trim() : `space = ${board.spaceKey} ORDER BY Rank ASC`;
   const filterChanged = newFilter !== (isAll(board.filterQuery, board.spaceKey) ? `space = ${board.spaceKey} ORDER BY Rank ASC` : board.filterQuery);
-  const dirty = name !== board.name || filterChanged || backlog !== board.kanbanBacklog || days !== String(board.doneHideDays) || admins.map((a) => a.value).join() !== settings.admins.map((a) => String(a.id)).join();
+  const dirty = name !== board.name || filterChanged || (scope === 'saved' && saved?.id !== board.savedFilter?.id) || (scope !== 'saved' && Boolean(board.savedFilter)) || backlog !== board.kanbanBacklog || days !== String(board.doneHideDays) || admins.map((a) => a.value).join() !== settings.admins.map((a) => String(a.id)).join();
   const kanban = board.type === 'kanban';
   const s = useSave(async () => {
     try {
-      await unwrap(api.PATCH('/api/v1/boards/{id}', { params: { path: { id: board.id } }, body: { name: name.trim(), filterQuery: newFilter, ...(kanban ? { kanbanBacklog: backlog, doneHideDays: Number(days) } : {}) } }));
+      await unwrap(api.PATCH('/api/v1/boards/{id}', { params: { path: { id: board.id } }, body: { name: name.trim(), ...(scope === 'saved' && saved ? { savedFilterId: saved.id } : { filterQuery: newFilter, savedFilterId: null }), ...(kanban ? { kanbanBacklog: backlog, doneHideDays: Number(days) } : {}) } }));
       await unwrap(api.PUT('/api/v1/boards/{id}/settings/admins', { params: { path: { id: board.id } }, body: { userIds: admins.map((a) => Number(a.value)) } }));
     } catch (e) {
       if (e instanceof ApiError && e.code === 'BOARD_NAME_TAKEN') setErrors({ name: t('boardAdmin.nameTaken') });
@@ -162,11 +164,7 @@ function General({ board, settings }: { board: Board; settings: Settings }) {
       <ErrorBanner s={s} />
       <TextField label={t('boardAdmin.name')} required value={name} error={errors.name} maxLength={60} onValueChange={(v) => { setName(v); setErrors((x) => ({ ...x, name: undefined })); }} />
       <MultiSelect label={t('boardSettings.admins')} helper={t('boardSettings.adminsHelp')} loadOptions={loadOptions} value={admins} onChange={setAdmins} placeholder={t('boardSettings.addPeople')} />
-      <div>
-        <div className={spaceStyles.groupLabel} id="bs-scope">{t('boardAdmin.workItems')} *</div>
-        <RadioGroup aria-labelledby="bs-scope" value={scope} onValueChange={(v) => setScope(v as typeof scope)} options={[{ value: 'all', label: t('boardAdmin.allItems', { space: board.spaceKey }) }, { value: 'filter', label: t('boardAdmin.filteredItems') }]} />
-      </div>
-      {scope === 'filter' && <TextArea label={t('boardAdmin.filter')} required rows={3} value={filter} error={errors.filter} helper={t('boardAdmin.filterHelp')} onValueChange={(v) => { setFilter(v); setErrors((x) => ({ ...x, filter: undefined })); }} />}
+      <ScopeFields spaceName={board.spaceKey} scope={scope} onScope={setScope} filter={filter} onFilter={(v) => { setFilter(v); setErrors((x) => ({ ...x, filter: undefined })); }} saved={saved} onSaved={setSaved} error={errors.filter} />
       {kanban && (
         <>
           <div>

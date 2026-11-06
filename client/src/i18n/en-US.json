@@ -1183,7 +1183,11 @@
     "add": "Add",
     "columnSaveFailed": "Couldn't change the columns. Try again.",
     "columnCreated": "{name} column added.",
-    "categoryRequired": "Choose a category."
+    "categoryRequired": "Choose a category.",
+    "statusNameTaken": "A status with this name is already on another column.",
+    "savedItems": "Use a saved filter",
+    "savedFilter": "Saved filter",
+    "savedRequired": "Choose a saved filter."
   },
   "scrum": {
     "tabBacklog": "Backlog",
@@ -1808,7 +1812,36 @@
     "unstar": "Remove star",
     "owner": "Owner: {name}",
     "boardsUse": "{count} boards use this filter. Their work items will change.",
-    "chooseTarget": "Choose one."
+    "chooseTarget": "Choose one.",
+    "suggestions": "Suggestions",
+    "suggestHint": "Press Ctrl+Space for suggestions.",
+    "syntaxHelp": "Syntax help",
+    "noSuggestions": "No suggestions",
+    "kindField": "field",
+    "kindOperator": "operator",
+    "kindValue": "value",
+    "kindFunction": "function",
+    "kindKeyword": "keyword",
+    "helpTitle": "Query syntax",
+    "helpShape": "Shape",
+    "helpShapeBody": "field operator value, joined by AND, OR, NOT, with parentheses, and an optional ORDER BY field ASC or DESC.",
+    "helpOperators": "Operators",
+    "helpFunctions": "Functions",
+    "helpExamples": "Examples",
+    "close": "Close",
+    "ex1": "assignee = currentUser() AND status != Done",
+    "ex2": "labels = cost-savings ORDER BY priority DESC",
+    "ex3": "assignee IN membersOf(\"QA team\")",
+    "basicSpace": "Space",
+    "columns": "Columns",
+    "columnsTitle": "Choose columns",
+    "columnsSearch": "Search columns",
+    "columnsSelected": "Selected columns",
+    "columnsReset": "Reset to default",
+    "columnsDone": "Done",
+    "keepOne": "Keep at least one column.",
+    "moveUp": "Move {name} up",
+    "moveDown": "Move {name} down"
   },
   "filters": {
     "page": "Filters",
@@ -1848,6 +1881,9 @@
     "cantDelete": "Can't delete {name}",
     "cantDeleteBody": "{count} boards use this filter.",
     "deleted": "{name} was deleted.",
-    "actionFailed": "Couldn't complete that. Try again."
+    "actionFailed": "Couldn't complete that. Try again.",
+    "rename": "Rename",
+    "changeSharing": "Change sharing",
+    "editTitle": "Edit filter"
   }
 }

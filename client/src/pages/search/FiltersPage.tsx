@@ -26,7 +26,7 @@ export function FiltersPage() {
   const tab = (tabs.find((x) => x === params.get('tab')) ?? 'mine') as Tab;
   const [text, setText] = useState('');
   const search = useDebounced(text.trim(), 300);
-  const [dialog, setDialog] = useState<{ kind: 'delete' | 'duplicate'; filter: Filter } | null>(null);
+  const [dialog, setDialog] = useState<{ kind: 'delete' | 'duplicate' | 'edit'; filter: Filter } | null>(null);
   const query = useInfiniteQuery({
     queryKey: ['filters', 'list', tab, search], initialPageParam: undefined as string | undefined, retry: false,
     queryFn: ({ pageParam }) => unwrap(api.GET('/api/v1/filters', { params: { query: { tab, search: search || undefined, cursor: pageParam, limit: 50 } } })),
@@ -51,6 +51,7 @@ export function FiltersPage() {
       render: (f) => <DropdownMenu align="end" items={[
         { id: 'open', label: t('filters.open'), onSelect: () => navigate(`/search?filter=${f.id}`) },
         { id: 'dup', label: t('filters.duplicate'), onSelect: () => setDialog({ kind: 'duplicate', filter: f }) },
+        ...(f.canEdit ? [{ id: 'rename', label: t('filters.rename'), onSelect: () => setDialog({ kind: 'edit', filter: f }) }, { id: 'sharing', label: t('filters.changeSharing'), onSelect: () => setDialog({ kind: 'edit', filter: f }) }] : []),
         ...(f.canEdit ? [{ id: 'delete', label: t('filters.delete'), destructive: true, onSelect: () => setDialog({ kind: 'delete', filter: f }) }] : []),
       ]} trigger={<Button variant="icon" size="compact" label={t('filters.menu', { name: f.name })} icon={<MoreHorizontal size={16} aria-hidden="true" />} />} />,
     },
@@ -68,6 +69,7 @@ export function FiltersPage() {
       <Table aria-label={t('filters.table')} columns={columns} rows={rows} getRowId={(f) => String(f.id)} getRowLabel={(f) => f.name} loading={query.isPending} error={query.isError} errorMessage={t('filters.loadFailed')} onRetry={() => void query.refetch()}
         empty={<EmptyState variant="compact" icon={Star} title={emptyTitle} description={tab === 'mine' ? t('filters.emptyMineBody') : undefined} />} />
       {query.hasNextPage && <Button loading={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>{t('filters.loadMore')}</Button>}
+      {dialog?.kind === 'edit' && <SaveFilterDialog query={dialog.filter.query} existing={dialog.filter} onClose={() => setDialog(null)} onSaved={refresh} />}
       {dialog?.kind === 'duplicate' && <SaveFilterDialog query={dialog.filter.query} initialName={`Copy of ${dialog.filter.name}`} onClose={() => setDialog(null)} onSaved={(f) => { refresh(); navigate(`/search?filter=${f.id}`); }} />}
       {dialog?.kind === 'delete' && <DeleteFilter filter={dialog.filter} onClose={() => setDialog(null)} onDone={() => { refresh(); toast.show({ type: 'success', message: t('filters.deleted', { name: dialog.filter.name }) }); }} />}
     </div>

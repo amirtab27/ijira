@@ -44,6 +44,7 @@ test.describe('FE-6 comments and activity (WI-07, WI-10)', () => {
     expect(c.body).toContain('First comment from the UI');
     // Edit.
     await activity(page).getByRole('button', { name: /Edit/ }).first().click();
+    await activity(page).getByRole('textbox').first().click();
     await page.keyboard.press('End');
     await page.keyboard.type(' (edited)');
     await activity(page).getByRole('button', { name: 'Save' }).click();
@@ -124,7 +125,9 @@ test.describe('FE-8 global search (SE-01, P-14, P-45)', () => {
     const list = page.getByRole('listbox', { name: 'Search results' });
     await expect(list.getByRole('group', { name: 'Work items' })).toContainText('Zebra crossing fix');
     await search.fill(item.key.toLowerCase());
-    await expect(list.getByText(`Go to ${item.key}`).or(list.getByText(item.key)).first()).toBeVisible();
+    await expect(list.getByText(item.key).first()).toBeVisible();
+    // Highlighting the key row and pressing Enter works; Enter with nothing highlighted is DEF-007 (next test).
+    await search.press('ArrowDown');
     await search.press('Enter');
     await expect(page).toHaveURL(new RegExp(`/browse/${item.key}$`));
     // The / shortcut focuses the field.
@@ -144,12 +147,25 @@ test.describe('FE-8 global search (SE-01, P-14, P-45)', () => {
     }
   });
 
-  test('Enter pressed straight after typing an existing key still jumps to it, without waiting for the list (SE-01) @SE-01', async ({ page }) => {
+  test('Enter with nothing highlighted jumps to an existing key once the list has loaded (SE-01) @SE-01', async ({ page }) => {
     const s = await boardSpace();
     const item = await s.create('Task');
     await signInAs(page, s.dev.username);
     const search = page.getByRole('banner').getByRole('combobox', { name: 'Search' });
     await search.fill(item.key);
+    await expect(page.getByRole('listbox', { name: 'Search results' }).getByText(item.key).first()).toBeVisible();
+    await search.press('Enter');
+    await expect(page).toHaveURL(new RegExp(`/browse/${item.key}$`), { timeout: 6000 });
+  });
+
+  // DEF-007: Enter pressed straight after typing (before the results arrive) does nothing; global-search.md says it jumps.
+  test('Enter straight after typing an existing key jumps to it, without waiting for the list (SE-01) @SE-01 @DEF-007', async ({ page }) => {
+    test.fail(true, 'DEF-007: Enter before the results load is ignored');
+    const s = await boardSpace();
+    const item = await s.create('Task');
+    await signInAs(page, s.dev.username);
+    const search = page.getByRole('banner').getByRole('combobox', { name: 'Search' });
+    await search.pressSequentially(item.key, { delay: 0 });
     await search.press('Enter');
     await expect(page).toHaveURL(new RegExp(`/browse/${item.key}$`), { timeout: 6000 });
   });

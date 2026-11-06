@@ -19,7 +19,8 @@ export function CreateBoardDialog({ spaceKey, spaceName, onClose }: { spaceKey: 
   const [type, setType] = useState<'kanban' | 'scrum'>('kanban');
   const [name, setName] = useState(t('boardAdmin.defaultName', { type: t('boardAdmin.typeKanban') }));
   const [nameEdited, setNameEdited] = useState(false);
-  const [scope, setScope] = useState<'all' | 'filter'>('all');
+  const [scope, setScope] = useState<Scope>('all');
+  const [saved, setSaved] = useState<{ id: number; name: string } | null>(null);
   const [filter, setFilter] = useState('');
   const [errors, setErrors] = useState<{ name?: string; filter?: string }>({});
   const [failure, setFailure] = useState<string | null>(null);
@@ -30,12 +31,13 @@ export function CreateBoardDialog({ spaceKey, spaceName, onClose }: { spaceKey: 
     if (!name.trim()) found.name = t('boardAdmin.nameRequired');
     else if (name.trim().length > 60) found.name = t('boardAdmin.nameLength');
     if (scope === 'filter' && !filter.trim()) found.filter = t('boardAdmin.nameRequired');
+    if (scope === 'saved' && !saved) found.filter = t('boardAdmin.savedRequired');
     setErrors(found);
     if (found.name || found.filter) return;
     setSubmitting(true);
     try {
       const created = await unwrap(api.POST('/api/v1/spaces/{spaceKey}/boards', {
-        params: { path: { spaceKey } }, body: { type, name: name.trim(), filterQuery: scope === 'filter' ? filter.trim() : null },
+        params: { path: { spaceKey } }, body: { type, name: name.trim(), ...(scope === 'saved' && saved ? { savedFilterId: saved.id } : { filterQuery: scope === 'filter' ? filter.trim() : null }) },
       }));
       void queryClient.invalidateQueries({ queryKey: ['spaces'] });
       toast.show({ type: 'success', message: t('boardAdmin.created', { name: created.name }) });
@@ -63,23 +65,37 @@ export function CreateBoardDialog({ spaceKey, spaceName, onClose }: { spaceKey: 
           />
         </div>
         <TextField label={t('boardAdmin.name')} required value={name} error={errors.name} maxLength={60} onValueChange={(v) => { setName(v); setNameEdited(true); setErrors((x) => ({ ...x, name: undefined })); }} />
-        <ScopeFields spaceName={spaceName} scope={scope} onScope={setScope} filter={filter} onFilter={setFilter} error={errors.filter} />
+        <ScopeFields spaceName={spaceName} scope={scope} onScope={setScope} filter={filter} onFilter={setFilter} saved={saved} onSaved={setSaved} error={errors.filter} />
       </form>
     </Modal>
   );
 }
 
-function ScopeFields({ spaceName, scope, onScope, filter, onFilter, error }: { spaceName: string; scope: 'all' | 'filter'; onScope: (s: 'all' | 'filter') => void; filter: string; onFilter: (f: string) => void; error?: string }) {
+export type Scope = 'all' | 'filter' | 'saved';
+
+/** A Select of the saved filters the user can see (own and shared). */
+export function SavedFilterPicker({ value, onChange, error }: { value: { id: number; name: string } | null; onChange: (f: { id: number; name: string }) => void; error?: string }) {
+  const mine = useQuery({ queryKey: ['filters', 'picker', 'mine'], queryFn: () => unwrap(api.GET('/api/v1/filters', { params: { query: { tab: 'mine', limit: 100 } } })), retry: false });
+  const shared = useQuery({ queryKey: ['filters', 'picker', 'shared'], queryFn: () => unwrap(api.GET('/api/v1/filters', { params: { query: { tab: 'shared', limit: 100 } } })), retry: false });
+  const all = [...new Map([...(mine.data?.items ?? []), ...(shared.data?.items ?? [])].map((f) => [f.id, f])).values()];
+  const options = all.map((f) => ({ value: String(f.id), label: f.name }));
+  return <Select label={t('boardAdmin.savedFilter')} required options={options} error={error} value={value ? { value: String(value.id), label: value.name } : null} onChange={(o) => o && onChange({ id: Number(o.value), name: o.label })} />;
+}
+
+export function ScopeFields({ spaceName, scope, onScope, filter, onFilter, saved, onSaved, error }: {
+  spaceName: string; scope: Scope; onScope: (s: Scope) => void; filter: string; onFilter: (f: string) => void; saved?: { id: number; name: string } | null; onSaved?: (f: { id: number; name: string }) => void; error?: string;
+}) {
   return (
     <>
       <div>
         <div className={styles.groupLabel} id="board-scope-label">{t('boardAdmin.workItems')} *</div>
         <RadioGroup
-          aria-labelledby="board-scope-label" value={scope} onValueChange={(v) => onScope(v as typeof scope)}
-          options={[{ value: 'all', label: t('boardAdmin.allItems', { space: spaceName }) }, { value: 'filter', label: t('boardAdmin.filteredItems') }]}
+          aria-labelledby="board-scope-label" value={scope} onValueChange={(v) => onScope(v as Scope)}
+          options={[{ value: 'all', label: t('boardAdmin.allItems', { space: spaceName }) }, { value: 'filter', label: t('boardAdmin.filteredItems') }, ...(onSaved ? [{ value: 'saved', label: t('boardAdmin.savedItems') }] : [])]}
         />
       </div>
       {scope === 'filter' && <TextArea label={t('boardAdmin.filter')} required rows={3} value={filter} onValueChange={onFilter} error={error} helper={t('boardAdmin.filterHelp')} style={{ fontFamily: 'var(--font-family-code)' }} />}
+      {scope === 'saved' && onSaved && <SavedFilterPicker value={saved ?? null} onChange={onSaved} error={error} />}
     </>
   );
 }

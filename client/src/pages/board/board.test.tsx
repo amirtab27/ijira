@@ -322,4 +322,15 @@ describe('editing columns on the board (WF-08)', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Add' }));
     expect(await within(dialog).findByText('Enter a name')).toBeInTheDocument();
   });
+
+  it('Add column sends createStatus with the chosen category, in one save', async () => {
+    const user = userEvent.setup();
+    const { calls } = setup();
+    renderApp('/spaces/PTB/boards/4');
+    await user.click(await screen.findByRole('button', { name: 'Add column' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add column' });
+    await user.type(within(dialog).getByLabelText(/Column name/), 'Review');
+    await user.click(within(dialog).getByRole('button', { name: 'Add' }));
+    await waitFor(() => expect(calls.find((c) => c.method === 'PUT')?.body).toMatchObject({ columns: [{ id: 1 }, { id: 3 }, { name: 'Review', createStatus: { category: 'in_progress' } }] }));
+  });
 });

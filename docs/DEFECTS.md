@@ -5,6 +5,54 @@ Owned by the tester. Format and rules are in PLAN.md section 6.3. Add new defect
 ## Open
 
 <!-- Template:
+### DEF-010: Keyboard handling of the Configure columns column menu is off
+- Severity: S4
+- Owner: FE
+- Requirement: N-A11Y (menu keyboard pattern, components.md)
+- Work package: FE-7
+- Found: 2026-11-05, 07a70ac
+- Steps: 1. Open Configure columns on a board. 2. Click a column's "More actions" button. 3. Press ArrowDown, then Home and End, reading `document.activeElement`.
+- Expected: First item focused on open, ArrowDown moves down one item, Home goes to the first item and End to the last.
+- Actual: When opened from the Board menu route the first item is not focused at all; opened by URL it is focused, the first ArrowDown does not move (stays on "Move left"), Home goes to the last item ("Delete") and End to the first.
+- Evidence: probe run 2026-11-05 (not kept as a test: the focus start differs by route).
+- Status: Open
+
+### DEF-009: Configure columns opens for people who may not configure columns
+- Severity: S4
+- Owner: FE
+- Requirement: WF-08, US-07 (Administer space or board administrator only); board-admin.md
+- Work package: FE-7
+- Found: 2026-11-05, 07a70ac
+- Steps: 1. Sign in as a plain Member (or Viewer) of a space. 2. Open `/spaces/KEY/boards/ID?dialog=columns`.
+- Expected: No dialog (the Board menu has no Configure columns item for them).
+- Actual: The dialog opens and shows the columns. The API refuses any change with 403, so nothing can be altered, but the screen offers controls that fail.
+- Evidence: `e2e/tests/ui/scrum-columns.spec.ts`, "a plain Member cannot open the Configure columns dialog by URL", marked `test.fail` with this ID.
+- Status: Open
+
+### DEF-008: Column menu items in Configure columns cannot be clicked
+- Severity: S3
+- Owner: FE
+- Requirement: WF-08 ("All column operations"); the PO note that the To Do, In Progress and Done columns of a Scrum board are customisable (reorder and delete)
+- Work package: FE-7
+- Found: 2026-11-05, 07a70ac (Scrum and Kanban boards alike)
+- Steps: 1. Sign in as a space Administrator. 2. Board menu, Configure columns. 3. Click a column's "More actions" button. 4. Try to click Move left, Move right or Delete.
+- Expected: The item runs: the column moves or is deleted.
+- Actual: The menu opens but a pointer click does nothing: the dialog overlay (z-index 400) sits above the menu (z-index 300) and "intercepts pointer events" (Playwright's actionability check names the overlay). Rename, Add column, WIP limits and the radio buttons work; reorder and delete cannot be done with a mouse. Keyboard works only partly (DEF-010). With a click dispatched on the element, both actions work and the API result is right, so the logic is sound.
+- Evidence: `e2e/tests/ui/scrum-columns.spec.ts`, "the column menu items can be clicked with a pointer", marked `test.fail` with this ID.
+- Status: Open
+
+### DEF-007: Enter in the global search before the results arrive does nothing
+- Severity: S4
+- Owner: FE
+- Requirement: SE-01; global-search.md ("Enter with nothing highlighted, text an existing key: jumps to it")
+- Work package: FE-8
+- Found: 2026-11-05, 07a70ac
+- Steps: 1. Type an existing key, such as PTB-60, into the search field and press Enter at once.
+- Expected: The item opens.
+- Actual: Nothing happens while the result list is still loading; once the list shows the key row, Enter jumps correctly (tested). A fast typist who presses Enter immediately lands nowhere.
+- Evidence: `e2e/tests/ui/fe6-fe8-collab-search.spec.ts`, "Enter straight after typing an existing key", marked `test.fail` with this ID.
+- Status: Open
+
 ### DEF-006: The keyboard drag announcement names the column by an internal id
 - Severity: S3
 - Owner: FE
@@ -29,30 +77,6 @@ Owned by the tester. Format and rules are in PLAN.md section 6.3. Add new defect
 - Evidence: `e2e/tests/ui/fe4-workflows.spec.ts`, the two "ordinary User sees the no-access page" tests, marked `test.fail` with this ID.
 - Status: Open
 
-### DEF-004: Space home placeholder says "No boards" for a space that has a board
-- Severity: S4
-- Owner: FE
-- Requirement: P-55 (minimal /spaces/KEY placeholder), SP-02 (a new space has a board)
-- Work package: FE-3
-- Found: 2026-11-02, HEAD c6a0f2e
-- Steps: 1. Sign in as a site admin. 2. Create a space (or open any space). 3. Open /spaces/KEY.
-- Expected: The placeholder does not contradict the data. `GET /spaces/{key}` returns the space's Kanban board ("{KEY} board").
-- Actual: The Boards section always reads "No boards" (`SpaceHome.tsx` renders the string unconditionally). Misleading, but P-55 makes the page interim until FE-7.
-- Recommendation: list `boards` from the response as plain text, or drop the "No boards" line until FE-7.
-- Evidence: `e2e/tests/ui/fe2-fe3-admin.spec.ts`, "does not claim No boards", marked `test.fail` with this ID; remove the marker when fixed.
-- Status: Open
-
-### DEF-003: Sidebar state is saved in the browser, not on the server
-- Severity: S3
-- Owner: FE
-- Requirement: NV-02 ("state persists"); shell.md 4.4 Persistence ("saved per user on the server, so they follow the user between browsers")
-- Work package: FE-1
-- Found: 2026-11-02, HEAD 0aa1722, client `client/src/shell/sidebarPrefs.ts`
-- Steps: 1. Sign in as any user in browser A. 2. Click Collapse sidebar (or resize). 3. Sign in as the same user in browser B (a second Chrome profile).
-- Expected: Browser B shows the sidebar collapsed or resized as saved. The preferences API (`PUT /api/v1/me/preferences/{key}`, key `sidebar`) has been in the contract since BE-1R (0.3.0), so the file's comment that the endpoint is missing no longer holds.
-- Actual: State is in localStorage under `ijira.sidebar.<userId>`; browser B shows the default. It does survive a reload in the same browser. No API call is made on collapse.
-- Evidence: `e2e/tests/ui/fe1-shell-signin.spec.ts`, "collapsed state follows the user to a second browser", marked `test.fail` with this ID; remove the marker when fixed.
-- Status: Open
 
 ### DEF-002: Customize sidebar is absent although shell.md section 2 lists it with FE-1
 - Severity: S4
@@ -93,3 +117,30 @@ Owned by the tester. Format and rules are in PLAN.md section 6.3. Add new defect
 - Update 2026-11-03: the same axe rule also fires on inline-edit value buttons on the work item page (accessible name is the label plus the value, e.g. "Original estimate Add…", which does contain the visible text). Likely the same false positive; the axe tests for FE-5 and FE-7 disable the rule.
 
 ## Closed
+
+### DEF-003: Sidebar state is saved in the browser, not on the server
+- Severity: S3
+- Owner: FE
+- Requirement: NV-02 ("state persists"); shell.md 4.4 Persistence ("saved per user on the server, so they follow the user between browsers")
+- Work package: FE-1
+- Found: 2026-11-02, HEAD 0aa1722, client `client/src/shell/sidebarPrefs.ts`
+- Steps: 1. Sign in as any user in browser A. 2. Click Collapse sidebar (or resize). 3. Sign in as the same user in browser B (a second Chrome profile).
+- Expected: Browser B shows the sidebar collapsed or resized as saved. The preferences API (`PUT /api/v1/me/preferences/{key}`, key `sidebar`) has been in the contract since BE-1R (0.3.0), so the file's comment that the endpoint is missing no longer holds.
+- Actual: State is in localStorage under `ijira.sidebar.<userId>`; browser B shows the default. It does survive a reload in the same browser. No API call is made on collapse.
+- Evidence: `e2e/tests/ui/fe1-shell-signin.spec.ts`, "collapsed state follows the user to a second browser", marked `test.fail` with this ID; remove the marker when fixed.
+- Status: Closed
+- Retest: Retested 2026-11-05 on 07a70ac: sidebar state follows the user to a second browser (server-side preferences, commit 9b9665c). Test `collapsed state follows the user to a second browser` is now a normal test.
+
+### DEF-004: Space home placeholder says "No boards" for a space that has a board
+- Severity: S4
+- Owner: FE
+- Requirement: P-55 (minimal /spaces/KEY placeholder), SP-02 (a new space has a board)
+- Work package: FE-3
+- Found: 2026-11-02, HEAD c6a0f2e
+- Steps: 1. Sign in as a site admin. 2. Create a space (or open any space). 3. Open /spaces/KEY.
+- Expected: The placeholder does not contradict the data. `GET /spaces/{key}` returns the space's Kanban board ("{KEY} board").
+- Actual: The Boards section always reads "No boards" (`SpaceHome.tsx` renders the string unconditionally). Misleading, but P-55 makes the page interim until FE-7.
+- Recommendation: list `boards` from the response as plain text, or drop the "No boards" line until FE-7.
+- Evidence: `e2e/tests/ui/fe2-fe3-admin.spec.ts`, "does not claim No boards", marked `test.fail` with this ID; remove the marker when fixed.
+- Status: Closed
+- Retest: Retested 2026-11-05 on 07a70ac: a space opens on its board and no "No boards" text shows. Test is now a normal test.

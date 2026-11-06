@@ -104,6 +104,16 @@ Status: Done = automated and passing on the delivered baseline. Pending = waits 
 | FE-10 Scrum backlog | Tabs, create sprint, nesting, start | `ui/fe10-scrum` | Done (smoke); drag planning, complete dialog and Active sprints board screens not yet covered |
 | FE-11, FE-12 screens | UI | | Pending |
 
+### 3.3c Search, For you, Summary, seed, collaboration screens, Scrum columns (contracts 0.10.0, commit 07a70ac)
+| ID | Check | Where | Status |
+|----|-------|-------|--------|
+| BE-8 seed | Loaded into a scratch database `ijira_qa_seed_test` and served on port 4101: only the three default statuses, one default workflow with no rules, no multi-status columns (7.1), 12 people with a deactivated one with history, 8 work types, epic 21 of 27, Sprint 3 active with 87 items (60 planned plus 27 sub-tasks), parallel active sprint, future sprint, 44 work logs with one over estimate, isolation (FIN-only person sees no PTB), Viewer read-only | `api/seed` | Done |
+| BE-7 search, For you, Summary | Key jump in any case and none for hidden items (P-14), people carry no extra fields (P-45), Assigned excludes final (P-34) and orders by due date, Recent has viewedAt, Summary tiles equal a hand count in the caller's time zone (P-20, P-48) | `api/seed` | Done |
+| FE-6 | Comments add, edit with the edited mark, delete; Viewers cannot comment; activity tabs; mention reaches the bell and panel and mark all read; attachments, 10 MB refusal message | `ui/fe6-fe8-collab-search` | Done |
+| FE-8 | Search groups, key jump, shortcut, hidden key gives no hint, recent on empty query; For you on real data, empty states for a new person; Summary tab | same | Done; DEF-007 open |
+| FE-12 pieces | Time tracking panel, Log work "1h 30m" cuts remaining to 30 | same | Done (estimate editing and the timesheet screen not covered) |
+| PO note: Scrum columns customisable | API as board administrator, Administer space, Member and Viewer (refused): rename, reorder (last column decides completion, P-07), delete (statuses hidden, items stay, count for admins, sprint treats hidden as open), add (starts empty, no status created), WIP limits (min above max refused, breach never blocks), stale edit; screens: rename, reorder, delete with Hidden panel count, add column and give it a hidden status, WIP limits, Members have no menu | `api/scrum-columns`, `ui/scrum-columns` | Done; DEF-008, DEF-009, DEF-010 open (the UI menu items are only reachable by dispatching the click) |
+
 ### 3.4 Later packages
 Work items, boards, search, For you, Summary, Release (P-46), board delete (P-37, P-47) wait for BE-4 to BE-7. Phase 2 (QA-3 to QA-5) is out of the current slice.
 

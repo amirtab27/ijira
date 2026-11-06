@@ -308,21 +308,34 @@ describe('Configure columns on a Scrum board', () => {
     }
   });
 
-  it('adding a column with no unused status explains it, with a Statuses link for site admins only', async () => {
+  it('Add column creates the status with the column, in the chosen category', async () => {
     const user = userEvent.setup();
-    setup([], { ...me, siteRole: 'admin' });
-    const first = renderApp('/spaces/DLV/boards/4?dialog=columns');
+    const { calls } = setup();
+    renderApp('/spaces/DLV/boards/4?dialog=columns');
     const dialog = await screen.findByRole('dialog', { name: 'Configure columns' });
     await user.click(await within(dialog).findByRole('button', { name: 'Add column' }));
-    expect(await within(dialog).findByText(/Every status is already on a column/)).toBeInTheDocument();
-    expect(within(dialog).getByRole('link', { name: 'Go to Statuses' })).toHaveAttribute('href', '/settings/statuses');
-    first.unmount();
+    const add = await screen.findByRole('dialog', { name: 'Add column' });
+    await user.type(within(add).getByLabelText(/Column name/), 'Review');
+    await user.click(within(add).getByRole('button', { name: 'Add' }));
+    await waitFor(() => expect(calls.find((c) => c.method === 'PUT')?.body).toMatchObject({ columns: [{ id: 1 }, { id: 2 }, { name: 'Review', statusIds: [], createStatus: { category: 'in_progress' } }] }));
+    expect(screen.queryByRole('link', { name: 'Go to Statuses' })).not.toBeInTheDocument();
+  });
+
+  it('a status name that is already on another column shows under the name field', async () => {
+    const user = userEvent.setup();
     setup([], me);
+    const base = mock({
+      'GET /api/v1/boards/4': () => ({ status: 200, body: full() }),
+      'PUT /api/v1/boards/4/columns': () => ({ status: 409, body: { code: 'STATUS_NAME_TAKEN', message: 'x', fieldErrors: [{ field: 'columns.2.name', message: 'taken' }] } }),
+    });
+    void base;
     renderApp('/spaces/DLV/boards/4?dialog=columns');
-    const d2 = await screen.findByRole('dialog', { name: 'Configure columns' });
-    await user.click(await within(d2).findByRole('button', { name: 'Add column' }));
-    expect(await within(d2).findByText(/Ask a site admin to create a status/)).toBeInTheDocument();
-    expect(within(d2).queryByRole('link', { name: 'Go to Statuses' })).not.toBeInTheDocument();
+    const dialog = await screen.findByRole('dialog', { name: 'Configure columns' });
+    await user.click(await within(dialog).findByRole('button', { name: 'Add column' }));
+    const add = await screen.findByRole('dialog', { name: 'Add column' });
+    await user.type(within(add).getByLabelText(/Column name/), 'Done');
+    await user.click(within(add).getByRole('button', { name: 'Add' }));
+    expect(await within(add).findByText('A status with this name is already on another column.')).toBeInTheDocument();
   });
 
   it('deleting a column with work items warns how many leave the board, then saves', async () => {

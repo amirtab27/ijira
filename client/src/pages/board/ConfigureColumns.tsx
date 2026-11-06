@@ -6,12 +6,13 @@ import { useMe } from '../../app/session';
 import { api, ApiError, unwrap, type ApiSchemas } from '../../api/client';
 import { Button, DropdownMenu, InlineEdit, MessageBanner, Modal, RadioGroup, Skeleton, Tag, TextField } from '../../components';
 import { t } from '../../i18n';
-import { StatusLozenge } from '../workflows/shared';
+import { StatusLozenge, type StatusCategory } from '../workflows/shared';
+import { AddColumnDialog, createColumn } from './ColumnEdit';
 import type { Board } from './data';
 import styles from './board.module.css';
 
 type Status = { id: number; name: string; category: ApiSchemas['StatusCategory']; isFinal: boolean; itemCount: number };
-interface Col { key: string; id?: number; name: string; statusIds: number[]; min: string; max: string }
+interface Col { key: string; id?: number; name: string; statusIds: number[]; min: string; max: string; newCategory?: StatusCategory }
 
 const toCols = (b: Board): Col[] => b.columns.map((c) => ({ key: `c${c.id}`, id: c.id, name: c.name, statusIds: c.statuses.map((s) => s.id), min: c.minItems?.toString() ?? '', max: c.maxItems?.toString() ?? '' }));
 const num = (v: string): number | null => (v.trim() === '' ? null : Number(v));
@@ -49,7 +50,7 @@ export function ConfigureColumns({ boardId, onClose }: { boardId: number; onClos
     try {
       const saved = await unwrap(api.PUT('/api/v1/boards/{id}/columns', {
         params: { path: { id: boardId } },
-        body: { expectedUpdatedAt: board.updatedAt, columns: next.map((c) => ({ id: c.id, name: c.name.trim() || ' ', statusIds: c.statusIds, minItems: num(c.min), maxItems: num(c.max) })) },
+        body: { expectedUpdatedAt: board.updatedAt, columns: next.map((c) => ({ id: c.id, name: c.name.trim() || ' ', statusIds: c.statusIds, minItems: num(c.min), maxItems: num(c.max), ...(c.newCategory ? { createStatus: { category: c.newCategory } } : {}) })) },
       }));
       queryClient.setQueryData(['board', boardId], saved);
       void queryClient.invalidateQueries({ queryKey: ['board', boardId, 'data'] });
@@ -90,7 +91,18 @@ export function ConfigureColumns({ boardId, onClose }: { boardId: number; onClos
     const c = cols.find((x) => x.key === key);
     if (c && c.statusIds.length > 0) setDeleting(key); else remove(key);
   };
-  const add = () => change([...cols, { key: `n${Date.now()}`, name: `Column ${cols.length + 1}`, statusIds: [], min: '', max: '' }]);
+  const [adding, setAdding] = useState(false);
+  const addColumn = async (name: string, category: StatusCategory): Promise<string | true> => {
+    if (mode === 'advanced') {
+      // Advanced mode applies on Publish; a new status is created with the column then.
+      setCols([...cols, { key: `n${Date.now()}`, name, statusIds: [], min: '', max: '', newCategory: category }]);
+      setDirty(true);
+      return true;
+    }
+    const result = await createColumn(boardId, board.updatedAt, cols.map((c) => ({ id: c.id, name: c.name.trim() || ' ', statusIds: c.statusIds, minItems: num(c.min), maxItems: num(c.max) })), name, category);
+    if (result === true) { await query.refetch(); return true; }
+    return result === 'taken' ? t('boardAdmin.statusNameTaken') : t('boardAdmin.columnSaveFailed');
+  };
 
   const switchMode = async (next: 'simplified' | 'advanced') => {
     if (next === 'simplified') {
@@ -170,13 +182,8 @@ export function ConfigureColumns({ boardId, onClose }: { boardId: number; onClos
                 </section>
               );
             })}
-            <Button onClick={add}>{t('boardAdmin.addColumn')}</Button>
+            <Button onClick={() => setAdding(true)}>{t('boardAdmin.addColumn')}</Button>
           </div>
-          {cols.some((c) => c.statusIds.length === 0) && hidden.length === 0 && (
-            <MessageBanner type="information" action={me?.siteRole === 'admin' ? <Link to="/settings/statuses">{t('boardAdmin.statusesLink')}</Link> : undefined}>
-              {t('boardAdmin.noStatusFree')} {t(me?.siteRole === 'admin' ? 'boardAdmin.noStatusAdmin' : 'boardAdmin.noStatusOthers')}
-            </MessageBanner>
-          )}
           <section aria-label={t('boardAdmin.hiddenHeading')}>
             <h3 className={styles.groupLabel}>{hiddenItems > 0 ? t('boardAdmin.hiddenHeadingCount', { count: hiddenItems }) : t('boardAdmin.hiddenHeading')}</h3>
             <p className={styles.meta}>{t('boardAdmin.hiddenSentence')}</p>
@@ -201,6 +208,7 @@ export function ConfigureColumns({ boardId, onClose }: { boardId: number; onClos
           </Modal>
         );
       })()}
+      {adding && <AddColumnDialog onClose={() => setAdding(false)} onAdd={addColumn} />}
       {confirmDiscard && (
         <Modal open onOpenChange={(o) => { if (!o) setConfirmDiscard(false); }} size="small" title={t('boardAdmin.discardTitle')}
           footer={<><Button variant="subtle" onClick={() => setConfirmDiscard(false)}>{t('dialog.keepEditing')}</Button><Button variant="primary" onClick={onClose}>{t('dialog.discard')}</Button></>}>

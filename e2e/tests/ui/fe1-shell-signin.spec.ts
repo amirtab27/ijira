@@ -344,6 +344,8 @@ test.describe('NV-01, NV-02, BR-01, BR-02 shell', () => {
   // DEF-003 (closed): the sidebar state is saved per user on the server, so it follows them to another browser.
   test('collapsed state follows the user to a second browser @NV-02 @DEF-003', async ({ page, browser }) => {
     await signedInAdmin(page);
+    if (await page.getByRole('button', { name: 'Expand sidebar' }).isVisible()) await page.getByRole('button', { name: 'Expand sidebar' }).click(); // a previous test may have left it collapsed
+    await expect(page.getByRole('button', { name: 'Collapse sidebar' })).toBeVisible();
     await page.getByRole('button', { name: 'Collapse sidebar' }).click();
     await page.waitForTimeout(1000);
     const other = await browser.newContext({ baseURL: page.url().split('/').slice(0, 3).join('/') });

@@ -3106,6 +3106,8 @@ export interface components {
             description: string | null;
             /** @description The locked default new spaces use (provisional rule). Copy it to change it. */
             isTemplate: boolean;
+            /** @description Set when a board administrator's new column made the space its own copy of a workflow; only that space can use it. Site admins can still edit it. */
+            ownerSpaceKey: string | null;
             /** @description Publishes so far. 0: never published, so no work type can use it yet. */
             version: number;
             hasDraft: boolean;
@@ -3193,6 +3195,8 @@ export interface components {
             description: string | null;
             /** @description The locked default new spaces use (provisional rule). Copy it to change it. */
             isTemplate: boolean;
+            /** @description Set when a board administrator's new column made the space its own copy of a workflow; only that space can use it. Site admins can still edit it. */
+            ownerSpaceKey: string | null;
             /** @description Publishes so far. 0: never published, so no work type can use it yet. */
             version: number;
             hasDraft: boolean;
@@ -4260,12 +4264,21 @@ export interface components {
             /** @description 409 COLUMN_HOLDS_SEVERAL_STATUSES when switching to simplified while a column holds several. */
             columnMode?: components["schemas"]["ColumnMode"];
         };
+        NewStatusDto: {
+            /**
+             * @description The category of the new status. It is never marked final here (the final flag is a site admin setting, P-21).
+             * @default in_progress
+             */
+            category: components["schemas"]["StatusCategory"];
+        };
         ColumnInputDto: {
             /** @description An existing column to keep; omit for a new one. Columns left out are deleted and their statuses go to hidden. */
             id?: number;
             name: string;
             /** @description Statuses of the space's workflows. A status sits in one column at most. */
             statusIds: number[];
+            /** @description On a new column (no id): also create a status named like the column, in this category, and put it in the column. Board administrators can do this. If a status of that name exists it is reused, unless another column of this layout holds it (409 STATUS_NAME_TAKEN). The status is added to the space's workflows through a copy the space owns; shared workflows are not edited. */
+            createStatus?: components["schemas"]["NewStatusDto"];
             minItems?: number | null;
             maxItems?: number | null;
         };

@@ -1,15 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { SearchX, Star } from 'lucide-react';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api, ApiError, unwrap, type ApiSchemas } from '../../api/client';
 import { useMe, usePageTitle } from '../../app/session';
-import { Avatar, Button, Checkbox, EmptyState, Lozenge, MessageBanner, Modal, RadioGroup, Select, Table, TextArea, TextField, useToast, type TableColumn } from '../../components';
+import { Avatar, Button, Checkbox, EmptyState, Lozenge, MessageBanner, Modal, MultiSelect, RadioGroup, Select, Table, TextArea, TextField, useToast, type TableColumn } from '../../components';
 import { t } from '../../i18n';
 import { formatDate, formatRelativeTime, todayDateOnly } from '../../lib/format';
 import { useDebounced } from '../../lib/useDebounced';
 import { PriorityGlyph, WorkTypeTile } from '../spaces/shared';
 import { itemUrl } from '../workItem/data';
+import { ColumnsPopover } from './ColumnsPopover';
+import { QueryEditor } from './QueryEditor';
 import styles from './search.module.css';
 
 type Row = ApiSchemas['ForYouItemDto'];
@@ -17,14 +19,33 @@ const LOZENGE = { todo: 'todo', in_progress: 'inProgress', done: 'done' } as con
 const PAGE_SIZES = [25, 50, 100];
 const quote = (v: string) => `"${v.replace(/"/g, '\\"')}"`;
 
-/** Basic mode builds a query from its controls (SE-02). */
-export function buildQuery(c: { text: string; type: string; status: string; mine: boolean }): string {
+export interface BasicCriteria { text: string; spaces: string[]; types: string[]; statuses: string[]; assignees: string[]; mine?: boolean }
+const inList = (field: string, values: string[]) => (values.length === 1 ? `${field} = ${quote(values[0])}` : `${field} IN (${values.map(quote).join(', ')})`);
+
+/** Basic mode builds a query from its controls (SE-02). Assignee values may be "Unassigned" or "Current user". */
+export function buildQuery(c: BasicCriteria): string {
   const parts: string[] = [];
   if (c.text.trim()) parts.push(`text ~ ${quote(c.text.trim())}`);
-  if (c.type.trim()) parts.push(`type = ${quote(c.type.trim())}`);
-  if (c.status.trim()) parts.push(`status = ${quote(c.status.trim())}`);
-  if (c.mine) parts.push('assignee = currentUser()');
+  if (c.spaces.length) parts.push(inList('space', c.spaces));
+  if (c.types.length) parts.push(inList('type', c.types));
+  if (c.statuses.length) parts.push(inList('status', c.statuses));
+  const people = c.assignees.filter((a) => a !== 'Unassigned' && a !== 'Current user');
+  const assignee: string[] = [];
+  if (people.length) assignee.push(inList('assignee', people));
+  if (c.assignees.includes('Current user') || c.mine) assignee.push('assignee = currentUser()');
+  if (c.assignees.includes('Unassigned')) assignee.push('assignee IS EMPTY');
+  if (assignee.length) parts.push(assignee.length === 1 ? assignee[0] : `(${assignee.join(' OR ')})`);
   return `${parts.join(' AND ')}${parts.length ? ' ' : ''}ORDER BY updated DESC`;
+}
+const EMPTY_BASIC: BasicCriteria = { text: '', spaces: [], types: [], statuses: [], assignees: [] };
+
+/** A multi-select whose options come from the query language's values for one field. */
+function ValuesSelect({ label, field, value, onChange, extra = [] }: { label: string; field: string; value: string[]; onChange: (v: string[]) => void; extra?: string[] }) {
+  const load = useCallback(async (q: string) => {
+    const r = await unwrap(api.GET('/api/v1/iql/values', { params: { query: { field, prefix: q } } }));
+    return [...extra.filter((x) => x.toLowerCase().startsWith(q.toLowerCase())), ...r.items.map((i) => i.value)].map((v) => ({ value: v, label: v }));
+  }, [field, extra]);
+  return <MultiSelect label={label} loadOptions={load} value={value.map((v) => ({ value: v, label: v }))} onChange={(o) => onChange(o.map((x) => x.value))} />;
 }
 
 /** /search (SE-02, SE-03): Basic and Query modes, saved filters (SE-04). */
@@ -41,8 +62,8 @@ export function SearchPage() {
 
   const [text, setText] = useState(urlQuery || (filter.data?.query ?? ''));
   useEffect(() => { if (filter.data && !urlQuery) setText(filter.data.query); }, [filter.data, urlQuery]);
-  const [basic, setBasic] = useState({ text: params.get('text') ?? '', type: '', status: '', mine: false });
-  const [run, setRun] = useState<{ query?: string; filterId?: number } | null>(urlQuery ? { query: urlQuery } : params.get('text') ? { query: buildQuery({ text: params.get('text') ?? '', type: '', status: '', mine: false }) } : filterId ? { filterId } : { query: buildQuery({ text: '', type: '', status: '', mine: true }) });
+  const [basic, setBasic] = useState<BasicCriteria>({ ...EMPTY_BASIC, text: params.get('text') ?? '' });
+  const [run, setRun] = useState<{ query?: string; filterId?: number } | null>(urlQuery ? { query: urlQuery } : params.get('text') ? { query: buildQuery({ ...EMPTY_BASIC, text: params.get('text') ?? '' }) } : filterId ? { filterId } : { query: buildQuery({ ...EMPTY_BASIC, mine: true }) });
   const [page, setPage] = useState({ limit: 50, offset: 0 });
   const [saving, setSaving] = useState<'new' | null>(null);
 
@@ -86,7 +107,7 @@ export function SearchPage() {
   const total = results.data?.total ?? 0;
   const items = results.data?.items ?? [];
   const today = todayDateOnly(new Date(), me?.timeZone);
-  const columns: TableColumn<Row>[] = [
+  const allColumns: Array<TableColumn<Row>> = [
     { id: 'key', header: t('searchPage.colKey'), width: '130px', render: (r) => <span className={styles.key}><WorkTypeTile icon={r.workType.icon as never} color={r.workType.color as never} label={r.workType.name} /><Link to={itemUrl(r.key)} className={r.status.isFinal ? styles.struck : undefined}>{r.key}</Link></span> },
     { id: 'summary', header: t('searchPage.colSummary'), render: (r) => <Link to={itemUrl(r.key)} className={styles.link}>{r.summary}</Link> },
     { id: 'space', header: t('searchPage.colSpace'), width: '140px', render: (r) => r.spaceName },
@@ -96,6 +117,12 @@ export function SearchPage() {
     { id: 'due', header: t('searchPage.colDue'), width: '100px', render: (r) => (r.dueDate ? <span className={!r.status.isFinal && r.dueDate <= today ? styles.overdue : undefined}>{formatDate(r.dueDate)}</span> : '–') },
     { id: 'updated', header: t('searchPage.colUpdated'), width: '110px', render: (r) => formatRelativeTime(r.updatedAt) },
   ];
+  const DEFAULT_COLUMNS = allColumns.map((c) => c.id);
+  const [chosen, setChosen] = useState<string[]>(() => {
+    try { const saved = JSON.parse(localStorage.getItem('ijira.search.columns') ?? 'null') as string[] | null; return saved?.length ? saved : DEFAULT_COLUMNS; } catch { return DEFAULT_COLUMNS; }
+  });
+  const columns = chosen.map((id) => allColumns.find((c) => c.id === id)).filter((c): c is TableColumn<Row> => Boolean(c));
+  const updateColumns = (ids: string[]) => { setChosen(ids); localStorage.setItem('ijira.search.columns', JSON.stringify(ids)); };
   return (
     <div className={styles.page}>
       <div className={styles.header}>
@@ -121,23 +148,21 @@ export function SearchPage() {
         {mode === 'basic' ? (
           <>
             <TextField label={t('searchPage.text')} value={basic.text} onValueChange={(v) => setBasic({ ...basic, text: v })} />
-            <TextField label={t('searchPage.type')} value={basic.type} onValueChange={(v) => setBasic({ ...basic, type: v })} />
-            <TextField label={t('searchPage.status')} value={basic.status} onValueChange={(v) => setBasic({ ...basic, status: v })} />
-            <Checkbox label={t('searchPage.mine')} checked={basic.mine} onCheckedChange={(v) => setBasic({ ...basic, mine: v === true })} />
+            <ValuesSelect label={t('searchPage.basicSpace')} field="space" value={basic.spaces} onChange={(v) => setBasic({ ...basic, spaces: v })} />
+            <ValuesSelect label={t('searchPage.type')} field="type" value={basic.types} onChange={(v) => setBasic({ ...basic, types: v })} />
+            <ValuesSelect label={t('searchPage.status')} field="status" value={basic.statuses} onChange={(v) => setBasic({ ...basic, statuses: v })} />
+            <ValuesSelect label={t('searchPage.assignee')} field="assignee" value={basic.assignees} onChange={(v) => setBasic({ ...basic, assignees: v })} extra={['Current user', 'Unassigned']} />
           </>
         ) : (
           <div className={styles.editor}>
-            <TextArea
-              label={t('searchPage.queryLabel')} hideLabel rows={2} value={text} placeholder={t('searchPage.placeholder')} style={{ fontFamily: 'var(--font-family-code)' }}
-              error={issue ? t('searchPage.invalid', { line: issue.line, column: issue.column, message: issue.message }) : undefined} helper={t('searchPage.help')}
-              onValueChange={setText} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(); } }}
-            />
+            <QueryEditor value={text} onChange={setText} onRun={() => submit()} error={issue ? t('searchPage.invalid', { line: issue.line, column: issue.column, message: issue.message }) : undefined} />
           </div>
         )}
         <Button type="submit" variant="primary" disabled={mode === 'query' && (Boolean(issue) || !text.trim())}>{t('searchPage.search')}</Button>
       </form>
       <div className={styles.toolbar}>
         <span aria-live="polite">{results.data ? t('searchPage.count', { count: total }) : ''}</span>
+        <ColumnsPopover all={allColumns.map((c) => ({ id: c.id, label: c.header }))} selected={chosen} defaults={DEFAULT_COLUMNS} onChange={updateColumns} />
       </div>
       {badQuery && <MessageBanner type="error">{badQuery}</MessageBanner>}
       {results.isError && !badQuery && <MessageBanner type="error" action={<Button size="compact" onClick={() => void results.refetch()}>{t('common.retry')}</Button>}>{t('searchPage.error')}</MessageBanner>}
@@ -159,9 +184,9 @@ export function SearchPage() {
 }
 
 /** Save as (SE-04): name and sharing. */
-export function SaveFilterDialog({ query, initialName = '', onClose, onSaved }: { query: string; initialName?: string; onClose: () => void; onSaved: (f: ApiSchemas['SavedFilterDto']) => void }) {
-  const [name, setName] = useState(initialName);
-  const [level, setLevel] = useState<ApiSchemas['FilterSharing']>('private');
+export function SaveFilterDialog({ query, initialName = '', existing, onClose, onSaved }: { query: string; initialName?: string; existing?: ApiSchemas['SavedFilterDto']; onClose: () => void; onSaved: (f: ApiSchemas['SavedFilterDto']) => void }) {
+  const [name, setName] = useState(existing?.name ?? initialName);
+  const [level, setLevel] = useState<ApiSchemas['FilterSharing']>(existing?.sharing.level ?? 'private');
   const [spaceKey, setSpaceKey] = useState<{ value: string; label: string } | null>(null);
   const [group, setGroup] = useState<{ value: string; label: string } | null>(null);
   const [error, setError] = useState<string>();
@@ -173,7 +198,10 @@ export function SaveFilterDialog({ query, initialName = '', onClose, onSaved }: 
     if ((level === 'space' && !spaceKey) || (level === 'group' && !group)) { setError(t('searchPage.chooseTarget')); return; }
     setBusy(true);
     try {
-      const saved = await unwrap(api.POST('/api/v1/filters', { body: { name: name.trim(), query, sharing: { level, ...(level === 'space' ? { spaceKey: spaceKey?.value } : {}), ...(level === 'group' ? { groupId: Number(group?.value) } : {}) } } }));
+      const sharing = { level, ...(level === 'space' ? { spaceKey: spaceKey?.value } : {}), ...(level === 'group' ? { groupId: Number(group?.value) } : {}) };
+      const saved = existing
+        ? await unwrap(api.PATCH('/api/v1/filters/{id}', { params: { path: { id: existing.id } }, body: { name: name.trim(), sharing } }))
+        : await unwrap(api.POST('/api/v1/filters', { body: { name: name.trim(), query, sharing } }));
       onSaved(saved);
       onClose();
     } catch (e) {
@@ -182,7 +210,7 @@ export function SaveFilterDialog({ query, initialName = '', onClose, onSaved }: 
     }
   };
   return (
-    <Modal open onOpenChange={(o) => { if (!o) onClose(); }} size="small" title={t('searchPage.saveTitle')} submitting={busy} onSubmit={() => void submit()}
+    <Modal open onOpenChange={(o) => { if (!o) onClose(); }} size="small" title={t(existing ? 'filters.editTitle' : 'searchPage.saveTitle')} submitting={busy} onSubmit={() => void submit()}
       footer={<><Button variant="subtle" disabled={busy} onClick={onClose}>{t('common.cancel')}</Button><Button variant="primary" loading={busy} onClick={() => void submit()}>{t('searchPage.save')}</Button></>}>
       <form className={styles.form} noValidate onSubmit={(e) => { e.preventDefault(); void submit(); }}>
         <TextField label={t('searchPage.filterName')} required value={name} error={error} maxLength={100} autoFocus onValueChange={(v) => { setName(v); setError(undefined); }} />

@@ -16,3 +16,8 @@
 .footer { display: flex; align-items: center; gap: var(--space-100); justify-content: flex-end; }
 .form { display: flex; flex-direction: column; gap: var(--space-200); border: 0; margin: 0; padding: 0; }
 .groupLabel { font-weight: 600; margin-bottom: var(--space-050); }
+.editorBox { position: relative; }
+.suggestions { position: absolute; z-index: var(--z-index-menu); left: 0; right: 0; margin: 0; padding: var(--space-050) 0; list-style: none; background: var(--color-surface-default); box-shadow: var(--shadow-overlay); border-radius: var(--radius-container); max-height: 280px; overflow: auto; }
+.suggestion { display: flex; justify-content: space-between; gap: var(--space-100); padding: var(--space-050) var(--space-100); cursor: pointer; }
+.suggestionActive, .suggestion:hover { background: var(--color-surface-hovered); }
+.linkButton { background: none; border: 0; padding: 0; cursor: pointer; font: inherit; color: var(--color-text-link); }
