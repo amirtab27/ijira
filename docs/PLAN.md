@@ -1,6 +1,6 @@
 # iJIRA build plan: Phases 1 and 2
 
-Date: 2026-11-01. Owner: project manager. Status: **baseline**, with the PO's answers to P-01 to P-60 applied (P-37 to P-60 on 2026-11-02). No PO decisions are pending.
+Date: 2026-11-01. Owner: project manager. Status: **baseline**, with the PO's answers to P-01 to P-65 applied (P-37 to P-65 on 2026-11-02). No PO decisions are pending.
 
 Roles: **BE** backend, **FE** frontend, **DS** UI/UX designer, **QA** tester, **PM** project manager, **PO** product owner.
 
@@ -227,7 +227,7 @@ Spec IDs are as printed. **U- IDs are issued by the PM** for section-level requi
 | WF-05 | Allow all | 1 | BE, FE | BE-3, FE-4 | | Any status can move to the flagged status; the default workflow uses it for all work types, including bugs (P-22) |
 | WF-06 | Scheme, migration | 1 | BE, FE | BE-3, FE-4 | | Each work type can use its own workflow, chosen by space admins from existing workflows (P-41). Publishing a removal requires a mapping; items end in the mapped status with history recorded |
 | WF-07 | Columns, hidden statuses | 1 | BE, FE | BE-6, FE-7 | | Item in an unmapped status is absent from the board; status shows in Hidden statuses |
-| WF-08 | Configure columns, two modes | 1 | BE, FE | BE-6, FE-7 | | All column operations in both modes; advanced mode changes apply once published; multi-status columns tested on fixtures. Default board has the three P-22 columns |
+| WF-08 | Configure columns, two modes | 1 | BE, FE | BE-6, FE-7 | | All column operations in both modes; advanced mode changes apply once published; multi-status columns tested on fixtures. Default board has the three P-22 columns. Board administrators add, rename, reorder and delete columns, including To Do, In Progress and Done, directly on the board and from Configure columns (P-61). Adding a column creates a status named after it (category chosen, default In Progress, never final) and copies the workflow into a space-owned one, so no shared workflow is edited (P-62). Deleting a column with tickets in an active sprint warns then allows (P-63). An empty last column, or changing the last column in a running sprint, warns and allows (P-64) |
 | WF-09 | Drop zones | 1 | FE | FE-7 | WF-04 | On a multi-status fixture board: zones per allowed status; disallowed columns greyed while dragging |
 | WF-10 | WIP limits | 1 | BE, FE | BE-6, FE-7 | | Breach turns header red, move still succeeds |
 | WF-11 | Last column complete | 1; 2 for sprint | BE | BE-6, BE-11 | | Phase 2: item in the status mapped to the last column counts as completed in the Complete sprint summary. Sprint report check moves to Phase 3 |
@@ -284,7 +284,7 @@ Spec IDs are as printed. **U- IDs are issued by the PM** for section-level requi
 | ID | Requirement | Ph | Owner | Sequence | Depends on | Acceptance check |
 |----|-------------|----|-------|----------|------------|------------------|
 | SE-01 | Global search | 1 | BE, FE | BE-7, FE-8 | Permissions | Typing PTB-60 jumps to the item; groups shown; recent first; nothing from spaces the user isn't a member of (P-14). A person result opens a small profile card with name, email and time zone; there is no profile page for other users (P-45) |
-| SE-02 | Search page | 2(i) | BE, FE | BE-14, FE-13 | SE-03 | Basic and Query modes; configurable columns; sort; inline edit; detail view; CSV capped at 10,000 rows (P-57). Excel in Phase 3 |
+| SE-02 | Search page | 2(i) | BE, FE | BE-14, FE-13 | SE-03 | Basic and Query modes; configurable columns; sort; inline edit (the backend returns a per-row canEdit flag); detail view; CSV capped at 10,000 rows (P-57). Excel in Phase 3 |
 | SE-03 | IQL | 2 | BE | BE-9, BE-10, FE-13 | U-GRP | Table test for each field, operator and function; spec example runs; bad syntax gives a position; permission filtering always on; injection tests pass |
 | SE-04 | Saved filters | 2 | BE, FE | BE-9, FE-13 | U-GRP | Sharing levels enforced; starred filters appear in sidebar; a board uses a filter. Deleting a filter is blocked while boards use it (P-58) |
 | SE-05 | Subscriptions (should) | Out (P-04) | | Backlog | Email | |
@@ -358,6 +358,8 @@ These are large and little used in JIP, so they are sequenced late within their 
 - Own component set on accessible headless primitives; Atlassian Design System packages not used, avoiding the licence question.
 - Server-side HTML sanitising of descriptions and comments (P-12).
 - A minimal /spaces/KEY placeholder page stands in until the board lands (P-55).
+- Inline cell edit in the search page uses a backend per-row `canEdit` flag.
+- Agent models: project manager on Haiku, others on Sonnet (P-65).
 - Vitest for unit, supertest for API, Playwright for end-to-end.
 
 ### 5.6 Critical admin paths (P-23)

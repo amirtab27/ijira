@@ -2,6 +2,9 @@
 
 This build is Phases 1 and 2 (DECISIONS.md D-02), plus NT-01, IN-03, TT-08 and Print, brought in by P-04 and P-05.
 
+## Follow-ups from P-62
+- Propagating later changes of the shared default workflow to spaces that hold a copy (P-62 accepted that they don't reach them)
+
 ## Phase 3: Reports (spec section 16)
 - RP-01 Reports tab summary view, with the Reports tab unhidden (P-02)
 - RP-02 Scrum reports: burndown, burnup, sprint report, velocity, epic burndown, release burndown, version report

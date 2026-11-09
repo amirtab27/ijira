@@ -14,16 +14,16 @@ The first agent team (on Opus) stopped at a usage limit mid-work and is retired 
 
 ## In progress
 
-Committed: BE-4, BE-5, FE-2, FE-3, DS-8 to DS-10 and QA-0 (latest 15307b5, 4e0ba87). Uncommitted: tester's e2e specs for BE-2 and BE-3. Run tests first and treat failures as unfinished work.
+Committed: BE-1R to BE-6, BE-9 (98c4313), on-board column editing, search page, saved filters and user groups admin (de242e9), and the query editor, filters UI, column-created statuses and extra test coverage (a553256). Run tests first and treat failures as unfinished work.
 
 | Package | Owner | State |
 |---------|-------|-------|
-| BE-6 | backend | Starting. |
-| FE-4 | frontend | Starting. |
-| QA-1 | tester | Running against BE-1R to BE-3 and FE-1; specs uncommitted. |
-| DS-11 onward | designer | Next. |
+| BE-10, BE-14, BE-15 | backend | Remaining. |
+| FE-9, FE-13 | frontend | Remaining; FE-13 partly landed (search page, query editor, filters, groups admin). |
+| FE-14 | frontend | Pending, after the above. |
+| Gate 1 | tester, PM | Pending: QA-2 report on the P-60 scope. |
 
-P-44 to P-60 are reflected in PLAN.md. P-53 to P-56 touch work items and bulk edit (BE-4, FE-5, BE-14); P-58 touches saved filters and groups (BE-9).
+P-44 to P-65 are reflected in PLAN.md. P-61 to P-64 change column editing (BE-6, FE-7, WF-08).
 
 ## Next, in order (P-59: Scrum first)
 
