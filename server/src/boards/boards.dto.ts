@@ -31,6 +31,16 @@ export class SavedFilterRefDto {
   @ApiProperty({ type: String }) name!: string;
 }
 
+export const WARNING_CODES = ['last_column_empty', 'last_column_not_final', 'final_not_in_last', 'items_leave_board', 'sprint_items_leave_board', 'last_column_changed'] as const;
+
+export class ColumnWarningDto {
+  @ApiProperty({ enum: WARNING_CODES, enumName: 'ColumnWarningCode' }) code!: (typeof WARNING_CODES)[number];
+  @ApiProperty({ type: String, description: 'The sentence to show, from the API (configure-columns.md section 5). A warning never blocks the save (P-07, PO).' }) message!: string;
+  @ApiProperty({ type: String, nullable: true }) columnName!: string | null;
+  @ApiProperty({ type: String, nullable: true }) statusName!: string | null;
+  @ApiProperty({ type: Number, nullable: true, description: 'Work items affected, where that makes sense.' }) count!: number | null;
+}
+
 export class BoardDto {
   @ApiProperty({ type: Number }) id!: number;
   @ApiProperty({ type: String }) name!: string;
@@ -45,6 +55,7 @@ export class BoardDto {
   @ApiProperty({ type: [HiddenStatusDto], description: 'Statuses of the space\'s workflows that no column holds; their items are off the board (WF-07).' }) hiddenStatuses!: HiddenStatusDto[];
   @ApiProperty({ type: Boolean, description: 'Administer space: create, release, delete.' }) canAdminister!: boolean;
   @ApiProperty({ type: Boolean, description: 'Administer space or board administrator: settings and Configure columns (SC-18).' }) canConfigure!: boolean;
+  @ApiProperty({ type: [ColumnWarningDto], description: 'Filled by PUT /boards/{id}/columns and its preview: what the change does that the admin should know (items leaving the board, what counts as complete). Empty on reads.' }) warnings!: ColumnWarningDto[];
   @ApiProperty({ type: String, format: 'date-time', description: 'Pass back as expectedUpdatedAt when saving columns, to detect another admin\'s publish.' }) updatedAt!: string;
 }
 
@@ -206,4 +217,8 @@ export class ReleaseResultDto {
   @ApiProperty({ type: Number }) versionId!: number;
   @ApiProperty({ type: String }) versionName!: string;
   @ApiProperty({ type: Number }) released!: number;
+}
+
+export class ColumnPreviewDto {
+  @ApiProperty({ type: [ColumnWarningDto] }) warnings!: ColumnWarningDto[];
 }

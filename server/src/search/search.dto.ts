@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsInt, IsOptional, IsString, Length, Max, Min } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsEnum, IsInt, IsOptional, IsString, Length, Max, Min } from 'class-validator';
 import { PageInfoDto, PageQueryDto } from '../common/pagination';
 import { UserSummaryDto } from '../users/users.dto';
 import { ItemPriorityDto, ItemStatusDto, ItemWorkTypeDto } from '../work-items/work-items.dto';
@@ -146,8 +146,41 @@ export class QuerySearchDto {
   @ApiPropertyOptional({ type: Number, minimum: 0, maximum: 100000, default: 0 }) @IsOptional() @IsInt() @Min(0) @Max(100000) offset: number = 0;
 }
 
+export class SearchRowDto extends ForYouItemDto {
+  @ApiProperty({ type: UserSummaryDto, nullable: true }) reporter!: UserSummaryDto | null;
+  @ApiProperty({ type: String, nullable: true, description: 'Resolution name.' }) resolution!: string | null;
+  @ApiProperty({ type: String, format: 'date-time' }) createdAt!: string;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true }) resolvedAt!: string | null;
+  @ApiProperty({ type: String, nullable: true, example: '2026-11-02' }) startDate!: string | null;
+  @ApiProperty({ type: [String] }) labels!: string[];
+  @ApiProperty({ type: [String] }) components!: string[];
+  @ApiProperty({ type: [String] }) fixVersions!: string[];
+  @ApiProperty({ type: Number, nullable: true, description: 'Minutes.' }) originalEstimateMinutes!: number | null;
+  @ApiProperty({ type: Number, nullable: true, description: 'Minutes.' }) remainingEstimateMinutes!: number | null;
+  @ApiProperty({ type: Number, description: 'Minutes.' }) timeSpentMinutes!: number;
+  @ApiProperty({ type: Number, nullable: true }) storyPoints!: number | null;
+  @ApiProperty({ type: Boolean }) flagged!: boolean;
+  @ApiProperty({ type: String, nullable: true, description: 'Parent key, for sub-tasks and children of epics.' }) parentKey!: string | null;
+  @ApiProperty({ type: String, nullable: true, description: 'The open sprint, if any.' }) sprint!: string | null;
+  @ApiProperty({ type: Boolean, description: 'The caller can edit fields of this item in place (Edit work items, space writable). Archived items never appear.' }) canEdit!: boolean;
+  @ApiProperty({ type: Boolean, description: 'Change the assignee in place (Assign work items).' }) canAssign!: boolean;
+  @ApiProperty({ type: Boolean, description: 'Change the status in place (Transition work items).' }) canTransition!: boolean;
+  @ApiProperty({ type: Boolean, description: 'Delete (Delete work items); also decides whether bulk delete would skip it.' }) canDelete!: boolean;
+}
+
 export class QuerySearchResultDto {
   @ApiProperty({ type: Number, description: 'All matches, not just this page.' }) total!: number;
-  @ApiProperty({ type: [ForYouItemDto] }) items!: ForYouItemDto[];
+  @ApiProperty({ type: [SearchRowDto] }) items!: SearchRowDto[];
   @ApiProperty({ type: String, description: 'The query text that ran (a saved filter\'s, or what was sent).' }) query!: string;
+}
+
+export const EXPORT_COLUMNS = ['type', 'key', 'summary', 'description', 'space', 'assignee', 'reporter', 'priority', 'status', 'resolution', 'created', 'updated', 'resolved', 'due', 'start', 'labels', 'components', 'fixVersions', 'originalEstimate', 'remainingEstimate', 'timeSpent', 'storyPoints', 'sprint', 'parent', 'flagged'] as const;
+export const MAX_EXPORT_ROWS = 10_000;
+
+export class ExportRequestDto {
+  @ApiPropertyOptional({ type: String, maxLength: 5000, description: 'Query text; empty means everything the caller can see. Give this or filterId.' }) @IsOptional() @IsString() @Length(0, 5000) query?: string;
+  @ApiPropertyOptional({ type: Number, description: 'A saved filter the caller can see.' }) @IsOptional() @IsInt() filterId?: number;
+  @ApiPropertyOptional({ enum: ['current', 'all'], default: 'current', description: 'current: the columns listed (or the default set); all: every standard field.' }) @IsOptional() @IsEnum(['current', 'all']) mode?: 'current' | 'all';
+  @ApiPropertyOptional({ type: [String], enum: EXPORT_COLUMNS, description: 'For current: the columns, in order. Default: type, key, summary, assignee, reporter, priority, status, resolution, created, updated, due.' }) @IsOptional() @IsArray() @ArrayMaxSize(40) @IsEnum(EXPORT_COLUMNS, { each: true }) columns?: string[];
+  @ApiPropertyOptional({ type: String, maxLength: 80, description: 'Used in the file name: {name}-{date}.csv. Default "search".' }) @IsOptional() @IsString() @Length(1, 80) name?: string;
 }

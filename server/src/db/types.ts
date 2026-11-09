@@ -102,6 +102,23 @@ export interface Boards {
   working_days: Generated<number[]>;
 }
 
+export interface BulkJobs {
+  changed: Generated<number>;
+  created_at: Generated<Timestamp>;
+  done: Generated<number>;
+  error: string | null;
+  failed: Generated<number>;
+  finished_at: Timestamp | null;
+  id: Generated<number>;
+  operation: string;
+  params: Generated<Json>;
+  results: Json | null;
+  skipped: Generated<number>;
+  status: Generated<string>;
+  total: number;
+  user_id: number;
+}
+
 export interface CommentMentions {
   comment_id: number;
   user_id: number;
@@ -552,6 +569,7 @@ export interface DB {
   board_admins: BoardAdmins;
   board_columns: BoardColumns;
   boards: Boards;
+  bulk_jobs: BulkJobs;
   comment_mentions: CommentMentions;
   comments: Comments;
   components: Components;

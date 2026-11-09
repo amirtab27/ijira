@@ -3,6 +3,8 @@ import { sql } from 'kysely';
 import type { AuthUser } from '../auth/auth.types';
 import { decodeCursor, encodeCursor } from '../common/pagination';
 import { DATABASE, Database } from '../db/database.module';
+import { formatDuration } from '../common/duration';
+import { SettingsService } from '../settings/settings.service';
 import { FiltersService } from '../filters/filters.service';
 import { compileIql } from '../iql/compile';
 import { IqlService } from '../iql/iql.service';
@@ -12,6 +14,9 @@ import type { UserSummaryDto } from '../users/users.dto';
 import { findItem } from '../work-items/item-support';
 import {
   ActivityListDto,
+  EXPORT_COLUMNS,
+  ExportRequestDto,
+  MAX_EXPORT_ROWS,
   ActivityQueryDto,
   ForYouItemDto,
   ForYouListDto,
@@ -19,6 +24,7 @@ import {
   ItemHitDto,
   QuerySearchDto,
   QuerySearchResultDto,
+  SearchRowDto,
   RecentBoardListDto,
   SearchResultDto,
   SpaceSummaryDto,
@@ -43,6 +49,7 @@ export class SearchService {
     private readonly access: SpaceAccess,
     private readonly iql: IqlService,
     private readonly filters: FiltersService,
+    private readonly settings: SettingsService,
   ) {}
 
   private itemBase(user: AuthUser) {
@@ -174,6 +181,57 @@ export class SearchService {
     return { items: rows.map((r) => ({ id: r.id, name: r.name, type: r.type as 'kanban', spaceKey: r.key, spaceName: r.space_name, viewedAt: iso(r.viewed_at) })) };
   }
 
+  /** Keys of the results of a query or saved filter, in query order: "Select all" in bulk edit and export. */
+  async keysFor(query: string, filterId: number | undefined, user: AuthUser, limit: number): Promise<string[]> {
+    const text = filterId != null ? (await this.filters.visible(filterId, user)).query : query;
+    await this.iql.assertValid(text, user);
+    const { condition, order } = compileIql(text, { uid: user.id });
+    let q = this.itemBase(user).where(condition).select('i.key');
+    for (const o of order.length ? order : [sql`i.updated_at DESC`]) q = q.orderBy(o);
+    return (await q.orderBy('i.id', 'desc').limit(limit).execute()).map((r) => r.key);
+  }
+
+  // ---------- CSV export (SE-02, P-57) ----------
+
+  /** Every row of a query or filter up to 10,000, as CSV text. Cells that a spreadsheet would run as a formula are made plain text. */
+  async exportCsv(dto: ExportRequestDto, user: AuthUser): Promise<{ csv: string; rows: number; total: number; truncated: boolean; filename: string }> {
+    const text = dto.filterId != null ? (await this.filters.visible(dto.filterId, user)).query : (dto.query ?? '');
+    const filterName = dto.filterId != null ? (await this.filters.visible(dto.filterId, user)).name : null;
+    await this.iql.assertValid(text, user);
+    const { condition, order } = compileIql(text, { uid: user.id });
+    const total = Number((await this.itemBase(user).where(condition).select(sql<number>`count(*)`.as('n')).executeTakeFirstOrThrow()).n);
+    let q = this.itemBase(user).where(condition).select(this.columns()).select(['i.id as item_id', sql<string>`regexp_replace(coalesce(i.description, ''), '<[^>]+>', ' ', 'g')`.as('description_text')]);
+    for (const o of order.length ? order : [sql`i.updated_at DESC`]) q = q.orderBy(o);
+    const rows = (await q.orderBy('i.id', 'desc').limit(MAX_EXPORT_ROWS).execute()) as unknown as (ItemRow & { item_id: number; description_text: string })[];
+    const time = await this.settings.getTimeSettings();
+    const columns = dto.mode === 'all' ? [...EXPORT_COLUMNS] : (dto.columns?.length ? dto.columns : ['type', 'key', 'summary', 'assignee', 'reporter', 'priority', 'status', 'resolution', 'created', 'updated', 'due']);
+    const HEADERS: Record<string, string> = { type: 'Type', key: 'Key', summary: 'Summary', description: 'Description', space: 'Space', assignee: 'Assignee', reporter: 'Reporter', priority: 'Priority', status: 'Status', resolution: 'Resolution', created: 'Created', updated: 'Updated', resolved: 'Resolved', due: 'Due', start: 'Start date', labels: 'Labels', components: 'Components', fixVersions: 'Fix versions', originalEstimate: 'Original estimate', remainingEstimate: 'Remaining estimate', timeSpent: 'Time spent', storyPoints: 'Story points', sprint: 'Sprint', parent: 'Parent', flagged: 'Flagged' };
+    const cell = (v: string): string => {
+      // A leading = + - @ or control character would run as a formula in a spreadsheet.
+      const safe = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v;
+      return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+    };
+    const lines = [columns.map((c) => cell(HEADERS[c])).join(',')];
+    for (let at = 0; at < rows.length; at += 500) {
+      const chunk = rows.slice(at, at + 500);
+      const full = await this.searchRows(chunk, user);
+      for (const [i, r] of full.entries()) {
+        const d = (min: number | null) => (min === null ? '' : formatDuration(min, time));
+        const get: Record<string, string> = {
+          type: r.workType.name, key: r.key, summary: r.summary, description: chunk[i].description_text.replace(/\s+/g, ' ').trim(), space: r.spaceName,
+          assignee: r.assignee?.displayName ?? '', reporter: r.reporter?.displayName ?? '', priority: r.priority?.name ?? '', status: r.status.name, resolution: r.resolution ?? '',
+          created: r.createdAt, updated: r.updatedAt, resolved: r.resolvedAt ?? '', due: r.dueDate ?? '', start: r.startDate ?? '',
+          labels: r.labels.join(' '), components: r.components.join('; '), fixVersions: r.fixVersions.join('; '),
+          originalEstimate: d(r.originalEstimateMinutes), remainingEstimate: d(r.remainingEstimateMinutes), timeSpent: d(r.timeSpentMinutes),
+          storyPoints: r.storyPoints === null ? '' : String(r.storyPoints), sprint: r.sprint ?? '', parent: r.parentKey ?? '', flagged: r.flagged ? 'Yes' : 'No',
+        };
+        lines.push(columns.map((c) => cell(get[c])).join(','));
+      }
+    }
+    const slug = (filterName ?? dto.name ?? 'search').replace(/[^\p{L}\p{N}._ -]+/gu, '').trim().replace(/\s+/g, '-') || 'search';
+    return { csv: `\uFEFF${lines.join('\r\n')}\r\n`, rows: rows.length, total, truncated: total > MAX_EXPORT_ROWS, filename: `${slug}-${new Date().toISOString().slice(0, 10)}.csv` };
+  }
+
   // ---------- Query search (SE-02, SE-03) ----------
 
   /**
@@ -188,7 +246,71 @@ export class SearchService {
     let q = this.itemBase(user).where(condition).select(this.columns()).select('i.id as item_id');
     for (const o of order.length ? order : [sql`i.updated_at DESC`]) q = q.orderBy(o);
     const rows = await q.orderBy('i.id', 'desc').limit(dto.limit).offset(dto.offset).execute();
-    return { total, items: await this.forYou(rows as unknown as ItemRow[]), query: text };
+    return { total, items: await this.searchRows(rows as unknown as (ItemRow & { item_id: number })[], user), query: text };
+  }
+
+  /** The search page's rows: every standard column, and per-row rights so inline edit shows only what will work (SE-02). */
+  async searchRows(rows: (ItemRow & { item_id: number })[], user: AuthUser): Promise<SearchRowDto[]> {
+    const base = await this.forYou(rows);
+    if (rows.length === 0) return [];
+    const ids = rows.map((r) => r.item_id);
+    const extra = new Map(
+      (
+        await this.db
+          .selectFrom('work_items as i')
+          .leftJoin('resolutions as rs', 'rs.id', 'i.resolution_id')
+          .leftJoin('work_items as par', 'par.id', 'i.parent_id')
+          .select([
+            'i.id', 'i.space_id', 'i.reporter_id', 'i.created_at', 'i.resolved_at', 'i.start_date', 'i.labels', 'i.original_estimate_min', 'i.remaining_estimate_min',
+            'i.time_spent_min', 'i.story_points', 'i.flagged', 'rs.name as resolution', 'par.key as parent_key',
+            sql<string[]>`coalesce((SELECT array_agg(c.name ORDER BY c.name) FROM item_components ic JOIN components c ON c.id = ic.component_id WHERE ic.work_item_id = i.id), '{}')`.as('components'),
+            sql<string[]>`coalesce((SELECT array_agg(v.name ORDER BY v.name) FROM item_versions iv JOIN versions v ON v.id = iv.version_id WHERE iv.work_item_id = i.id AND iv.kind = 'fix'), '{}')`.as('fix_versions'),
+            sql<string | null>`(SELECT sp.name FROM sprint_items si JOIN sprints sp ON sp.id = si.sprint_id WHERE si.removed_at IS NULL AND sp.deleted_at IS NULL AND sp.state IN ('future','active') AND (si.work_item_id = i.id OR si.work_item_id = i.parent_id) ORDER BY sp.state = 'active' DESC LIMIT 1)`.as('sprint'),
+          ])
+          .where('i.id', 'in', ids)
+          .execute()
+      ).map((r) => [r.id, r]),
+    );
+    const reporters = new Map(
+      ((await this.db.selectFrom('users').select(SUMMARY_COLUMNS).where('id', 'in', [...new Set([...extra.values()].flatMap((e) => (e.reporter_id ? [e.reporter_id] : [])))].concat([0])).execute())).map((u) => [u.id, toSummary(u)]),
+    );
+    const rights = new Map<number, { edit: boolean; assign: boolean; transition: boolean; delete: boolean }>();
+    for (const spaceId of new Set([...extra.values()].map((e) => e.space_id))) {
+      const ctx = await this.access.forId(spaceId, user).catch(() => null);
+      const writable = !!ctx && !ctx.space.archived;
+      rights.set(spaceId, {
+        edit: writable && ctx!.permissions.has('edit_items'),
+        assign: writable && ctx!.permissions.has('assign_items'),
+        transition: writable && ctx!.permissions.has('transition_items'),
+        delete: writable && ctx!.permissions.has('delete_items'),
+      });
+    }
+    return base.map((b, i) => {
+      const e = extra.get(rows[i].item_id)!;
+      const r = rights.get(e.space_id)!;
+      return {
+        ...b,
+        reporter: e.reporter_id ? (reporters.get(e.reporter_id) ?? null) : null,
+        resolution: e.resolution,
+        createdAt: iso(e.created_at),
+        resolvedAt: e.resolved_at ? iso(e.resolved_at) : null,
+        startDate: e.start_date,
+        labels: e.labels,
+        components: e.components,
+        fixVersions: e.fix_versions,
+        originalEstimateMinutes: e.original_estimate_min,
+        remainingEstimateMinutes: e.remaining_estimate_min,
+        timeSpentMinutes: e.time_spent_min,
+        storyPoints: e.story_points === null ? null : Number(e.story_points),
+        flagged: e.flagged,
+        parentKey: e.parent_key,
+        sprint: e.sprint,
+        canEdit: r.edit,
+        canAssign: r.assign,
+        canTransition: r.transition,
+        canDelete: r.delete,
+      };
+    });
   }
 
   // ---------- For you (NV-03, P-34) ----------

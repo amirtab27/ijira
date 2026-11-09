@@ -1,9 +1,10 @@
-import { Body, Controller, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
-import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Get, HttpCode, Param, Post, Query, Res } from '@nestjs/common';
+import type { Response } from 'express';
+import { ApiOkResponse, ApiOperation, ApiProduces, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/auth.decorators';
 import type { AuthUser } from '../auth/auth.types';
 import { ApiErrors } from '../common/error-response.dto';
-import { ActivityListDto, ActivityQueryDto, ForYouListDto, ForYouQueryDto, QuerySearchDto, QuerySearchResultDto, RecentBoardListDto, SearchQueryDto, SearchResultDto, SpaceSummaryDto } from './search.dto';
+import { ExportRequestDto, ActivityListDto, ActivityQueryDto, ForYouListDto, ForYouQueryDto, QuerySearchDto, QuerySearchResultDto, RecentBoardListDto, SearchQueryDto, SearchResultDto, SpaceSummaryDto } from './search.dto';
 import { SearchService } from './search.service';
 
 @ApiTags('search')
@@ -36,6 +37,27 @@ export class SearchController {
   @ApiErrors(400, 401, 404)
   searchItems(@Body() body: QuerySearchDto, @CurrentUser() user: AuthUser): Promise<QuerySearchResultDto> {
     return this.search.query(body, user);
+  }
+
+  @Post('work-items/export')
+  @HttpCode(200)
+  @ApiOperation({
+    operationId: 'exportWorkItemsCsv',
+    summary: 'Export the whole result of a query or saved filter as CSV, up to 10,000 rows (SE-02, P-57)',
+    description:
+      'The whole result set, not a page. Header X-Export-Total is the number of matches and X-Export-Truncated is true when it is over 10,000 (only the first 10,000 are in the file; show the banner from the search total first). Durations use the site time settings; dates are ISO. Cells that begin with =, +, - or @ are prefixed with an apostrophe so a spreadsheet cannot run them. UTF-8 with a byte order mark. File name {filter name or "search"}-{date}.csv. Excel is Phase 3 (P-04).',
+  })
+  @ApiProduces('text/csv')
+  @ApiOkResponse({ description: 'The CSV file.' })
+  @ApiErrors(400, 401, 404)
+  async exportCsv(@Body() body: ExportRequestDto, @CurrentUser() user: AuthUser, @Res() res: Response): Promise<void> {
+    const out = await this.search.exportCsv(body, user);
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${out.filename}"; filename*=UTF-8''${encodeURIComponent(out.filename)}`);
+    res.setHeader('X-Export-Rows', String(out.rows));
+    res.setHeader('X-Export-Total', String(out.total));
+    res.setHeader('X-Export-Truncated', String(out.truncated));
+    res.send(out.csv);
   }
 
   @Get('me/recent-boards')

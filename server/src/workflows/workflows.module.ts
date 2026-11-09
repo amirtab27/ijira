@@ -7,6 +7,6 @@ import { WorkflowsService } from './workflows.service';
 @Module({
   controllers: [StatusesController, ResolutionsController, WorkflowsController, WorkTypeWorkflowController, TransitionsController],
   providers: [StatusesService, WorkflowsService, TransitionsService],
-  exports: [WorkflowsService],
+  exports: [WorkflowsService, TransitionsService],
 })
 export class WorkflowsModule {}

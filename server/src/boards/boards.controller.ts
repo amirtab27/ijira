@@ -4,7 +4,7 @@ import { CurrentUser } from '../auth/auth.decorators';
 import type { AuthUser } from '../auth/auth.types';
 import { ApiErrors } from '../common/error-response.dto';
 import { IdParamPipe } from '../common/id-param.pipe';
-import { BacklogDto, BacklogQueryDto, BoardDataDto, BoardDataQueryDto, BoardDto, CreateBoardDto, RankDto, ReleaseDto, ReleasePreviewDto, ReleaseResultDto, SaveColumnsDto, UpdateBoardDto } from './boards.dto';
+import { BacklogDto, BacklogQueryDto, BoardDataDto, BoardDataQueryDto, BoardDto, ColumnPreviewDto, CreateBoardDto, RankDto, ReleaseDto, ReleasePreviewDto, ReleaseResultDto, SaveColumnsDto, UpdateBoardDto } from './boards.dto';
 import { BoardsService } from './boards.service';
 import { BoardConfigService } from './board-config.service';
 import { BoardSettingsDto, FilterImpactDto, FilterImpactRequestDto, SaveCardColorsDto, SaveCardLayoutDto, SaveEstimationDto, SaveQuickFiltersDto, SaveSwimlanesDto, SaveWorkingDaysDto, SetBoardAdminsDto } from './board-settings.dto';
@@ -68,12 +68,25 @@ export class BoardsController {
     operationId: 'saveBoardColumns',
     summary: 'Replace the column layout: names, statuses, WIP limits (WF-07, WF-08, WF-10). Administer space',
     description:
-      'Send the whole layout in order. Simplified mode applies each change at once; Advanced applies once the editor publishes, which is one call. Columns left out are deleted and their statuses become hidden. Pass expectedUpdatedAt to get 409 BOARD_CHANGED if another admin saved first. 409 BACKLOG_NEEDS_TWO_COLUMNS.',
+      'The response carries `warnings` (the API\'s own sentences) for what the change does. Send the whole layout in order. Simplified mode applies each change at once; Advanced applies once the editor publishes, which is one call. Columns left out are deleted and their statuses become hidden. Pass expectedUpdatedAt to get 409 BOARD_CHANGED if another admin saved first. 409 BACKLOG_NEEDS_TWO_COLUMNS.',
   })
   @ApiOkResponse({ type: BoardDto })
   @ApiErrors(400, 401, 403, 404, 409)
   saveColumns(@Param('id', IdParamPipe) id: number, @Body() body: SaveColumnsDto, @CurrentUser() user: AuthUser): Promise<BoardDto> {
     return this.boards.saveColumns(id, body, user);
+  }
+
+  @Post('boards/:id/columns/preview')
+  @HttpCode(200)
+  @ApiOperation({
+    operationId: 'previewBoardColumns',
+    summary: 'The warnings a column change would give, without saving it (configure-columns.md section 5)',
+    description: 'Same body as PUT /boards/{id}/columns. Warnings never block: an empty last column, a non-final or final status in the wrong place, items that leave the board (and those in an active sprint), and a changed last column while a sprint runs.',
+  })
+  @ApiOkResponse({ type: ColumnPreviewDto })
+  @ApiErrors(400, 401, 403, 404)
+  previewColumns(@Param('id', IdParamPipe) id: number, @Body() body: SaveColumnsDto, @CurrentUser() user: AuthUser): Promise<ColumnPreviewDto> {
+    return this.boards.previewColumns(id, body, user);
   }
 
   @Get('boards/:id/data')

@@ -69,6 +69,8 @@ export class LiveEvents {
         if (b) boardIds.add(b.board_id);
       } else if (route.includes('/worklogs/:id')) {
         spaceId = (await this.db.selectFrom('worklogs as w').innerJoin('work_items as i', 'i.id', 'w.work_item_id').select('i.space_id').where('w.id', '=', Number(params.id)).executeTakeFirst())?.space_id ?? null;
+      } else if (route.includes('/page-links/:id')) {
+        spaceId = (await this.db.selectFrom('item_page_links as l').innerJoin('work_items as i', 'i.id', 'l.work_item_id').select('i.space_id').where('l.id', '=', Number(params.id)).executeTakeFirst())?.space_id ?? null;
       } else if (route.includes('/comments/:id')) {
         spaceId = (await this.db.selectFrom('comments as c').innerJoin('work_items as i', 'i.id', 'c.work_item_id').select(['i.space_id', 'i.key']).where('c.id', '=', Number(params.id)).executeTakeFirst())?.space_id ?? null;
       } else if (route.includes('/attachments/:id')) {

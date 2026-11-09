@@ -129,7 +129,9 @@ describe('Phase 1 seed (BE-8)', () => {
     expect(logs.length).toBeGreaterThan(30);
     const over = await db.selectFrom('work_items').select(['time_spent_min', 'original_estimate_min']).where('summary', '=', 'Hotfix: session expiry notice').executeTakeFirstOrThrow();
     expect(over.time_spent_min).toBeGreaterThan(over.original_estimate_min!);
-    const sheet = await (await as('meera.iyer')).get('/me/timesheet');
+    // The logs are one to five days old, so ask for the week of yesterday rather than "this week", which may be new.
+    const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+    const sheet = await (await as('meera.iyer')).get(`/me/timesheet?week=${yesterday}`);
     expect(sheet.rows.length).toBeGreaterThan(0);
     const ravi = await as('ravi.menon');
     expect((await ravi.get('/notifications/unread-counts')).total).toBeGreaterThan(0);

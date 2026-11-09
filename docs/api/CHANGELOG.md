@@ -4,6 +4,29 @@ Owned by BE, read by FE (PLAN.md section 6.1). The newest entry comes first. Eve
 
 Each entry ends with the line `Contract: <hash>`, which `npm run openapi` prints. `npm run openapi:check` and `npm test` fail if `openapi.yaml` is out of date or the current contract has no entry.
 
+## 0.12.0 (BE-14, bulk edit, CSV export, linked pages, column warnings)
+
+For FE-13 (search page, bulk change wizard, export, linked pages) and the configure columns dialog. One response shape grows (marked).
+
+Search page
+- `POST /work-items/search` rows are now `SearchRowDto` (marked: a superset of the old row): type, key, summary, space, status, priority, assignee, reporter, resolution, created, updated, resolved, due, start date, labels, components, fix versions, original, remaining and spent minutes, story points, flagged, parent key and open sprint, plus per-row rights `canEdit`, `canAssign`, `canTransition`, `canDelete` so inline edit shows only what will work. Inline edit itself is the existing `PATCH /work-items/{key}` and transitions; archived items never appear.
+
+Bulk edit (WI-11, P-56): only status, assignee, sprint, labels, priority and delete, up to 1,000 work items
+- `POST /bulk-edit/preview` (step 3): selection by `keys`, or by `query` or `filterId` for "Select all" (400 `BULK_TOO_MANY` over 1,000). Returns every item as `change` or `skip` with the reason ("No permission to edit.", "Transition not allowed.", "A required field is missing: …", "{name} isn't a member of {space}.", "Not in this sprint's space.", "Already in that status.", and so on). Nothing is written. About 2 s for 1,000 items.
+- `POST /bulk-edit` starts the change in the background and answers 202 with the job; `GET /bulk-edit/jobs/{id}` gives "Updating {done} of {total}" and, once finished, the per-item results (`changed`, `skipped` or `failed`, with reasons). The dialog may be closed meanwhile. Permissions are checked again for every item when it is changed, as the caller, so history, notifications and live updates are as for single edits. One running job per person (409 `BULK_BUSY`); only the starter reads a job. About 17 s for 1,000 items.
+- Operation fields: `statusId`; `assigneeId` (null unassigns); `sprintId` (null is the backlog; Manage sprints only, P-50; sub-tasks and epics are skipped); `labelMode` add, replace or remove with `labels`; `priorityId`. Delete needs Delete work items.
+
+CSV export (P-57)
+- `POST /work-items/export` returns the whole result of a query or filter as CSV, at most 10,000 rows: `X-Export-Total`, `X-Export-Rows` and `X-Export-Truncated` headers say what happened (show the "Only the first 10,000" banner from the search `total` first). `mode: current` with `columns`, or `all`. Durations use the site time settings. Cells that start with `=`, `+`, `-` or `@` are prefixed with an apostrophe, so a spreadsheet cannot run them. File name `{filter name or "search"}-{date}.csv`. About 0.6 s for 10,000 rows.
+
+Linked pages (IN-03)
+- `GET`, `POST /work-items/{key}/page-links`, `PATCH`, `DELETE /page-links/{id}`. http and https addresses only; the title falls back to the host; the same page twice (any case or trailing slash) is 409 `LINK_EXISTS`; Edit work items to change; recorded in history as `page_link`.
+
+Column warnings (PO)
+- `PUT /boards/{id}/columns` now answers with `warnings` (`ColumnWarningDto`: code, the API's own sentence, column, status, count), and `POST /boards/{id}/columns/preview` gives the same without saving. They never block: `last_column_empty`, `last_column_not_final`, `final_not_in_last`, `items_leave_board`, `sprint_items_leave_board` (items in an active sprint leave the board, stay in the sprint and count as open when it completes) and `last_column_changed` (what counts as complete in a running sprint changes). `BoardDto.warnings` is empty on reads.
+
+Contract: bf2da62f589f0824
+
 ## 0.11.0 (BE-9, query language, user groups, saved filters)
 
 For FE-13 (search page, filters, groups admin), FE-7, FE-11 (board filters). One behaviour change is marked.

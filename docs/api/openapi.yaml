@@ -5896,6 +5896,193 @@ paths:
       summary: My work logs for a date range, for the timesheet cell popover (TT-08)
       tags:
         - work-logs
+  /api/v1/work-items/{key}/page-links:
+    get:
+      operationId: listPageLinks
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PageLinkListDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Linked pages of a work item (IN-03)
+      tags:
+        - links
+    post:
+      description: >-
+        http or https addresses only (400 with the field message otherwise). 409 LINK_EXISTS: "That page is already
+        linked." Recorded in history.
+      operationId: createPageLink
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePageLinkDto'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PageLinkDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Link a web page. Needs Edit work items
+      tags:
+        - links
+  /api/v1/page-links/{id}:
+    patch:
+      operationId: updatePageLink
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdatePageLinkDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PageLinkDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Edit the address or title of a linked page. Needs Edit work items
+      tags:
+        - links
+    delete:
+      operationId: deletePageLink
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      responses:
+        '204':
+          description: ''
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Remove a linked page, with no confirmation (IN-03). Needs Edit work items
+      tags:
+        - links
   /api/v1/spaces/{spaceKey}/boards:
     post:
       description: >-
@@ -6091,9 +6278,10 @@ paths:
   /api/v1/boards/{id}/columns:
     put:
       description: >-
-        Send the whole layout in order. Simplified mode applies each change at once; Advanced applies once the editor
-        publishes, which is one call. Columns left out are deleted and their statuses become hidden. Pass
-        expectedUpdatedAt to get 409 BOARD_CHANGED if another admin saved first. 409 BACKLOG_NEEDS_TWO_COLUMNS.
+        The response carries `warnings` (the API's own sentences) for what the change does. Send the whole layout in
+        order. Simplified mode applies each change at once; Advanced applies once the editor publishes, which is one
+        call. Columns left out are deleted and their statuses become hidden. Pass expectedUpdatedAt to get 409
+        BOARD_CHANGED if another admin saved first. 409 BACKLOG_NEEDS_TWO_COLUMNS.
       operationId: saveBoardColumns
       parameters:
         - name: id
@@ -6145,6 +6333,59 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponseDto'
       summary: 'Replace the column layout: names, statuses, WIP limits (WF-07, WF-08, WF-10). Administer space'
+      tags:
+        - boards
+  /api/v1/boards/{id}/columns/preview:
+    post:
+      description: >-
+        Same body as PUT /boards/{id}/columns. Warnings never block: an empty last column, a non-final or final status
+        in the wrong place, items that leave the board (and those in an active sprint), and a changed last column while
+        a sprint runs.
+      operationId: previewBoardColumns
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveColumnsDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ColumnPreviewDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: The warnings a column change would give, without saving it (configure-columns.md section 5)
       tags:
         - boards
   /api/v1/boards/{id}/data:
@@ -7844,6 +8085,46 @@ paths:
       summary: Run a query or a saved filter (SE-02, SE-03)
       tags:
         - search
+  /api/v1/work-items/export:
+    post:
+      description: >-
+        The whole result set, not a page. Header X-Export-Total is the number of matches and X-Export-Truncated is true
+        when it is over 10,000 (only the first 10,000 are in the file; show the banner from the search total first).
+        Durations use the site time settings; dates are ISO. Cells that begin with =, +, - or @ are prefixed with an
+        apostrophe so a spreadsheet cannot run them. UTF-8 with a byte order mark. File name {filter name or
+        "search"}-{date}.csv. Excel is Phase 3 (P-04).
+      operationId: exportWorkItemsCsv
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExportRequestDto'
+      responses:
+        '200':
+          description: The CSV file.
+        '400':
+          description: Invalid request
+          content:
+            text/csv:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            text/csv:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            text/csv:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Export the whole result of a query or saved filter as CSV, up to 10,000 rows (SE-02, P-57)
+      tags:
+        - search
   /api/v1/me/recent-boards:
     get:
       description: Opening a board with GET /boards/{id} records it.
@@ -8699,6 +8980,129 @@ paths:
       summary: Delete a filter. Blocked while boards use it (P-58)
       tags:
         - filters
+  /api/v1/bulk-edit/preview:
+    post:
+      description: >-
+        Permissions are checked for every item: skipped ones carry the reason ("No permission to edit", "Transition not
+        allowed", "A required field is missing: …", "{name} isn't a member of {space}.", "Not in this sprint's space.").
+        Select by `keys`, or by `query`/`filterId` for "Select all" (up to 1,000). 400 BULK_TOO_MANY over 1,000. Nothing
+        is written.
+      operationId: previewBulkEdit
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BulkRequestDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BulkPreviewDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: 'Step 3 of the bulk change wizard: what would change and what would be skipped, per item (WI-11)'
+      tags:
+        - bulk
+  /api/v1/bulk-edit:
+    post:
+      description: >-
+        Only status, assignee, sprint, labels, priority and delete (up to 1,000 work items). Returns at once with the
+        job; follow it with GET /bulk-edit/jobs/{id} ("Updating {done} of {total}"); the dialog may be closed meanwhile.
+        Each item is checked again when it is changed and is changed as the caller, so history, notifications and live
+        updates behave as for a single edit. One running job per person: 409 BULK_BUSY.
+      operationId: startBulkEdit
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BulkRequestDto'
+      responses:
+        '202':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BulkJobDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Run a bulk change in the background (WI-11, P-56)
+      tags:
+        - bulk
+  /api/v1/bulk-edit/jobs/{id}:
+    get:
+      operationId: getBulkEditJob
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BulkJobDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Progress and, when finished, the per-item result list of a bulk change. Only its starter can read it
+      tags:
+        - bulk
 info:
   title: iJIRA API
   description: >-
@@ -8721,7 +9125,7 @@ info:
 
     - Durations: whole minutes. Where a person types the value, the request may carry the text form, such as 2w 4d 6h
     45m.
-  version: 0.11.0
+  version: 0.12.0
   contact: {}
 tags: []
 servers: []
@@ -12676,6 +13080,73 @@ components:
             $ref: '#/components/schemas/MyWorkLogDto'
       required:
         - items
+    PageLinkDto:
+      type: object
+      properties:
+        id:
+          type: number
+        url:
+          type: string
+          example: https://example.com/spec
+        title:
+          type: string
+          description: The title, or the address's host when none was given.
+        rawTitle:
+          type:
+            - string
+            - 'null'
+          description: The title as typed; null when none.
+        addedBy:
+          type:
+            - object
+            - 'null'
+          allOf:
+            - $ref: '#/components/schemas/UserSummaryDto'
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - url
+        - title
+        - rawTitle
+        - addedBy
+        - createdAt
+    PageLinkListDto:
+      type: object
+      properties:
+        items:
+          description: Oldest first.
+          type: array
+          items:
+            $ref: '#/components/schemas/PageLinkDto'
+      required:
+        - items
+    CreatePageLinkDto:
+      type: object
+      properties:
+        url:
+          type: string
+          maxLength: 2048
+          description: 'http or https only: "Enter a web address starting with http:// or https://."'
+        title:
+          type:
+            - string
+            - 'null'
+          maxLength: 200
+      required:
+        - url
+    UpdatePageLinkDto:
+      type: object
+      properties:
+        url:
+          type: string
+          maxLength: 2048
+        title:
+          type:
+            - string
+            - 'null'
+          maxLength: 200
     CreateBoardDto:
       type: object
       properties:
@@ -12789,6 +13260,45 @@ components:
         - category
         - isFinal
         - itemCount
+    ColumnWarningCode:
+      type: string
+      enum:
+        - last_column_empty
+        - last_column_not_final
+        - final_not_in_last
+        - items_leave_board
+        - sprint_items_leave_board
+        - last_column_changed
+    ColumnWarningDto:
+      type: object
+      properties:
+        code:
+          allOf:
+            - $ref: '#/components/schemas/ColumnWarningCode'
+        message:
+          type: string
+          description: >-
+            The sentence to show, from the API (configure-columns.md section 5). A warning never blocks the save (P-07,
+            PO).
+        columnName:
+          type:
+            - string
+            - 'null'
+        statusName:
+          type:
+            - string
+            - 'null'
+        count:
+          type:
+            - number
+            - 'null'
+          description: Work items affected, where that makes sense.
+      required:
+        - code
+        - message
+        - columnName
+        - statusName
+        - count
     BoardDto:
       type: object
       properties:
@@ -12838,6 +13348,13 @@ components:
         canConfigure:
           type: boolean
           description: 'Administer space or board administrator: settings and Configure columns (SC-18).'
+        warnings:
+          description: >-
+            Filled by PUT /boards/{id}/columns and its preview: what the change does that the admin should know (items
+            leaving the board, what counts as complete). Empty on reads.
+          type: array
+          items:
+            $ref: '#/components/schemas/ColumnWarningDto'
         updatedAt:
           type: string
           format: date-time
@@ -12856,6 +13373,7 @@ components:
         - hiddenStatuses
         - canAdminister
         - canConfigure
+        - warnings
         - updatedAt
     UpdateBoardDto:
       type: object
@@ -12953,6 +13471,15 @@ components:
             6).
       required:
         - columns
+    ColumnPreviewDto:
+      type: object
+      properties:
+        warnings:
+          type: array
+          items:
+            $ref: '#/components/schemas/ColumnWarningDto'
+      required:
+        - warnings
     CardEpicDto:
       type: object
       properties:
@@ -14521,6 +15048,264 @@ components:
           minimum: 0
           maximum: 100000
           default: 0
+    SearchRowDto:
+      type: object
+      properties:
+        key:
+          type: string
+        summary:
+          type: string
+        spaceKey:
+          type: string
+        spaceName:
+          type: string
+        workType:
+          $ref: '#/components/schemas/ItemWorkTypeDto'
+        status:
+          description: Colour by category only (P-07); isFinal drives the overdue rule (P-17).
+          allOf:
+            - $ref: '#/components/schemas/ItemStatusDto'
+        priority:
+          type:
+            - object
+            - 'null'
+          allOf:
+            - $ref: '#/components/schemas/ItemPriorityDto'
+        assignee:
+          type:
+            - object
+            - 'null'
+          allOf:
+            - $ref: '#/components/schemas/UserSummaryDto'
+        dueDate:
+          type:
+            - string
+            - 'null'
+          example: '2026-11-30'
+        updatedAt:
+          type: string
+          format: date-time
+        viewedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+          description: Recent tab only.
+        reporter:
+          type:
+            - object
+            - 'null'
+          allOf:
+            - $ref: '#/components/schemas/UserSummaryDto'
+        resolution:
+          type:
+            - string
+            - 'null'
+          description: Resolution name.
+        createdAt:
+          type: string
+          format: date-time
+        resolvedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        startDate:
+          type:
+            - string
+            - 'null'
+          example: '2026-11-02'
+        labels:
+          type: array
+          items:
+            type: string
+        components:
+          type: array
+          items:
+            type: string
+        fixVersions:
+          type: array
+          items:
+            type: string
+        originalEstimateMinutes:
+          type:
+            - number
+            - 'null'
+          description: Minutes.
+        remainingEstimateMinutes:
+          type:
+            - number
+            - 'null'
+          description: Minutes.
+        timeSpentMinutes:
+          type: number
+          description: Minutes.
+        storyPoints:
+          type:
+            - number
+            - 'null'
+        flagged:
+          type: boolean
+        parentKey:
+          type:
+            - string
+            - 'null'
+          description: Parent key, for sub-tasks and children of epics.
+        sprint:
+          type:
+            - string
+            - 'null'
+          description: The open sprint, if any.
+        canEdit:
+          type: boolean
+          description: >-
+            The caller can edit fields of this item in place (Edit work items, space writable). Archived items never
+            appear.
+        canAssign:
+          type: boolean
+          description: Change the assignee in place (Assign work items).
+        canTransition:
+          type: boolean
+          description: Change the status in place (Transition work items).
+        canDelete:
+          type: boolean
+          description: Delete (Delete work items); also decides whether bulk delete would skip it.
+      required:
+        - key
+        - summary
+        - spaceKey
+        - spaceName
+        - workType
+        - status
+        - priority
+        - assignee
+        - dueDate
+        - updatedAt
+        - viewedAt
+        - reporter
+        - resolution
+        - createdAt
+        - resolvedAt
+        - startDate
+        - labels
+        - components
+        - fixVersions
+        - originalEstimateMinutes
+        - remainingEstimateMinutes
+        - timeSpentMinutes
+        - storyPoints
+        - flagged
+        - parentKey
+        - sprint
+        - canEdit
+        - canAssign
+        - canTransition
+        - canDelete
+    QuerySearchResultDto:
+      type: object
+      properties:
+        total:
+          type: number
+          description: All matches, not just this page.
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SearchRowDto'
+        query:
+          type: string
+          description: The query text that ran (a saved filter's, or what was sent).
+      required:
+        - total
+        - items
+        - query
+    ExportRequestDto:
+      type: object
+      properties:
+        query:
+          type: string
+          maxLength: 5000
+          description: Query text; empty means everything the caller can see. Give this or filterId.
+        filterId:
+          type: number
+          description: A saved filter the caller can see.
+        mode:
+          type: string
+          enum:
+            - current
+            - all
+          default: current
+          description: 'current: the columns listed (or the default set); all: every standard field.'
+        columns:
+          type: array
+          description: >-
+            For current: the columns, in order. Default: type, key, summary, assignee, reporter, priority, status,
+            resolution, created, updated, due.
+          items:
+            type: string
+            enum:
+              - type
+              - key
+              - summary
+              - description
+              - space
+              - assignee
+              - reporter
+              - priority
+              - status
+              - resolution
+              - created
+              - updated
+              - resolved
+              - due
+              - start
+              - labels
+              - components
+              - fixVersions
+              - originalEstimate
+              - remainingEstimate
+              - timeSpent
+              - storyPoints
+              - sprint
+              - parent
+              - flagged
+        name:
+          type: string
+          maxLength: 80
+          description: 'Used in the file name: {name}-{date}.csv. Default "search".'
+    RecentBoardDto:
+      type: object
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+        type:
+          allOf:
+            - $ref: '#/components/schemas/BoardType'
+        spaceKey:
+          type: string
+        spaceName:
+          type: string
+        viewedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - type
+        - spaceKey
+        - spaceName
+        - viewedAt
+    RecentBoardListDto:
+      type: object
+      properties:
+        items:
+          description: Most recently opened first, up to 20. Opening a board with GET /boards/{id} records it.
+          type: array
+          items:
+            $ref: '#/components/schemas/RecentBoardDto'
+      required:
+        - items
     ForYouItemDto:
       type: object
       properties:
@@ -14576,57 +15361,6 @@ components:
         - dueDate
         - updatedAt
         - viewedAt
-    QuerySearchResultDto:
-      type: object
-      properties:
-        total:
-          type: number
-          description: All matches, not just this page.
-        items:
-          type: array
-          items:
-            $ref: '#/components/schemas/ForYouItemDto'
-        query:
-          type: string
-          description: The query text that ran (a saved filter's, or what was sent).
-      required:
-        - total
-        - items
-        - query
-    RecentBoardDto:
-      type: object
-      properties:
-        id:
-          type: number
-        name:
-          type: string
-        type:
-          allOf:
-            - $ref: '#/components/schemas/BoardType'
-        spaceKey:
-          type: string
-        spaceName:
-          type: string
-        viewedAt:
-          type: string
-          format: date-time
-      required:
-        - id
-        - name
-        - type
-        - spaceKey
-        - spaceName
-        - viewedAt
-    RecentBoardListDto:
-      type: object
-      properties:
-        items:
-          description: Most recently opened first, up to 20. Opening a board with GET /boards/{id} records it.
-          type: array
-          items:
-            $ref: '#/components/schemas/RecentBoardDto'
-      required:
-        - items
     ForYouListDto:
       type: object
       properties:
@@ -15086,6 +15820,195 @@ components:
           maxLength: 5000
         sharing:
           $ref: '#/components/schemas/SharingDto'
+    BulkOperation:
+      type: string
+      enum:
+        - status
+        - assignee
+        - sprint
+        - labels
+        - priority
+        - delete
+      description: The six operations of WI-11 (P-56). Move and Archive are single-item actions.
+    BulkRequestDto:
+      type: object
+      properties:
+        operation:
+          description: The six operations of WI-11 (P-56). Move and Archive are single-item actions.
+          allOf:
+            - $ref: '#/components/schemas/BulkOperation'
+        keys:
+          maxItems: 1000
+          description: Work items by key. Give this, or query/filterId to take the whole result.
+          example:
+            - PTB-1
+            - PTB-2
+          type: array
+          items:
+            type: string
+        query:
+          type: string
+          maxLength: 5000
+          description: Select every result of this query (up to 1,000).
+        filterId:
+          type: number
+          description: Select every result of a saved filter (up to 1,000).
+        statusId:
+          type: number
+          description: 'status: the status to move to, by a transition the workflow allows.'
+        assigneeId:
+          type:
+            - number
+            - 'null'
+          description: 'assignee: a person, or null for Unassigned. Must be a member of each item''s space (P-53).'
+        sprintId:
+          type:
+            - number
+            - 'null'
+          description: >-
+            sprint: a future or active sprint, or null for the backlog. Only items in the sprint's own space can go
+            there.
+        labelMode:
+          type: string
+          enum:
+            - add
+            - replace
+            - remove
+          description: 'labels: add to, replace or remove from the existing labels.'
+        labels:
+          description: 'labels: the labels (no spaces, up to 255 characters each).'
+          type: array
+          items:
+            type: string
+        priorityId:
+          type: number
+          description: 'priority: a priority of each item''s space, matched by id.'
+      required:
+        - operation
+    BulkItemResultDto:
+      type: object
+      properties:
+        key:
+          type: string
+        summary:
+          type: string
+        outcome:
+          type: string
+          enum:
+            - change
+            - skip
+          description: 'Preview: what would happen.'
+        reason:
+          type:
+            - string
+            - 'null'
+          example: No permission to edit
+          description: Why it is skipped, in words for the Skipped list.
+      required:
+        - key
+        - summary
+        - outcome
+        - reason
+    BulkPreviewDto:
+      type: object
+      properties:
+        total:
+          type: number
+          description: Selected.
+        willChange:
+          type: number
+          description: '"Of {total} selected, {willChange} will be changed and {willSkip} will be skipped."'
+        willSkip:
+          type: number
+        items:
+          description: Every selected item, changes first, skipped after, each with its reason.
+          type: array
+          items:
+            $ref: '#/components/schemas/BulkItemResultDto'
+      required:
+        - total
+        - willChange
+        - willSkip
+        - items
+    BulkResultItemDto:
+      type: object
+      properties:
+        key:
+          type: string
+        summary:
+          type: string
+        outcome:
+          type: string
+          enum:
+            - changed
+            - skipped
+            - failed
+        reason:
+          type:
+            - string
+            - 'null'
+      required:
+        - key
+        - summary
+        - outcome
+        - reason
+    BulkJobDto:
+      type: object
+      properties:
+        id:
+          type: number
+        operation:
+          allOf:
+            - $ref: '#/components/schemas/BulkOperation'
+        status:
+          type: string
+          enum:
+            - running
+            - done
+            - failed
+        total:
+          type: number
+        done:
+          type: number
+          description: '"Updating {done} of {total}".'
+        changed:
+          type: number
+        skipped:
+          type: number
+        failed:
+          type: number
+          description: Items that were allowed but errored; the reason is in results.
+        results:
+          description: Per-item outcome, once the job has finished; empty while it runs.
+          type: array
+          items:
+            $ref: '#/components/schemas/BulkResultItemDto'
+        error:
+          type:
+            - string
+            - 'null'
+          description: Set when the whole job failed.
+        createdAt:
+          type: string
+          format: date-time
+        finishedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+      required:
+        - id
+        - operation
+        - status
+        - total
+        - done
+        - changed
+        - skipped
+        - failed
+        - results
+        - error
+        - createdAt
+        - finishedAt
     PageInfoDto:
       type: object
       properties:

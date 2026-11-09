@@ -21,3 +21,17 @@ export function parseDuration(input: string, t: TimeSettings = DEFAULT_TIME): nu
   }
   return Math.round(total);
 }
+
+/** TT-02 display: the largest units that fit, zero units left out, never decimals ("2w 4d 6h 45m", "1h 30m", "45m", "0m"). */
+export function formatDuration(minutes: number, t: TimeSettings = DEFAULT_TIME): string {
+  let rest = Math.max(0, Math.round(minutes));
+  const week = t.daysPerWeek * t.hoursPerDay * 60;
+  const day = t.hoursPerDay * 60;
+  const parts: string[] = [];
+  for (const [unit, size] of [['w', week], ['d', day], ['h', 60], ['m', 1]] as const) {
+    const n = Math.floor(rest / size);
+    rest -= n * size;
+    if (n > 0) parts.push(`${n}${unit}`);
+  }
+  return parts.length ? parts.join(' ') : '0m';
+}

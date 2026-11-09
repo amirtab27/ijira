@@ -6,7 +6,7 @@ import { ApiError, FieldError } from '../common/api-error';
 import { decodeCursor, encodeCursor } from '../common/pagination';
 import { rankBetween } from '../common/rank';
 import { DATABASE, Database } from '../db/database.module';
-import { inSprint, visibleToBoard } from '../sprints/sprint-scope';
+import { inActiveSprintOf, inSprint, visibleToBoard } from '../sprints/sprint-scope';
 import { SpaceAccess, SpaceContext } from '../spaces/space-access.service';
 import { SUMMARY_COLUMNS, toSummary } from '../users/users.service';
 import type { UserSummaryDto } from '../users/users.dto';
@@ -24,6 +24,8 @@ import {
   BoardColumnDto,
   BoardDataDto,
   BoardDto,
+  ColumnPreviewDto,
+  ColumnWarningDto,
   CreateBoardDto,
   HiddenStatusDto,
   RankDto,
@@ -207,6 +209,7 @@ export class BoardsService {
       hiddenStatuses,
       canAdminister,
       canConfigure: isBoardAdmin,
+      warnings: [],
       updatedAt: iso(board.updated_at),
     };
   }
@@ -310,6 +313,7 @@ export class BoardsService {
 
   async saveColumns(id: number, dto: SaveColumnsDto, user: AuthUser): Promise<BoardDto> {
     const { board } = await this.manage(id, user);
+    const before = await this.columnsOf(this.db, id);
     await this.db.transaction().execute(async (trx) => {
       const locked = await trx.selectFrom('boards').select('updated_at').where('id', '=', id).forUpdate().executeTakeFirstOrThrow();
       if (dto.expectedUpdatedAt && dto.expectedUpdatedAt !== iso(locked.updated_at)) {
@@ -361,7 +365,78 @@ export class BoardsService {
       await trx.updateTable('boards').set({ updated_at: new Date() }).where('id', '=', id).execute();
       await this.audit.record({ actorId: user.id, action: 'board.columns', entity: 'board', entityId: id, detail: { columns: dto.columns.map((c) => ({ name: c.name, statusIds: c.statusIds })) } }, trx);
     });
-    return this.get(id, user);
+    const saved = await this.get(id, user);
+    const after = saved.columns.map((c) => ({ id: c.id, name: c.name, statusIds: c.statuses.map((x) => x.id) }));
+    return { ...saved, warnings: await this.columnWarnings(board, before, after, user) };
+  }
+
+  /** The same warnings without saving, so the dialog can show them before Publish (configure-columns.md section 5). */
+  async previewColumns(id: number, dto: SaveColumnsDto, user: AuthUser): Promise<ColumnPreviewDto> {
+    const { board } = await this.manage(id, user);
+    const before = await this.columnsOf(this.db, id);
+    // A column that would get a new status is shown with no status yet; its name stands in for it.
+    const after = dto.columns.map((c) => ({ id: c.id, name: c.name, statusIds: c.statusIds, pending: c.createStatus ? c.name : undefined }));
+    return { warnings: await this.columnWarnings(board, before, after, user) };
+  }
+
+  private async columnWarnings(
+    board: BoardRow,
+    before: ColumnRow[],
+    after: { id?: number; name: string; statusIds: number[]; pending?: string }[],
+    user: AuthUser,
+  ): Promise<ColumnWarningDto[]> {
+    const warnings: ColumnWarningDto[] = [];
+    const statuses = new Map((await this.db.selectFrom('statuses').select(['id', 'name', 'is_final']).execute()).map((s) => [s.id, s]));
+    const last = after[after.length - 1];
+    const placed = new Set(after.flatMap((c) => c.statusIds));
+
+    // What "complete" means for this board (P-07, WF-11).
+    if (last && last.statusIds.length === 0 && !last.pending) {
+      warnings.push({ code: 'last_column_empty', message: 'Nothing can count as complete until this column has a status.', columnName: last.name, statusName: null, count: null });
+    }
+    for (const sid of last?.statusIds ?? []) {
+      const s = statuses.get(sid);
+      if (s && !s.is_final) warnings.push({ code: 'last_column_not_final', message: `Work items in ${s.name} show a green tick but get no resolution, as ${s.name} isn't final.`, columnName: last.name, statusName: s.name, count: null });
+    }
+    if (last?.pending) warnings.push({ code: 'last_column_not_final', message: `Work items in ${last.pending} show a green tick but get no resolution, as ${last.pending} isn't final.`, columnName: last.name, statusName: last.pending, count: null });
+    for (const c of after.slice(0, -1)) {
+      for (const sid of c.statusIds) {
+        const s = statuses.get(sid);
+        if (s?.is_final) warnings.push({ code: 'final_not_in_last', message: `${s.name} is final, but not in the last column. Items here get a resolution without counting as complete.`, columnName: c.name, statusName: s.name, count: null });
+      }
+    }
+
+    // Statuses that leave the board, and how many items go with them.
+    const wasPlaced = new Map(before.flatMap((c) => c.status_ids.map((sid) => [sid, c.name] as const)));
+    const leaving = [...wasPlaced.keys()].filter((sid) => !placed.has(sid));
+    if (leaving.length) {
+      const parsed = this.parse(board, (await this.db.selectFrom('spaces').select('key').where('id', '=', board.space_id).executeTakeFirstOrThrow()).key);
+      const counts = await this.cardSelect(this.db, board, parsed, user).where('i.status_id', 'in', leaving).select(['i.status_id', sql<number>`count(*)::int`.as('n')]).groupBy('i.status_id').execute();
+      const inSprint = board.type === 'scrum'
+        ? await this.cardSelect(this.db, board, parsed, user).where(inActiveSprintOf(board.id)).where('i.status_id', 'in', leaving).select(['i.status_id', sql<number>`count(*)::int`.as('n')]).groupBy('i.status_id').execute()
+        : [];
+      const active = board.type === 'scrum' ? await this.db.selectFrom('sprints as sp').select('sp.name').where('sp.state', '=', 'active').where('sp.deleted_at', 'is', null).where(visibleToBoard(board.id)).execute() : [];
+      for (const sid of leaving) {
+        const n = counts.find((c) => c.status_id === sid)?.n ?? 0;
+        const s = statuses.get(sid);
+        const inSp = inSprint.find((c) => c.status_id === sid)?.n ?? 0;
+        if (inSp > 0) {
+          warnings.push({ code: 'sprint_items_leave_board', message: `${inSp} work items in ${s?.name ?? 'this status'} are in the active sprint ${active.map((a) => a.name).join(', ')}. They leave the board but stay in the sprint, and count as open when it is completed.`, columnName: wasPlaced.get(sid) ?? null, statusName: s?.name ?? null, count: inSp });
+        }
+        if (n > 0) warnings.push({ code: 'items_leave_board', message: `${n} work items leave the board.`, columnName: wasPlaced.get(sid) ?? null, statusName: s?.name ?? null, count: n });
+      }
+    }
+
+    // A different last column changes what a running sprint counts as done.
+    const oldLast = before[before.length - 1];
+    const lastChanged = !!oldLast && (!last || last.id !== oldLast.id || [...last.statusIds].sort().join() !== [...oldLast.status_ids].sort().join());
+    if (lastChanged && board.type === 'scrum') {
+      const active = await this.db.selectFrom('sprints as sp').select('sp.name').where('sp.state', '=', 'active').where('sp.deleted_at', 'is', null).where(visibleToBoard(board.id)).execute();
+      if (active.length) {
+        warnings.push({ code: 'last_column_changed', message: `Changing the last column changes what counts as complete in ${active.map((a) => a.name).join(', ')}.`, columnName: last?.name ?? null, statusName: null, count: null });
+      }
+    }
+    return warnings;
   }
 
   // ---------- Board data ----------
