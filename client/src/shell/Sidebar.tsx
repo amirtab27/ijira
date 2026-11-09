@@ -6,6 +6,7 @@ import { t, type StringKey } from '../i18n';
 import { cx } from '../lib/cx';
 import styles from './Shell.module.css';
 import { SIDEBAR_WIDTH, type SidebarPrefs } from './sidebarPrefs';
+import { FiltersFlyout } from './FiltersFlyout';
 import { SpacesSection } from './SpacesSection';
 
 const RESIZE_STEP = 16;
@@ -118,6 +119,7 @@ export function Sidebar({ prefs, onPrefsChange, tablet, isAdmin = false }: Sideb
           );
         })}
       </ul>
+      <ul className={styles.navList}><li><FiltersFlyout collapsed={collapsed} /></li></ul>
       <SpacesSection collapsed={collapsed} isAdmin={isAdmin} expanded={prefs.expanded} onExpandedChange={(expanded) => onPrefsChange({ expanded })} />
       </div>
       <div className={styles.sidebarFooter}>

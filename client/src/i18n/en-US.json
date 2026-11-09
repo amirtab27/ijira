@@ -24,7 +24,10 @@
     "createSpace": "Create space",
     "spacesTree": "Spaces",
     "spacesError": "Couldn't load spaces.",
-    "noSpaces": "No spaces yet."
+    "noSpaces": "No spaces yet.",
+    "filtersEmpty": "No starred filters.",
+    "viewAllFilters": "View all filters",
+    "filtersFailed": "Couldn't load this list."
   },
   "common": {
     "save": "Save",
@@ -1187,7 +1190,10 @@
     "statusNameTaken": "A status with this name is already on another column.",
     "savedItems": "Use a saved filter",
     "savedFilter": "Saved filter",
-    "savedRequired": "Choose a saved filter."
+    "savedRequired": "Choose a saved filter.",
+    "deleteColumnBodySprint": "Its statuses move to Hidden. {count} work items leave the board but stay in the sprint until it's completed.",
+    "lastChangedSprint": "You're changing the last column while a sprint is running. This changes which work items count as complete for {sprint}.",
+    "lastChangedSprintGeneric": "You're changing the last column while a sprint is running. This changes which work items count as complete."
   },
   "scrum": {
     "tabBacklog": "Backlog",

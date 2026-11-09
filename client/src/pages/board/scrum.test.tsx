@@ -99,7 +99,7 @@ describe('Scrum backlog', () => {
     const user = userEvent.setup();
     const { calls } = mock({
       'GET /api/v1/boards/4/planning': () => ({ status: 200, body: planning({ sprints: [sprint(2, 'future')] }) }),
-      'GET /api/v1/boards/4/sprint-end': () => ({ status: 200, body: { endDate: '2026-11-06' } }),
+      'GET /api/v1/boards/4/sprint-end': () => ({ status: 200, body: { endDate: '2099-01-01' } }),
       'POST /api/v1/sprints/2/start': () => ({ status: 200, body: {} }),
     });
     renderApp('/spaces/DLV/boards/4/backlog');
@@ -108,7 +108,7 @@ describe('Scrum backlog', () => {
     expect(within(dialog).getByText('1 work items will be included in this sprint.')).toBeInTheDocument();
     await waitFor(() => expect(calls.some((c) => c.path.endsWith('/sprint-end'))).toBe(true));
     await user.click(within(dialog).getByRole('button', { name: 'Start' }));
-    await waitFor(() => expect(calls.find((c) => c.path === '/api/v1/sprints/2/start')?.body).toMatchObject({ endDate: '2026-11-06', name: 'DLV Sprint 2' }));
+    await waitFor(() => expect(calls.find((c) => c.path === '/api/v1/sprints/2/start')?.body).toMatchObject({ endDate: '2099-01-01', name: 'DLV Sprint 2' }));
   });
 
   it('complete sprint offers a destination and sends it; the board is named', async () => {
@@ -346,7 +346,7 @@ describe('Configure columns on a Scrum board', () => {
     await user.click(await within(dialog).findByRole('button', { name: 'To Do: More actions' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
     const confirm = await screen.findByRole('dialog', { name: 'Delete To Do?' });
-    expect(within(confirm).getByText('Its statuses move to Hidden. 3 work items leave the board.')).toBeInTheDocument();
+    expect(within(confirm).getByText("Its statuses move to Hidden. 3 work items leave the board but stay in the sprint until it's completed.")).toBeInTheDocument();
     await user.click(within(confirm).getByRole('button', { name: 'Delete column' }));
     await waitFor(() => expect(calls.find((c) => c.method === 'PUT')?.body).toMatchObject({ columns: [{ id: 2, statusIds: [3] }] }));
   });
@@ -371,5 +371,84 @@ describe('Configure columns on a Scrum board', () => {
     await user.clear(input);
     await user.type(input, 'Backlog items{Enter}');
     await waitFor(() => expect(calls.find((c) => c.method === 'PUT')?.body).toMatchObject({ columns: [{ id: 1, name: 'Backlog items' }, { id: 2 }] }));
+  });
+
+  it('DEF-008: the column menu renders inside the dialog, above its overlay', async () => {
+    const user = userEvent.setup();
+    setup();
+    renderApp('/spaces/DLV/boards/4?dialog=columns');
+    const dialog = await screen.findByRole('dialog', { name: 'Configure columns' });
+    await user.click(await within(dialog).findByRole('button', { name: 'To Do: More actions' }));
+    const menu = await screen.findByRole('menu');
+    expect(dialog.contains(menu)).toBe(true);
+  });
+
+  it('DEF-010: the column menu follows the menu keyboard pattern', async () => {
+    const user = userEvent.setup();
+    setup();
+    renderApp('/spaces/DLV/boards/4?dialog=columns');
+    const dialog = await screen.findByRole('dialog', { name: 'Configure columns' });
+    const trigger = await within(dialog).findByRole('button', { name: 'To Do: More actions' });
+    trigger.focus();
+    await user.keyboard('{Enter}');
+    const items = await screen.findAllByRole('menuitem');
+    const labels = items.map((i) => i.textContent);
+    expect(labels).toEqual(['Move left', 'Move right', 'Delete']);
+    const enabled = items.filter((i) => i.getAttribute('aria-disabled') !== 'true' && !i.hasAttribute('data-disabled'));
+    expect(enabled.map((i) => i.textContent)).toEqual(['Move right', 'Delete']);
+    await waitFor(() => expect(document.activeElement).toBe(enabled[0]));
+    await user.keyboard('{ArrowDown}');
+    expect(document.activeElement).toBe(enabled[1]);
+    await user.keyboard('{Home}');
+    expect(document.activeElement).toBe(enabled[0]);
+    await user.keyboard('{End}');
+    expect(document.activeElement).toBe(enabled[1]);
+  });
+
+  it('DEF-009: a member who cannot configure columns gets no dialog from the URL', async () => {
+    mock({ 'GET /api/v1/boards/4': () => ({ status: 200, body: { ...boardDto, canConfigure: false, canAdminister: false } }) });
+    renderApp('/spaces/DLV/boards/4?dialog=columns');
+    await screen.findByRole('heading', { name: 'DLV board' });
+    expect(screen.queryByRole('dialog', { name: 'Configure columns' })).not.toBeInTheDocument();
+  });
+});
+
+
+
+describe('column changes during a running sprint (PO decisions)', () => {
+  const st = (id: number, name: string, category: string, isFinal = false, itemCount = 0) => ({ id, name, category, isFinal, itemCount });
+  const full = () => ({ ...boardDto, columns: [
+    { id: 1, name: 'To Do', position: 0, statuses: [st(1, 'To Do', 'todo', false, 3)], minItems: null, maxItems: null, isLast: false },
+    { id: 2, name: 'Done', position: 1, statuses: [st(3, 'Done', 'done', true, 1)], minItems: null, maxItems: null, isLast: true },
+  ] });
+  const running = { id: 1, name: 'DLV Sprint 1', goal: null, startDate: '2026-10-26', endDate: '2099-01-01' };
+  const setup = () => mock({
+    'GET /api/v1/boards/4': () => ({ status: 200, body: full() }),
+    'GET /api/v1/boards/4/data': () => ({ status: 200, body: { boardId: 4, name: 'DLV board', type: 'scrum', columns: [], sprint: running, activeSprints: [running], hiddenStatusItemCount: 0, canEdit: true, canAdminister: true, canManageSprints: true, display, generatedAt: '' } }),
+    'PUT /api/v1/boards/4/columns': () => ({ status: 200, body: full() }),
+  });
+
+  it('deleting a column with tickets says they stay in the sprint, then allows it', async () => {
+    const user = userEvent.setup();
+    const { calls } = setup();
+    renderApp('/spaces/DLV/boards/4?dialog=columns');
+    const dialog = await screen.findByRole('dialog', { name: 'Configure columns' });
+    await user.click(await within(dialog).findByRole('button', { name: 'To Do: More actions' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
+    const confirm = await screen.findByRole('dialog', { name: 'Delete To Do?' });
+    expect(within(confirm).getByText("Its statuses move to Hidden. 3 work items leave the board but stay in the sprint until it's completed.")).toBeInTheDocument();
+    await user.click(within(confirm).getByRole('button', { name: 'Delete column' }));
+    await waitFor(() => expect(calls.some((c) => c.method === 'PUT')).toBe(true));
+  });
+
+  it('changing the last column while a sprint runs warns, and still lets the change save', async () => {
+    const user = userEvent.setup();
+    const { calls } = setup();
+    renderApp('/spaces/DLV/boards/4?dialog=columns');
+    const dialog = await screen.findByRole('dialog', { name: 'Configure columns' });
+    await user.click(await within(dialog).findByRole('button', { name: 'To Do: More actions' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Move right' }));
+    expect(await within(dialog).findByText(/changing the last column while a sprint is running/i)).toBeInTheDocument();
+    await waitFor(() => expect(calls.some((c) => c.method === 'PUT')).toBe(true));
   });
 });

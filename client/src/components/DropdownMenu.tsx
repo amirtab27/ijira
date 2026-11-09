@@ -5,6 +5,7 @@ import { t } from '../i18n';
 import { cx } from '../lib/cx';
 import styles from './DropdownMenu.module.css';
 import { Skeleton } from './Spinner';
+import { usePortalContainer } from '../lib/portal';
 
 export type MenuEntry =
   | {
@@ -38,6 +39,7 @@ export interface DropdownMenuProps {
 }
 
 function Entries({ items }: { items: MenuEntry[] }) {
+  const container = usePortalContainer();
   return (
     <>
       {items.map((entry) => {
@@ -60,7 +62,7 @@ function Entries({ items }: { items: MenuEntry[] }) {
                 {body}
                 <ChevronRight size={16} aria-hidden="true" className={styles.end} />
               </RM.SubTrigger>
-              <RM.Portal>
+              <RM.Portal container={container}>
                 <RM.SubContent className={styles.menu} sideOffset={4} collisionPadding={8}>
                   <Entries items={entry.items} />
                 </RM.SubContent>
@@ -94,10 +96,12 @@ function Entries({ items }: { items: MenuEntry[] }) {
 
 /** WAI-ARIA menu: arrows, Home, End, typing to jump; Esc returns focus to the trigger. */
 export function DropdownMenu({ trigger, items, loading, emptyLabel, open, onOpenChange, align = 'start', header }: DropdownMenuProps) {
+  // Inside a dialog the menu renders inside it, so the dialog's overlay and focus trap don't swallow it (DEF-008).
+  const container = usePortalContainer();
   return (
     <RM.Root open={open} onOpenChange={onOpenChange}>
       <RM.Trigger asChild>{trigger}</RM.Trigger>
-      <RM.Portal>
+      <RM.Portal container={container}>
         <RM.Content className={styles.menu} align={align} sideOffset={4} collisionPadding={8} aria-busy={loading || undefined}>
           {header && <RM.Label className={styles.header}>{header}</RM.Label>}
           {loading ? (

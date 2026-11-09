@@ -252,4 +252,15 @@ describe('filters on boards and renaming', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(calls.find((c) => c.method === 'PATCH')?.body).toMatchObject({ name: 'Renamed', sharing: { level: 'everyone' } }));
   });
+
+  it('the sidebar Filters flyout lists starred filters and links to all of them', async () => {
+    const user = userEvent.setup();
+    const f = { id: 5, name: 'Starred bugs', query: 'x', owner: lead, sharing: { level: 'private', spaceKey: null, spaceName: null, groupId: null, groupName: null }, boardCount: 0, starred: true, canEdit: true, createdAt: '', updatedAt: '' };
+    mock(member, { 'GET /api/v1/filters': () => ({ status: 200, body: { nextCursor: null, items: [f] } }) });
+    renderApp('/for-you');
+    await user.click(await screen.findByRole('button', { name: 'Filters' }));
+    expect(await screen.findByRole('link', { name: 'Starred bugs' })).toHaveAttribute('href', '/search?filter=5');
+    expect(screen.getByRole('link', { name: 'View all filters' })).toHaveAttribute('href', '/filters');
+  });
 });
+

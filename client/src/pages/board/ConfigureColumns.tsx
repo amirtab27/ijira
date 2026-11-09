@@ -32,6 +32,7 @@ export function ConfigureColumns({ boardId, onClose }: { boardId: number; onClos
   const [announce, setAnnounce] = useState('');
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
+  const running = useQuery({ queryKey: ['board', boardId, 'data', null], enabled: query.data?.type === 'scrum', queryFn: () => unwrap(api.GET('/api/v1/boards/{id}/data', { params: { path: { id: boardId } } })), retry: false });
 
   useEffect(() => { if (board) { setMode(board.columnMode); setCols(toCols(board)); setDirty(false); } }, [board]);
   if (query.isError) return <Modal open onOpenChange={(o) => { if (!o) onClose(); }} title={t('boardAdmin.colTitle')} footer={<Button onClick={onClose}>{t('boardAdmin.close')}</Button>}><MessageBanner type="error">{t('boardAdmin.colLoadFailed')}</MessageBanner></Modal>;
@@ -140,6 +141,13 @@ export function ConfigureColumns({ boardId, onClose }: { boardId: number; onClos
           />
           {mode === 'advanced' && <MessageBanner type="information">{t('boardAdmin.advancedBanner')}</MessageBanner>}
           <p className={styles.meta}>{t('boardAdmin.lastNote')}</p>
+          {(() => {
+            const sprint = running.data?.sprint;
+            const originalLast = board.columns[board.columns.length - 1];
+            const last = cols[cols.length - 1];
+            const changed = Boolean(sprint) && (last?.id !== originalLast?.id || (last?.statusIds ?? []).join() !== originalLast?.statuses.map((x) => x.id).join());
+            return changed ? <MessageBanner type="warning">{t('boardAdmin.lastChangedSprint', { sprint: sprint?.name ?? '' })}</MessageBanner> : null;
+          })()}
           <div role="status" className="sr-only">{announce}</div>
           <div style={{ display: 'flex', gap: 8, overflowX: 'auto', alignItems: 'flex-start' }}>
             {cols.map((c, i) => {
@@ -204,7 +212,7 @@ export function ConfigureColumns({ boardId, onClose }: { boardId: number; onClos
         return (
           <Modal open onOpenChange={(o) => { if (!o) setDeleting(null); }} size="small" title={t('boardAdmin.deleteColumnTitle', { name: c?.name ?? '' })}
             footer={<><Button variant="subtle" onClick={() => setDeleting(null)}>{t('common.cancel')}</Button><Button variant="danger" onClick={() => { remove(deleting); setDeleting(null); }}>{t('boardAdmin.deleteColumnConfirm')}</Button></>}>
-            {n > 0 ? t('boardAdmin.deleteColumnBody', { count: n }) : t('boardAdmin.deleteColumnEmpty')}
+            {n > 0 ? t(board.type === 'scrum' ? 'boardAdmin.deleteColumnBodySprint' : 'boardAdmin.deleteColumnBody', { count: n }) : t('boardAdmin.deleteColumnEmpty')}
           </Modal>
         );
       })()}

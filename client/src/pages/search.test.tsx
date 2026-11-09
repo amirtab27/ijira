@@ -59,6 +59,15 @@ describe('global search', () => {
     await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
   });
 
+  it('DEF-007: Enter straight after typing a key jumps once the results arrive', async () => {
+    const user = userEvent.setup();
+    mock({ 'GET /api/v1/work-items/PTB-1': () => ({ status: 404, body: { code: 'NOT_FOUND', message: 'x', fieldErrors: [] } }) });
+    renderApp('/for-you');
+    await user.type(await screen.findByRole('combobox', { name: 'Search' }), 'ptb-1{Enter}');
+    expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
+    expect(screen.getByTestId('location')).toHaveTextContent('/browse/PTB-1');
+  });
+
   it('a person row opens a profile card instead of navigating', async () => {
     const user = userEvent.setup();
     mock();

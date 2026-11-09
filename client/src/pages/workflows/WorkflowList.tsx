@@ -3,7 +3,7 @@ import { Lock, MoreHorizontal } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api, ApiError, unwrap, type ApiSchemas } from '../../api/client';
-import { usePageTitle } from '../../app/session';
+import { useMe, usePageTitle } from '../../app/session';
 import { Button, ConfirmDialog, DropdownMenu, Modal, Table, Tag, TextField, Tooltip, useToast, type TableColumn } from '../../components';
 import { t } from '../../i18n';
 import { PageState } from '../../shell/PageState';
@@ -17,6 +17,7 @@ export function WorkflowList() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const toast = useToast();
+  const isAdmin = useMe().data?.siteRole === 'admin';
   const [dialog, setDialog] = useState<{ kind: 'create' } | { kind: 'copy' | 'delete'; workflow: Summary } | null>(null);
   const query = useInfiniteQuery({
     queryKey: ['workflows', 'list'],
@@ -52,9 +53,10 @@ export function WorkflowList() {
           align="end"
           items={[
             { id: 'open', label: t('workflows.open'), onSelect: () => navigate(`/settings/workflows/${w.id}`) },
-            { id: 'copy', label: t('workflows.copy'), onSelect: () => setDialog({ kind: 'copy', workflow: w }) },
-            { id: 'delete', label: t('workflows.delete'), destructive: true, disabled: w.isTemplate || w.workTypeCount > 0, onSelect: () => setDialog({ kind: 'delete', workflow: w }) },
-          ]}
+            ...(isAdmin ? [
+              { id: 'copy', label: t('workflows.copy'), onSelect: () => setDialog({ kind: 'copy', workflow: w }) },
+              { id: 'delete', label: t('workflows.delete'), destructive: true, disabled: w.isTemplate || w.workTypeCount > 0, onSelect: () => setDialog({ kind: 'delete', workflow: w }) },
+            ] : [])]}
           trigger={<Button variant="icon" size="compact" label={t('workflows.menuLabel', { name: w.name })} icon={<MoreHorizontal size={16} aria-hidden="true" />} />}
         />
       ),
@@ -64,7 +66,7 @@ export function WorkflowList() {
     <div className={styles.page}>
       <div className={styles.header}>
         <h1 tabIndex={-1} className={styles.title}>{t('workflows.title')}</h1>
-        <Button variant="primary" onClick={() => setDialog({ kind: 'create' })}>{t('workflows.create')}</Button>
+        {isAdmin && <Button variant="primary" onClick={() => setDialog({ kind: 'create' })}>{t('workflows.create')}</Button>}
       </div>
       <div className={styles.table}>
         <Table

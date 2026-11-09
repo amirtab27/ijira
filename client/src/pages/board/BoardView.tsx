@@ -56,7 +56,7 @@ function TimeLeft({ end, tz }: { end: string; tz?: string }) {
 }
 
 export function BoardView({ board, data }: { board: Board; data: BoardData }) {
-  const columnEdit = useColumnEditing(board);
+  const columnEdit = useColumnEditing(board, data.sprint?.name);
   const queryClient = useQueryClient();
   const toast = useToast();
   const me = useMe().data;
@@ -218,7 +218,12 @@ export function BoardView({ board, data }: { board: Board; data: BoardData }) {
   };
 
   const toggleAssignee = (id: string) => setParam({ assignees: (assignees.includes(id) ? assignees.filter((x) => x !== id) : [...assignees, id]).join(',') || null });
-  const describe = (id: string | number) => String(id).replace(/^(card|col):/, '');
+  // Spoken by the live region (DEF-006): a column is named, never shown by its id.
+  const describe = (id: string | number) => {
+    const text = String(id);
+    if (text.startsWith('col:')) return data.columns.find((c) => c.id === Number(text.split(':')[1]))?.name ?? text;
+    return text.replace(/^card:/, '');
+  };
   const activeCard = activeKey ? allCards.find((c) => c.key === activeKey) : null;
 
   const header = (column: Column, cards: Card[]) => {

@@ -166,4 +166,15 @@ describe('workflow list and editor', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Move 6 and publish' }));
     await waitFor(() => expect(calls.find((c) => c.path.endsWith('/publish'))?.body).toEqual({ mappings: [{ fromStatusId: 9, workTypeId: 4, toStatusId: 2, itemCount: 6 }] }));
   });
+
+  it('DEF-005: ordinary users get the no-access page for statuses, and no Create on the workflow list', async () => {
+    mock({ ...userFixture, passwordChangeRequired: null }, { 'GET /api/v1/workflows': () => ({ status: 200, body: { nextCursor: null, items: [{ ...workflow(), id: 1, name: 'Default workflow', isTemplate: true }] } }) });
+    const first = renderApp('/settings/statuses');
+    expect(await screen.findByText(/Ask a site admin for access/)).toBeInTheDocument();
+    first.unmount();
+    renderApp('/settings/workflows');
+    expect(await screen.findByRole('table', { name: 'Workflows' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Create workflow' })).not.toBeInTheDocument();
+  });
 });
+

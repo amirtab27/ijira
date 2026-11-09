@@ -13,7 +13,7 @@ type Layout = Array<{ id?: number; name: string; statusIds: number[]; minItems: 
  * Column editing on the board itself (WF-08, kanban-board.md section 3): Simplified mode, board
  * administrators. Every change saves the whole layout, as the API takes it.
  */
-export function useColumnEditing(board: Board) {
+export function useColumnEditing(board: Board, runningSprint?: string | null) {
   const queryClient = useQueryClient();
   const toast = useToast();
   const enabled = board.canConfigure && board.columnMode === 'simplified';
@@ -25,6 +25,11 @@ export function useColumnEditing(board: Board) {
     try {
       await unwrap(api.PUT('/api/v1/boards/{id}/columns', { params: { path: { id: board.id } }, body: { expectedUpdatedAt: board.updatedAt, columns: layout } }));
       await queryClient.invalidateQueries({ queryKey: ['board', board.id] });
+      const before = board.columns[board.columns.length - 1];
+      const after = layout[layout.length - 1];
+      if (runningSprint && (after?.id !== before?.id || (after?.statusIds ?? []).join() !== before?.statuses.map((x) => x.id).join())) {
+        toast.show({ type: 'warning', message: t('boardAdmin.lastChangedSprint', { sprint: runningSprint }) });
+      }
       return true;
     } catch (e) {
       toast.show({ type: 'error', message: e instanceof ApiError && e.code === 'BOARD_CHANGED' ? t('boardAdmin.colChanged') : t('boardAdmin.columnSaveFailed') });
@@ -74,7 +79,7 @@ export function useColumnEditing(board: Board) {
       {dialog?.kind === 'delete' && dialog.id !== undefined && (
         <Modal open onOpenChange={(o) => { if (!o) setDialog(null); }} size="small" title={t('boardAdmin.deleteColumnTitle', { name: find(dialog.id)?.name ?? '' })}
           footer={<><Button variant="subtle" onClick={() => setDialog(null)}>{t('common.cancel')}</Button><Button variant="danger" onClick={() => { const id = dialog.id; setDialog(null); void save(current.filter((c) => c.id !== id)); }}>{t('boardAdmin.deleteColumnConfirm')}</Button></>}>
-          {itemsIn(dialog.id) > 0 ? t('boardAdmin.deleteColumnBody', { count: itemsIn(dialog.id) }) : t('boardAdmin.deleteColumnEmpty')}
+          {itemsIn(dialog.id) > 0 ? t(board.type === 'scrum' ? 'boardAdmin.deleteColumnBodySprint' : 'boardAdmin.deleteColumnBody', { count: itemsIn(dialog.id) }) : t('boardAdmin.deleteColumnEmpty')}
         </Modal>
       )}
       {dialog?.kind === 'add' && <AddColumnDialog onClose={() => setDialog(null)} onAdd={addColumn} />}

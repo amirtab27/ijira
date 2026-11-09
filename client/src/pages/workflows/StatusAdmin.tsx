@@ -3,7 +3,7 @@ import { CircleDot, MoreHorizontal } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api, ApiError, unwrap, type ApiSchemas } from '../../api/client';
-import { usePageTitle } from '../../app/session';
+import { useMe, usePageTitle } from '../../app/session';
 import {
   Button, Checkbox, DropdownMenu, EmptyState, MessageBanner, Modal, RadioGroup, Select, Spinner, Table, TextField, Toggle, Tooltip, useToast, type TableColumn,
 } from '../../components';
@@ -20,6 +20,7 @@ const PAGE_SIZE = 100;
 export function StatusAdmin() {
   usePageTitle(t('statusAdmin.page'));
   const toast = useToast();
+  const me = useMe().data;
   const queryClient = useQueryClient();
   const [params, setParams] = useSearchParams();
   const urlSearch = params.get('q') ?? '';
@@ -47,7 +48,7 @@ export function StatusAdmin() {
     getNextPageParam: (last) => last.nextCursor ?? undefined,
     retry: false,
   });
-  if (query.error instanceof ApiError && query.error.status === 403) return <PageState kind="denied" site />;
+  if ((me && me.siteRole !== 'admin') || (query.error instanceof ApiError && query.error.status === 403)) return <PageState kind="denied" site />;
   const rows = query.data?.pages.flatMap((p) => p.items) ?? [];
   const refresh = () => void queryClient.invalidateQueries({ queryKey: ['statuses'] });
   const categoryOptions = CATEGORIES.map((c) => ({ value: c, label: categoryText(c) }));

@@ -65,6 +65,18 @@ export function SearchField() {
   }, [text, recent.data, results.data]);
 
   useEffect(() => { setActive(-1); setCard(null); }, [hits.length, text]);
+  const [pendingEnter, setPendingEnter] = useState<string | null>(null);
+  const finishEnter = (data: ApiSchemas['SearchResultDto'] | undefined) => {
+    setPendingEnter(null);
+    const typed = text.trim();
+    if (data?.keyJump) { setOpen(false); input.current?.blur(); navigate(itemUrl(data.keyJump.key)); }
+    else if (typed) { setOpen(false); navigate(`/search?mode=basic&text=${encodeURIComponent(typed)}`); }
+  };
+  useEffect(() => {
+    if (pendingEnter && pendingEnter === query && results.isSuccess && !results.isFetching) finishEnter(results.data);
+    if (pendingEnter && pendingEnter !== text.trim()) setPendingEnter(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingEnter, query, results.isSuccess, results.isFetching, results.data, text]);
   useEffect(() => {
     if (!open) return undefined;
     const onDown = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
@@ -85,8 +97,11 @@ export function SearchField() {
     else if (e.key === 'Enter') {
       e.preventDefault();
       if (active >= 0 && hits[active]) go(hits[active]);
-      else if (hits.find((h) => h.kind === 'item' && h.jump)) go(hits.find((h) => h.kind === 'item' && h.jump) as Hit);
-      else if (text.trim()) { setOpen(false); navigate(`/search?mode=basic&text=${encodeURIComponent(text.trim())}`); }
+      else if (text.trim()) {
+        const ready = query === text.trim() && results.isSuccess && !results.isFetching;
+        // Typed fast (DEF-007): wait for this text's results, then jump or open the search page.
+        if (ready) finishEnter(results.data); else setPendingEnter(text.trim());
+      }
     }
   };
 

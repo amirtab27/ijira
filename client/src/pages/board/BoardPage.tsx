@@ -82,7 +82,7 @@ export function BoardPage() {
         <Route path="releases" element={<ReleasesTab spaceKey={b.spaceKey} canAdminister={b.canAdminister} />} />
         <Route path="*" element={<Navigate to={base} replace />} />
       </Routes>
-      {params.get('dialog') === 'columns' && <ConfigureColumns boardId={b.id} onClose={() => setParams((p) => { const n = new URLSearchParams(p); n.delete('dialog'); return n; })} />}
+      {params.get('dialog') === 'columns' && b.canConfigure && <ConfigureColumns boardId={b.id} onClose={() => setParams((p) => { const n = new URLSearchParams(p); n.delete('dialog'); return n; })} />}
       {dialog === 'create' && <CreateBoardDialog spaceKey={b.spaceKey} spaceName={spaceName} onClose={() => setDialog(null)} />}
       {dialog === 'delete' && <DeleteBoardDialog board={b} spaceName={spaceName} lastBoard={(space.data?.boards.length ?? 2) <= 1} onClose={() => setDialog(null)} />}
       {dialog === 'release' && <ReleaseDialog board={b} onClose={() => setDialog(null)} />}
