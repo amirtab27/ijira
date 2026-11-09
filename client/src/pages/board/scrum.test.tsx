@@ -207,7 +207,7 @@ describe('quick filters, group and filter popover', () => {
       'GET /api/v1/boards/4/data': () => ({ status: 200, body: { boardId: 4, name: 'DLV board', type: 'kanban', columns: [{ id: 1, name: 'To Do', statuses: [st(1, 'To Do', 'todo')], minItems: null, maxItems: null, isLast: false, count: 2, truncated: false, cards: [row(1), row(2, { workType: bug })] }], sprint: null, activeSprints: [], hiddenStatusItemCount: 0, canEdit: true, canAdminister: true, canManageSprints: true, display, generatedAt: '' } }),
     });
     renderApp('/spaces/DLV/boards/4');
-    await user.click(await screen.findByRole('button', { name: /^Filter/ }));
+    await user.click(await screen.findByRole('button', { name: /^Filter( \d+)?$/ }));
     await user.click(await screen.findByRole('combobox', { name: 'Type' }));
     await user.click(await screen.findByRole('option', { name: 'Bug' }));
     await waitFor(() => expect(screen.queryByText('Story 1')).not.toBeInTheDocument());
@@ -293,7 +293,8 @@ describe('Configure columns on a Scrum board', () => {
   const setup = (hidden: object[] = [], who: object = me) => mock({
     'GET /api/v1/me': () => ({ status: 200, body: who }),
     'GET /api/v1/boards/4': () => ({ status: 200, body: full(hidden) }),
-    'PUT /api/v1/boards/4/columns': () => ({ status: 200, body: full(hidden) }),
+    'PUT /api/v1/boards/4/columns': () => ({ status: 200, body: { ...full(hidden), warnings: [] } }),
+    'POST /api/v1/boards/4/columns/preview': () => ({ status: 200, body: { warnings: [{ code: 'items_leave_board', message: '3 work items leave the board.', columnName: 'To Do', statusName: 'To Do', count: 3 }] } }),
   });
 
   it('opens from the Backlog and Active sprints headers', async () => {
@@ -346,7 +347,7 @@ describe('Configure columns on a Scrum board', () => {
     await user.click(await within(dialog).findByRole('button', { name: 'To Do: More actions' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
     const confirm = await screen.findByRole('dialog', { name: 'Delete To Do?' });
-    expect(within(confirm).getByText("Its statuses move to Hidden. 3 work items leave the board but stay in the sprint until it's completed.")).toBeInTheDocument();
+    expect(await within(confirm).findByText('3 work items leave the board.')).toBeInTheDocument();
     await user.click(within(confirm).getByRole('button', { name: 'Delete column' }));
     await waitFor(() => expect(calls.find((c) => c.method === 'PUT')?.body).toMatchObject({ columns: [{ id: 2, statusIds: [3] }] }));
   });
@@ -425,7 +426,8 @@ describe('column changes during a running sprint (PO decisions)', () => {
   const setup = () => mock({
     'GET /api/v1/boards/4': () => ({ status: 200, body: full() }),
     'GET /api/v1/boards/4/data': () => ({ status: 200, body: { boardId: 4, name: 'DLV board', type: 'scrum', columns: [], sprint: running, activeSprints: [running], hiddenStatusItemCount: 0, canEdit: true, canAdminister: true, canManageSprints: true, display, generatedAt: '' } }),
-    'PUT /api/v1/boards/4/columns': () => ({ status: 200, body: full() }),
+    'PUT /api/v1/boards/4/columns': () => ({ status: 200, body: { ...full(), warnings: [{ code: 'last_column_changed', message: 'The last column changed while DLV Sprint 1 is running. What counts as complete changes.', columnName: 'To Do', statusName: null, count: null }] } }),
+    'POST /api/v1/boards/4/columns/preview': () => ({ status: 200, body: { warnings: [{ code: 'sprint_items_leave_board', message: "3 work items leave the board but stay in DLV Sprint 1 until it's completed.", columnName: 'To Do', statusName: 'To Do', count: 3 }] } }),
   });
 
   it('deleting a column with tickets says they stay in the sprint, then allows it', async () => {
@@ -436,7 +438,7 @@ describe('column changes during a running sprint (PO decisions)', () => {
     await user.click(await within(dialog).findByRole('button', { name: 'To Do: More actions' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
     const confirm = await screen.findByRole('dialog', { name: 'Delete To Do?' });
-    expect(within(confirm).getByText("Its statuses move to Hidden. 3 work items leave the board but stay in the sprint until it's completed.")).toBeInTheDocument();
+    expect(await within(confirm).findByText("3 work items leave the board but stay in DLV Sprint 1 until it's completed.")).toBeInTheDocument();
     await user.click(within(confirm).getByRole('button', { name: 'Delete column' }));
     await waitFor(() => expect(calls.some((c) => c.method === 'PUT')).toBe(true));
   });
@@ -448,7 +450,7 @@ describe('column changes during a running sprint (PO decisions)', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Configure columns' });
     await user.click(await within(dialog).findByRole('button', { name: 'To Do: More actions' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Move right' }));
-    expect(await within(dialog).findByText(/changing the last column while a sprint is running/i)).toBeInTheDocument();
+    expect(await within(dialog).findByText(/The last column changed while DLV Sprint 1 is running/)).toBeInTheDocument();
     await waitFor(() => expect(calls.some((c) => c.method === 'PUT')).toBe(true));
   });
 });

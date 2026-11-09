@@ -267,7 +267,8 @@ describe('editing columns on the board (WF-08)', () => {
   ];
   const setup = (over: object = {}) => mock({
     'GET /api/v1/boards/4': () => ({ status: 200, body: boardDto({ columns: cols, ...over }) }),
-    'PUT /api/v1/boards/4/columns': () => ({ status: 200, body: boardDto({ columns: cols }) }),
+    'PUT /api/v1/boards/4/columns': () => ({ status: 200, body: boardDto({ columns: cols, warnings: [] }) }),
+    'POST /api/v1/boards/4/columns/preview': () => ({ status: 200, body: { warnings: [{ code: 'items_leave_board', message: '2 work items leave the board.', columnName: 'To Do', statusName: 'To Do', count: 2 }] } }),
   });
 
   it('administrators see Add column and a menu on each header without opening other menus', async () => {
@@ -307,7 +308,7 @@ describe('editing columns on the board (WF-08)', () => {
     await user.click(screen.getByRole('button', { name: 'Column actions for To Do' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
     const confirm = await screen.findByRole('dialog', { name: 'Delete To Do?' });
-    expect(within(confirm).getByText('Its statuses move to Hidden. 2 work items leave the board.')).toBeInTheDocument();
+    expect(await within(confirm).findByText('2 work items leave the board.')).toBeInTheDocument();
     await user.click(within(confirm).getByRole('button', { name: 'Delete column' }));
     await waitFor(() => expect(puts().at(-1)?.columns.map((c) => c.id)).toEqual([3]));
   });

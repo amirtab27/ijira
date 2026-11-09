@@ -21,3 +21,7 @@
 .suggestion { display: flex; justify-content: space-between; gap: var(--space-100); padding: var(--space-050) var(--space-100); cursor: pointer; }
 .suggestionActive, .suggestion:hover { background: var(--color-surface-hovered); }
 .linkButton { background: none; border: 0; padding: 0; cursor: pointer; font: inherit; color: var(--color-text-link); }
+.stepper { display: flex; gap: var(--space-200); list-style: none; margin: 0 0 var(--space-200); padding: 0; }
+.progressTrack { height: 8px; border-radius: var(--radius-control); background: var(--color-progress-track); overflow: hidden; }
+.progressFill { height: 100%; background: var(--color-progress-in-progress); transition: width 0.3s; }
+.selectionBar { display: flex; align-items: center; gap: var(--space-150); padding: var(--space-100) var(--space-150); background: var(--color-brand-selected-bg); border-radius: var(--radius-container); }

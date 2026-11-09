@@ -17,6 +17,7 @@ import { TimeSection } from '../time/TimeSection';
 import { Activity, mentionedIds } from './Activity';
 import { Attachments, AttachButton } from './Attachments';
 import { Links } from './Links';
+import { PageLinks } from './PageLinks';
 import { LogWorkDialog } from '../time/LogWorkDialog';
 import { useCreateDialog } from './CreateDialog';
 import { itemKey, itemUrl, useSpaceMeta, useWorkItem, type UserSummary, type WorkItem } from './data';
@@ -71,6 +72,7 @@ function ItemBody({ item, form, boardId, onClose, onOpenFull }: { item: WorkItem
   const meta = useSpaceMeta(item.spaceKey);
   const meId = useMe().data?.id ?? 0;
   const [linking, setLinking] = useState(false);
+  const [linkingPage, setLinkingPage] = useState(false);
   const cached = useQueryClient();
   const timeOff = form === 'panel' && boardId !== undefined && cached.getQueriesData<{ display?: { timeTracking: boolean } }>({ queryKey: ['board', boardId] }).some(([, d]) => d?.display?.timeTracking === false);
 
@@ -128,7 +130,7 @@ function ItemBody({ item, form, boardId, onClose, onOpenFull }: { item: WorkItem
       </h1>
       {edit && (
         <div className={styles.actionRow}>
-          <Button size="compact" icon={<LinkIcon size={16} aria-hidden="true" />} onClick={() => setLinking(true)}>{t('links.link')}</Button>
+          <DropdownMenu items={[{ id: 'item', label: t('links.workItem'), onSelect: () => setLinking(true) }, { id: 'page', label: t('links.webPage'), onSelect: () => setLinkingPage(true) }]} trigger={<Button size="compact" icon={<LinkIcon size={16} aria-hidden="true" />}>{t('links.link')}</Button>} />
           <AttachButton item={item} />
           {item.workType.level >= 0 && !isEpic && item.workType.level !== -1 && item.permissions.create && (
             <Button size="compact" icon={<ListPlus size={16} aria-hidden="true" />} onClick={() => create.open({ spaceKey: item.spaceKey, parentKey: item.key, workTypeId: meta.workTypes.find((w) => w.level === -1)?.id })}>{t('item.addChild')}</Button>
@@ -143,6 +145,7 @@ function ItemBody({ item, form, boardId, onClose, onOpenFull }: { item: WorkItem
           <Description item={item} edit={edit} />
           {item.workType.level !== -1 && (isLevel0 || isEpic) && <ChildItems item={item} />}
           <Links item={item} adding={linking} onAddingChange={setLinking} />
+          <PageLinks item={item} adding={linkingPage} onAddingChange={setLinkingPage} />
           <Attachments item={item} />
           <Activity item={item} hideWorkLog={timeOff} />
         </div>

@@ -32,7 +32,8 @@ export function ConfigureColumns({ boardId, onClose }: { boardId: number; onClos
   const [announce, setAnnounce] = useState('');
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
-  const running = useQuery({ queryKey: ['board', boardId, 'data', null], enabled: query.data?.type === 'scrum', queryFn: () => unwrap(api.GET('/api/v1/boards/{id}/data', { params: { path: { id: boardId } } })), retry: false });
+  const [warnings, setWarnings] = useState<ApiSchemas['ColumnWarningDto'][]>([]);
+  const [deleteWarnings, setDeleteWarnings] = useState<ApiSchemas['ColumnWarningDto'][] | null>(null);
 
   useEffect(() => { if (board) { setMode(board.columnMode); setCols(toCols(board)); setDirty(false); } }, [board]);
   if (query.isError) return <Modal open onOpenChange={(o) => { if (!o) onClose(); }} title={t('boardAdmin.colTitle')} footer={<Button onClick={onClose}>{t('boardAdmin.close')}</Button>}><MessageBanner type="error">{t('boardAdmin.colLoadFailed')}</MessageBanner></Modal>;
@@ -54,6 +55,7 @@ export function ConfigureColumns({ boardId, onClose }: { boardId: number; onClos
         body: { expectedUpdatedAt: board.updatedAt, columns: next.map((c) => ({ id: c.id, name: c.name.trim() || ' ', statusIds: c.statusIds, minItems: num(c.min), maxItems: num(c.max), ...(c.newCategory ? { createStatus: { category: c.newCategory } } : {}) })) },
       }));
       queryClient.setQueryData(['board', boardId], saved);
+      setWarnings(saved.warnings ?? []);
       void queryClient.invalidateQueries({ queryKey: ['board', boardId, 'data'] });
       setDirty(false);
       return true;
@@ -66,6 +68,16 @@ export function ConfigureColumns({ boardId, onClose }: { boardId: number; onClos
       setSaving(false);
     }
   };
+  const layoutOf = (list: Col[]) => list.map((c) => ({ id: c.id, name: c.name.trim() || ' ', statusIds: c.statusIds, minItems: num(c.min), maxItems: num(c.max) }));
+  const preview = (list: Col[]) => unwrap(api.POST('/api/v1/boards/{id}/columns/preview', { params: { path: { id: boardId } }, body: { columns: layoutOf(list) } })).then((r) => r.warnings);
+  // Advanced mode applies on Publish, so its warnings come from the server's preview as the layout changes.
+  useEffect(() => {
+    if (mode !== 'advanced' || !dirty) return undefined;
+    let current = true;
+    preview(cols).then((w) => { if (current) setWarnings(w); }).catch(() => {});
+    return () => { current = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cols, mode, dirty]);
   const change = (next: Col[]) => {
     const invalid = next.some((c) => c.max.trim() !== '' && c.min.trim() !== '' && Number(c.max) < Number(c.min));
     setCols(next);
@@ -90,7 +102,11 @@ export function ConfigureColumns({ boardId, onClose }: { boardId: number; onClos
   const itemsIn = (c: Col) => c.statusIds.reduce((n, id) => n + (all.get(id)?.itemCount ?? 0), 0);
   const requestRemove = (key: string) => {
     const c = cols.find((x) => x.key === key);
-    if (c && c.statusIds.length > 0) setDeleting(key); else remove(key);
+    if (c && c.statusIds.length > 0) {
+      setDeleteWarnings(null);
+      setDeleting(key);
+      preview(cols.filter((x) => x.key !== key)).then(setDeleteWarnings).catch(() => setDeleteWarnings([]));
+    } else remove(key);
   };
   const [adding, setAdding] = useState(false);
   const addColumn = async (name: string, category: StatusCategory): Promise<string | true> => {
@@ -141,13 +157,7 @@ export function ConfigureColumns({ boardId, onClose }: { boardId: number; onClos
           />
           {mode === 'advanced' && <MessageBanner type="information">{t('boardAdmin.advancedBanner')}</MessageBanner>}
           <p className={styles.meta}>{t('boardAdmin.lastNote')}</p>
-          {(() => {
-            const sprint = running.data?.sprint;
-            const originalLast = board.columns[board.columns.length - 1];
-            const last = cols[cols.length - 1];
-            const changed = Boolean(sprint) && (last?.id !== originalLast?.id || (last?.statusIds ?? []).join() !== originalLast?.statuses.map((x) => x.id).join());
-            return changed ? <MessageBanner type="warning">{t('boardAdmin.lastChangedSprint', { sprint: sprint?.name ?? '' })}</MessageBanner> : null;
-          })()}
+          <WarningList warnings={warnings} />
           <div role="status" className="sr-only">{announce}</div>
           <div style={{ display: 'flex', gap: 8, overflowX: 'auto', alignItems: 'flex-start' }}>
             {cols.map((c, i) => {
@@ -184,9 +194,6 @@ export function ConfigureColumns({ boardId, onClose }: { boardId: number; onClos
                       <MoveMenu status={s} cols={cols} from={c.key} onMove={moveStatus} />
                     </div>
                   ))}
-                  {isLast && c.statusIds.length === 0 && <p className={styles.meta}>{t('boardAdmin.warnLastEmpty')}</p>}
-                  {last.filter((s) => !s.isFinal).map((s) => <p key={s.id} className={styles.meta}>{t('boardAdmin.warnLastNonFinal', { status: s.name })}</p>)}
-                  {c.statusIds.map((id) => all.get(id)).filter((s): s is Status => Boolean(s && s.isFinal && !isLast)).map((s) => <p key={s.id} className={styles.meta}>{t('boardAdmin.warnFinalNotLast', { status: s.name })}</p>)}
                 </section>
               );
             })}
@@ -208,11 +215,10 @@ export function ConfigureColumns({ boardId, onClose }: { boardId: number; onClos
       </Modal>
       {deleting && (() => {
         const c = cols.find((x) => x.key === deleting);
-        const n = c ? itemsIn(c) : 0;
         return (
           <Modal open onOpenChange={(o) => { if (!o) setDeleting(null); }} size="small" title={t('boardAdmin.deleteColumnTitle', { name: c?.name ?? '' })}
             footer={<><Button variant="subtle" onClick={() => setDeleting(null)}>{t('common.cancel')}</Button><Button variant="danger" onClick={() => { remove(deleting); setDeleting(null); }}>{t('boardAdmin.deleteColumnConfirm')}</Button></>}>
-            {n > 0 ? t(board.type === 'scrum' ? 'boardAdmin.deleteColumnBodySprint' : 'boardAdmin.deleteColumnBody', { count: n }) : t('boardAdmin.deleteColumnEmpty')}
+            {deleteWarnings === null ? <Skeleton height="40px" /> : <><p>{t('boardAdmin.deleteColumnEmpty')}</p><WarningList warnings={deleteWarnings} /></>}
           </Modal>
         );
       })()}
@@ -225,6 +231,11 @@ export function ConfigureColumns({ boardId, onClose }: { boardId: number; onClos
       )}
     </>
   );
+}
+
+export function WarningList({ warnings }: { warnings: ApiSchemas['ColumnWarningDto'][] }) {
+  if (warnings.length === 0) return null;
+  return <MessageBanner type="warning"><ul style={{ margin: 0, paddingLeft: 16 }}>{warnings.map((w, i) => <li key={`${w.code}:${i}`}>{w.message}</li>)}</ul></MessageBanner>;
 }
 
 function MoveMenu({ status, cols, from, onMove }: { status: Status; cols: Col[]; from: string; onMove: (id: number, to: string) => void }) {

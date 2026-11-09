@@ -56,7 +56,7 @@ function TimeLeft({ end, tz }: { end: string; tz?: string }) {
 }
 
 export function BoardView({ board, data }: { board: Board; data: BoardData }) {
-  const columnEdit = useColumnEditing(board, data.sprint?.name);
+  const columnEdit = useColumnEditing(board);
   const queryClient = useQueryClient();
   const toast = useToast();
   const me = useMe().data;

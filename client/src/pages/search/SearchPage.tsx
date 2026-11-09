@@ -4,17 +4,18 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api, ApiError, unwrap, type ApiSchemas } from '../../api/client';
 import { useMe, usePageTitle } from '../../app/session';
-import { Avatar, Button, Checkbox, EmptyState, Lozenge, MessageBanner, Modal, MultiSelect, RadioGroup, Select, Table, TextArea, TextField, useToast, type TableColumn } from '../../components';
+import { Avatar, Button, Checkbox, DropdownMenu, EmptyState, InlineEdit, Lozenge, MessageBanner, Modal, MultiSelect, RadioGroup, Select, Table, TextArea, TextField, useToast, type TableColumn } from '../../components';
 import { t } from '../../i18n';
 import { formatDate, formatRelativeTime, todayDateOnly } from '../../lib/format';
 import { useDebounced } from '../../lib/useDebounced';
 import { PriorityGlyph, WorkTypeTile } from '../spaces/shared';
 import { itemUrl } from '../workItem/data';
+import { BulkWizard } from './BulkWizard';
 import { ColumnsPopover } from './ColumnsPopover';
 import { QueryEditor } from './QueryEditor';
 import styles from './search.module.css';
 
-type Row = ApiSchemas['ForYouItemDto'];
+type Row = ApiSchemas['SearchRowDto'];
 const LOZENGE = { todo: 'todo', in_progress: 'inProgress', done: 'done' } as const;
 const PAGE_SIZES = [25, 50, 100];
 const quote = (v: string) => `"${v.replace(/"/g, '\\"')}"`;
@@ -66,6 +67,11 @@ export function SearchPage() {
   const [run, setRun] = useState<{ query?: string; filterId?: number } | null>(urlQuery ? { query: urlQuery } : params.get('text') ? { query: buildQuery({ ...EMPTY_BASIC, text: params.get('text') ?? '' }) } : filterId ? { filterId } : { query: buildQuery({ ...EMPTY_BASIC, mine: true }) });
   const [page, setPage] = useState({ limit: 50, offset: 0 });
   const [saving, setSaving] = useState<'new' | null>(null);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [selectAll, setSelectAll] = useState(false);
+  const [bulk, setBulk] = useState(false);
+  const [exporting, setExporting] = useState<'current' | 'all' | null>(null);
+  const [exportBusy, setExportBusy] = useState(false);
 
   const debounced = useDebounced(text.trim(), 400);
   const validation = useQuery({ queryKey: ['iql', 'validate', debounced], enabled: mode === 'query' && Boolean(debounced), queryFn: () => unwrap(api.POST('/api/v1/iql/validate', { body: { query: debounced } })), retry: false });
@@ -104,20 +110,65 @@ export function SearchPage() {
     } catch { toast.show({ type: 'error', message: t('searchPage.saveFailed') }); }
   };
 
+  useEffect(() => { setSelected(new Set()); setSelectAll(false); }, [run, page]);
+  const EXPORT_CAP = 10_000;
+  const startExport = (mode: 'current' | 'all') => {
+    if ((results.data?.total ?? 0) > EXPORT_CAP) setExporting(mode); else void runExport(mode);
+  };
+  const runExport = async (mode: 'current' | 'all') => {
+    setExportBusy(true);
+    try {
+      const body: ApiSchemas['ExportRequestDto'] = {
+        mode, ...(run?.filterId ? { filterId: run.filterId } : { query: run?.query ?? '' }), name: filter.data?.name ?? 'search',
+        ...(mode === 'current' ? { columns: chosen.filter((c) => ['type', 'key', 'summary', 'space', 'assignee', 'reporter', 'priority', 'status', 'resolution', 'created', 'updated', 'resolved', 'due', 'labels', 'sprint', 'parent'].includes(c)) as NonNullable<ApiSchemas['ExportRequestDto']['columns']> } : {}),
+      };
+      const res = await fetch('/api/v1/work-items/export', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), credentials: 'same-origin' });
+      if (!res.ok) throw new Error(String(res.status));
+      const blob = await res.blob();
+      const disposition = res.headers.get('Content-Disposition') ?? '';
+      const named = /filename="?([^";]+)"?/.exec(disposition)?.[1] ?? `${body.name}-${todayDateOnly(new Date())}.csv`;
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = named;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(link.href);
+      toast.show({ type: 'success', message: t('bulk.exportDone', { rows: res.headers.get('X-Export-Rows') ?? '' }) });
+      setExporting(null);
+    } catch {
+      toast.show({ type: 'error', message: t('bulk.exportFailed') });
+    } finally {
+      setExportBusy(false);
+    }
+  };
   const total = results.data?.total ?? 0;
   const items = results.data?.items ?? [];
   const today = todayDateOnly(new Date(), me?.timeZone);
   const allColumns: Array<TableColumn<Row>> = [
     { id: 'key', header: t('searchPage.colKey'), width: '130px', render: (r) => <span className={styles.key}><WorkTypeTile icon={r.workType.icon as never} color={r.workType.color as never} label={r.workType.name} /><Link to={itemUrl(r.key)} className={r.status.isFinal ? styles.struck : undefined}>{r.key}</Link></span> },
-    { id: 'summary', header: t('searchPage.colSummary'), render: (r) => <Link to={itemUrl(r.key)} className={styles.link}>{r.summary}</Link> },
+    {
+      id: 'summary', header: t('searchPage.colSummary'),
+      render: (r) => (r.canEdit
+        ? <InlineEdit label={t('bulk.editSummary')} value={r.summary} validate={(v) => (!v.trim() ? t('item.summaryRequired') : v.length > 255 ? t('item.summaryLength') : undefined)}
+            onSave={async (v) => { await unwrap(api.PATCH('/api/v1/work-items/{key}', { params: { path: { key: r.key } }, body: { summary: v.trim() } })); void queryClient.invalidateQueries({ queryKey: ['search', 'results'] }); }} />
+        : <Link to={itemUrl(r.key)} className={styles.link}>{r.summary}</Link>),
+    },
     { id: 'space', header: t('searchPage.colSpace'), width: '140px', render: (r) => r.spaceName },
     { id: 'status', header: t('searchPage.colStatus'), width: '140px', render: (r) => <Lozenge category={LOZENGE[r.status.category]}>{r.status.name}</Lozenge> },
     { id: 'priority', header: t('searchPage.colPriority'), width: '64px', render: (r) => (r.priority ? <PriorityGlyph icon={r.priority.icon as never} label={r.priority.name} /> : '') },
     { id: 'assignee', header: t('searchPage.colAssignee'), width: '64px', render: (r) => <Avatar user={r.assignee ? { id: String(r.assignee.id), name: r.assignee.displayName, avatarUrl: r.assignee.avatarUrl, initials: r.assignee.initials } : null} size="small" /> },
     { id: 'due', header: t('searchPage.colDue'), width: '100px', render: (r) => (r.dueDate ? <span className={!r.status.isFinal && r.dueDate <= today ? styles.overdue : undefined}>{formatDate(r.dueDate)}</span> : '–') },
     { id: 'updated', header: t('searchPage.colUpdated'), width: '110px', render: (r) => formatRelativeTime(r.updatedAt) },
+    { id: 'reporter', header: t('bulk.colReporter'), width: '120px', render: (r) => r.reporter?.displayName ?? '' },
+    { id: 'resolution', header: t('bulk.colResolution'), width: '110px', render: (r) => r.resolution ?? '' },
+    { id: 'created', header: t('bulk.colCreated'), width: '110px', render: (r) => formatDate(r.createdAt) },
+    { id: 'resolved', header: t('bulk.colResolved'), width: '110px', render: (r) => (r.resolvedAt ? formatDate(r.resolvedAt) : '') },
+    { id: 'labels', header: t('bulk.colLabels'), width: '140px', render: (r) => r.labels.join(', ') },
+    { id: 'sprint', header: t('bulk.colSprint'), width: '120px', render: (r) => r.sprint ?? '' },
+    { id: 'parent', header: t('bulk.colParent'), width: '100px', render: (r) => r.parentKey ?? '' },
   ];
-  const DEFAULT_COLUMNS = allColumns.map((c) => c.id);
+  const DEFAULT_COLUMNS = ['key', 'summary', 'space', 'status', 'priority', 'assignee', 'due', 'updated'];
   const [chosen, setChosen] = useState<string[]>(() => {
     try { const saved = JSON.parse(localStorage.getItem('ijira.search.columns') ?? 'null') as string[] | null; return saved?.length ? saved : DEFAULT_COLUMNS; } catch { return DEFAULT_COLUMNS; }
   });
@@ -163,11 +214,24 @@ export function SearchPage() {
       <div className={styles.toolbar}>
         <span aria-live="polite">{results.data ? t('searchPage.count', { count: total }) : ''}</span>
         <ColumnsPopover all={allColumns.map((c) => ({ id: c.id, label: c.header }))} selected={chosen} defaults={DEFAULT_COLUMNS} onChange={updateColumns} />
+        <DropdownMenu align="end" items={[{ id: 'cur', label: t('bulk.exportCurrent'), onSelect: () => startExport('current') }, { id: 'all', label: t('bulk.exportAll'), onSelect: () => startExport('all') }]}
+          trigger={<Button disabled={total === 0}>{t('bulk.export')}</Button>} />
       </div>
       {badQuery && <MessageBanner type="error">{badQuery}</MessageBanner>}
       {results.isError && !badQuery && <MessageBanner type="error" action={<Button size="compact" onClick={() => void results.refetch()}>{t('common.retry')}</Button>}>{t('searchPage.error')}</MessageBanner>}
-      <div className={results.isPlaceholderData ? styles.dim : undefined} aria-busy={results.isFetching || undefined}>
-        <Table aria-label={t('searchPage.table')} columns={columns} rows={items} getRowId={(r) => r.key} getRowLabel={(r) => r.key} loading={results.isPending && run !== null}
+      {selected.size > 0 && (
+        <div className={styles.selectionBar} role="region" aria-label={t('bulk.selected', { count: selectAll ? total : selected.size })}>
+          <span aria-live="polite">{t('bulk.selected', { count: selectAll ? total : selected.size })}</span>
+          {!selectAll && selected.size === items.length && total > items.length && total <= 1000 && <Button variant="subtle" size="compact" onClick={() => setSelectAll(true)}>{t('bulk.selectAll', { count: total })}</Button>}
+          {selectAll && <span className={styles.small}>{t('bulk.allSelected', { count: total })}</span>}
+          {(selectAll ? total : selected.size) > 1000 ? <span className={styles.small}>{t('bulk.tooMany')}</span> : null}
+          <Button disabled={(selectAll ? total : selected.size) > 1000} onClick={() => setBulk(true)}>{t('bulk.bulkChange')}</Button>
+          <Button variant="subtle" onClick={() => { setSelected(new Set()); setSelectAll(false); }}>{t('bulk.clear')}</Button>
+        </div>
+      )}
+      <div className={results.isPlaceholderData ? styles.dim : undefined} aria-busy={results.isFetching || undefined}
+        onKeyDown={(e) => { if (e.key === 'Escape' && selected.size > 0) { setSelected(new Set()); setSelectAll(false); } }}>
+        <Table aria-label={t('searchPage.table')} columns={columns} rows={items} selectedIds={selected} onSelectionChange={(ids) => { setSelected(ids); if (ids.size !== items.length) setSelectAll(false); }} getRowId={(r) => r.key} getRowLabel={(r) => r.key} loading={results.isPending && run !== null}
           empty={<EmptyState variant="compact" icon={SearchX} title={t('searchPage.emptyTitle')} description={t('searchPage.emptyBody')} />} />
       </div>
       {total > 0 && (
@@ -177,6 +241,21 @@ export function SearchPage() {
           <Button disabled={page.offset + page.limit >= total} onClick={() => setPage({ ...page, offset: page.offset + page.limit })}>{t('searchPage.next')}</Button>
           <Select hideLabel label={t('searchPage.perPage')} options={PAGE_SIZES.map((n) => ({ value: String(n), label: String(n) }))} value={{ value: String(page.limit), label: String(page.limit) }} onChange={(o) => o && setPage({ limit: Number(o.value), offset: 0 })} />
         </div>
+      )}
+      {bulk && items.length > 0 && (
+        <BulkWizard
+          count={selectAll ? total : selected.size}
+          selection={selectAll ? (run?.filterId ? { filterId: run.filterId } : { query: run?.query ?? '' }) : { keys: [...selected] }}
+          sampleKey={[...selected][0] ?? items[0].key} sampleSpaceKey={items.find((r) => selected.has(r.key))?.spaceKey ?? items[0].spaceKey}
+          spaceKeys={[...new Set(items.filter((r) => selectAll || selected.has(r.key)).map((r) => r.spaceKey))]}
+          onClose={() => setBulk(false)} onFinished={() => { setSelected(new Set()); setSelectAll(false); void queryClient.invalidateQueries({ queryKey: ['search', 'results'] }); }}
+        />
+      )}
+      {exporting && (
+        <Modal open onOpenChange={(o) => { if (!o) setExporting(null); }} size="small" title={t('bulk.exportTitle')}
+          footer={<><Button variant="subtle" disabled={exportBusy} onClick={() => setExporting(null)}>{t('common.cancel')}</Button><Button variant="primary" loading={exportBusy} onClick={() => void runExport(exporting)}>{t('bulk.exportConfirm')}</Button></>}>
+          <MessageBanner type="warning">{t('bulk.exportTruncated')}</MessageBanner>
+        </Modal>
       )}
       {saving && <SaveFilterDialog query={mode === 'basic' ? buildQuery(basic) : text.trim()} onClose={() => setSaving(null)} onSaved={(f) => { void queryClient.invalidateQueries({ queryKey: ['filters'] }); toast.show({ type: 'success', message: t('searchPage.saved', { name: f.name }) }); setParams(new URLSearchParams({ filter: String(f.id) }), { replace: true }); }} />}
     </div>

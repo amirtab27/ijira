@@ -1718,6 +1718,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/work-items/{key}/page-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Linked pages of a work item (IN-03) */
+        get: operations["listPageLinks"];
+        put?: never;
+        /**
+         * Link a web page. Needs Edit work items
+         * @description http or https addresses only (400 with the field message otherwise). 409 LINK_EXISTS: "That page is already linked." Recorded in history.
+         */
+        post: operations["createPageLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/page-links/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a linked page, with no confirmation (IN-03). Needs Edit work items */
+        delete: operations["deletePageLink"];
+        options?: never;
+        head?: never;
+        /** Edit the address or title of a linked page. Needs Edit work items */
+        patch: operations["updatePageLink"];
+        trace?: never;
+    };
     "/api/v1/spaces/{spaceKey}/boards": {
         parameters: {
             query?: never;
@@ -1773,10 +1812,30 @@ export interface paths {
         get?: never;
         /**
          * Replace the column layout: names, statuses, WIP limits (WF-07, WF-08, WF-10). Administer space
-         * @description Send the whole layout in order. Simplified mode applies each change at once; Advanced applies once the editor publishes, which is one call. Columns left out are deleted and their statuses become hidden. Pass expectedUpdatedAt to get 409 BOARD_CHANGED if another admin saved first. 409 BACKLOG_NEEDS_TWO_COLUMNS.
+         * @description The response carries `warnings` (the API's own sentences) for what the change does. Send the whole layout in order. Simplified mode applies each change at once; Advanced applies once the editor publishes, which is one call. Columns left out are deleted and their statuses become hidden. Pass expectedUpdatedAt to get 409 BOARD_CHANGED if another admin saved first. 409 BACKLOG_NEEDS_TWO_COLUMNS.
          */
         put: operations["saveBoardColumns"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/boards/{id}/columns/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The warnings a column change would give, without saving it (configure-columns.md section 5)
+         * @description Same body as PUT /boards/{id}/columns. Warnings never block: an empty last column, a non-final or final status in the wrong place, items that leave the board (and those in an active sprint), and a changed last column while a sprint runs.
+         */
+        post: operations["previewBoardColumns"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2333,6 +2392,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/work-items/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Export the whole result of a query or saved filter as CSV, up to 10,000 rows (SE-02, P-57)
+         * @description The whole result set, not a page. Header X-Export-Total is the number of matches and X-Export-Truncated is true when it is over 10,000 (only the first 10,000 are in the file; show the banner from the search total first). Durations use the site time settings; dates are ISO. Cells that begin with =, +, - or @ are prefixed with an apostrophe so a spreadsheet cannot run them. UTF-8 with a byte order mark. File name {filter name or "search"}-{date}.csv. Excel is Phase 3 (P-04).
+         */
+        post: operations["exportWorkItemsCsv"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/recent-boards": {
         parameters: {
             query?: never;
@@ -2583,6 +2662,63 @@ export interface paths {
          * @description boardCount says how many boards will change when the query does.
          */
         patch: operations["updateFilter"];
+        trace?: never;
+    };
+    "/api/v1/bulk-edit/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Step 3 of the bulk change wizard: what would change and what would be skipped, per item (WI-11)
+         * @description Permissions are checked for every item: skipped ones carry the reason ("No permission to edit", "Transition not allowed", "A required field is missing: …", "{name} isn't a member of {space}.", "Not in this sprint's space."). Select by `keys`, or by `query`/`filterId` for "Select all" (up to 1,000). 400 BULK_TOO_MANY over 1,000. Nothing is written.
+         */
+        post: operations["previewBulkEdit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bulk-edit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run a bulk change in the background (WI-11, P-56)
+         * @description Only status, assignee, sprint, labels, priority and delete (up to 1,000 work items). Returns at once with the job; follow it with GET /bulk-edit/jobs/{id} ("Updating {done} of {total}"); the dialog may be closed meanwhile. Each item is checked again when it is changed and is changed as the caller, so history, notifications and live updates behave as for a single edit. One running job per person: 409 BULK_BUSY.
+         */
+        post: operations["startBulkEdit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bulk-edit/jobs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Progress and, when finished, the per-item result list of a bulk change. Only its starter can read it */
+        get: operations["getBulkEditJob"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
 }
@@ -4181,6 +4317,31 @@ export interface components {
         MyWorkLogListDto: {
             items: components["schemas"]["MyWorkLogDto"][];
         };
+        PageLinkDto: {
+            id: number;
+            /** @example https://example.com/spec */
+            url: string;
+            /** @description The title, or the address's host when none was given. */
+            title: string;
+            /** @description The title as typed; null when none. */
+            rawTitle: string | null;
+            addedBy: (components["schemas"]["UserSummaryDto"] | null) & components["schemas"]["UserSummaryDto"];
+            /** Format: date-time */
+            createdAt: string;
+        };
+        PageLinkListDto: {
+            /** @description Oldest first. */
+            items: components["schemas"]["PageLinkDto"][];
+        };
+        CreatePageLinkDto: {
+            /** @description http or https only: "Enter a web address starting with http:// or https://." */
+            url: string;
+            title?: string | null;
+        };
+        UpdatePageLinkDto: {
+            url?: string;
+            title?: string | null;
+        };
         CreateBoardDto: {
             /** @description Kanban or Scrum. */
             type: components["schemas"]["BoardType"];
@@ -4223,6 +4384,17 @@ export interface components {
             /** @description Work items in this status that the board filter lets through (not archived). */
             itemCount: number;
         };
+        /** @enum {string} */
+        ColumnWarningCode: "last_column_empty" | "last_column_not_final" | "final_not_in_last" | "items_leave_board" | "sprint_items_leave_board" | "last_column_changed";
+        ColumnWarningDto: {
+            code: components["schemas"]["ColumnWarningCode"];
+            /** @description The sentence to show, from the API (configure-columns.md section 5). A warning never blocks the save (P-07, PO). */
+            message: string;
+            columnName: string | null;
+            statusName: string | null;
+            /** @description Work items affected, where that makes sense. */
+            count: number | null;
+        };
         BoardDto: {
             id: number;
             name: string;
@@ -4245,6 +4417,8 @@ export interface components {
             canAdminister: boolean;
             /** @description Administer space or board administrator: settings and Configure columns (SC-18). */
             canConfigure: boolean;
+            /** @description Filled by PUT /boards/{id}/columns and its preview: what the change does that the admin should know (items leaving the board, what counts as complete). Empty on reads. */
+            warnings: components["schemas"]["ColumnWarningDto"][];
             /**
              * Format: date-time
              * @description Pass back as expectedUpdatedAt when saving columns, to detect another admin's publish.
@@ -4290,6 +4464,9 @@ export interface components {
              * @description The board's updatedAt when the editor opened; 409 BOARD_CHANGED if it moved on (configure-columns.md section 6).
              */
             expectedUpdatedAt?: string;
+        };
+        ColumnPreviewDto: {
+            warnings: components["schemas"]["ColumnWarningDto"][];
         };
         CardEpicDto: {
             key: string;
@@ -4867,6 +5044,94 @@ export interface components {
             /** @default 0 */
             offset: number;
         };
+        SearchRowDto: {
+            key: string;
+            summary: string;
+            spaceKey: string;
+            spaceName: string;
+            workType: components["schemas"]["ItemWorkTypeDto"];
+            /** @description Colour by category only (P-07); isFinal drives the overdue rule (P-17). */
+            status: components["schemas"]["ItemStatusDto"];
+            priority: (components["schemas"]["ItemPriorityDto"] | null) & components["schemas"]["ItemPriorityDto"];
+            assignee: (components["schemas"]["UserSummaryDto"] | null) & components["schemas"]["UserSummaryDto"];
+            /** @example 2026-11-30 */
+            dueDate: string | null;
+            /** Format: date-time */
+            updatedAt: string;
+            /**
+             * Format: date-time
+             * @description Recent tab only.
+             */
+            viewedAt: string | null;
+            reporter: (components["schemas"]["UserSummaryDto"] | null) & components["schemas"]["UserSummaryDto"];
+            /** @description Resolution name. */
+            resolution: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            resolvedAt: string | null;
+            /** @example 2026-11-02 */
+            startDate: string | null;
+            labels: string[];
+            components: string[];
+            fixVersions: string[];
+            /** @description Minutes. */
+            originalEstimateMinutes: number | null;
+            /** @description Minutes. */
+            remainingEstimateMinutes: number | null;
+            /** @description Minutes. */
+            timeSpentMinutes: number;
+            storyPoints: number | null;
+            flagged: boolean;
+            /** @description Parent key, for sub-tasks and children of epics. */
+            parentKey: string | null;
+            /** @description The open sprint, if any. */
+            sprint: string | null;
+            /** @description The caller can edit fields of this item in place (Edit work items, space writable). Archived items never appear. */
+            canEdit: boolean;
+            /** @description Change the assignee in place (Assign work items). */
+            canAssign: boolean;
+            /** @description Change the status in place (Transition work items). */
+            canTransition: boolean;
+            /** @description Delete (Delete work items); also decides whether bulk delete would skip it. */
+            canDelete: boolean;
+        };
+        QuerySearchResultDto: {
+            /** @description All matches, not just this page. */
+            total: number;
+            items: components["schemas"]["SearchRowDto"][];
+            /** @description The query text that ran (a saved filter's, or what was sent). */
+            query: string;
+        };
+        ExportRequestDto: {
+            /** @description Query text; empty means everything the caller can see. Give this or filterId. */
+            query?: string;
+            /** @description A saved filter the caller can see. */
+            filterId?: number;
+            /**
+             * @description current: the columns listed (or the default set); all: every standard field.
+             * @default current
+             * @enum {string}
+             */
+            mode: "current" | "all";
+            /** @description For current: the columns, in order. Default: type, key, summary, assignee, reporter, priority, status, resolution, created, updated, due. */
+            columns?: ("type" | "key" | "summary" | "description" | "space" | "assignee" | "reporter" | "priority" | "status" | "resolution" | "created" | "updated" | "resolved" | "due" | "start" | "labels" | "components" | "fixVersions" | "originalEstimate" | "remainingEstimate" | "timeSpent" | "storyPoints" | "sprint" | "parent" | "flagged")[];
+            /** @description Used in the file name: {name}-{date}.csv. Default "search". */
+            name?: string;
+        };
+        RecentBoardDto: {
+            id: number;
+            name: string;
+            type: components["schemas"]["BoardType"];
+            spaceKey: string;
+            spaceName: string;
+            /** Format: date-time */
+            viewedAt: string;
+        };
+        RecentBoardListDto: {
+            /** @description Most recently opened first, up to 20. Opening a board with GET /boards/{id} records it. */
+            items: components["schemas"]["RecentBoardDto"][];
+        };
         ForYouItemDto: {
             key: string;
             summary: string;
@@ -4886,26 +5151,6 @@ export interface components {
              * @description Recent tab only.
              */
             viewedAt: string | null;
-        };
-        QuerySearchResultDto: {
-            /** @description All matches, not just this page. */
-            total: number;
-            items: components["schemas"]["ForYouItemDto"][];
-            /** @description The query text that ran (a saved filter's, or what was sent). */
-            query: string;
-        };
-        RecentBoardDto: {
-            id: number;
-            name: string;
-            type: components["schemas"]["BoardType"];
-            spaceKey: string;
-            spaceName: string;
-            /** Format: date-time */
-            viewedAt: string;
-        };
-        RecentBoardListDto: {
-            /** @description Most recently opened first, up to 20. Opening a board with GET /boards/{id} records it. */
-            items: components["schemas"]["RecentBoardDto"][];
         };
         ForYouListDto: {
             /** @description Null on the last page. */
@@ -5078,6 +5323,93 @@ export interface components {
             name?: string;
             query?: string;
             sharing?: components["schemas"]["SharingDto"];
+        };
+        /**
+         * @description The six operations of WI-11 (P-56). Move and Archive are single-item actions.
+         * @enum {string}
+         */
+        BulkOperation: "status" | "assignee" | "sprint" | "labels" | "priority" | "delete";
+        BulkRequestDto: {
+            /** @description The six operations of WI-11 (P-56). Move and Archive are single-item actions. */
+            operation: components["schemas"]["BulkOperation"];
+            /**
+             * @description Work items by key. Give this, or query/filterId to take the whole result.
+             * @example [
+             *       "PTB-1",
+             *       "PTB-2"
+             *     ]
+             */
+            keys?: string[];
+            /** @description Select every result of this query (up to 1,000). */
+            query?: string;
+            /** @description Select every result of a saved filter (up to 1,000). */
+            filterId?: number;
+            /** @description status: the status to move to, by a transition the workflow allows. */
+            statusId?: number;
+            /** @description assignee: a person, or null for Unassigned. Must be a member of each item's space (P-53). */
+            assigneeId?: number | null;
+            /** @description sprint: a future or active sprint, or null for the backlog. Only items in the sprint's own space can go there. */
+            sprintId?: number | null;
+            /**
+             * @description labels: add to, replace or remove from the existing labels.
+             * @enum {string}
+             */
+            labelMode?: "add" | "replace" | "remove";
+            /** @description labels: the labels (no spaces, up to 255 characters each). */
+            labels?: string[];
+            /** @description priority: a priority of each item's space, matched by id. */
+            priorityId?: number;
+        };
+        BulkItemResultDto: {
+            key: string;
+            summary: string;
+            /**
+             * @description Preview: what would happen.
+             * @enum {string}
+             */
+            outcome: "change" | "skip";
+            /**
+             * @description Why it is skipped, in words for the Skipped list.
+             * @example No permission to edit
+             */
+            reason: string | null;
+        };
+        BulkPreviewDto: {
+            /** @description Selected. */
+            total: number;
+            /** @description "Of {total} selected, {willChange} will be changed and {willSkip} will be skipped." */
+            willChange: number;
+            willSkip: number;
+            /** @description Every selected item, changes first, skipped after, each with its reason. */
+            items: components["schemas"]["BulkItemResultDto"][];
+        };
+        BulkResultItemDto: {
+            key: string;
+            summary: string;
+            /** @enum {string} */
+            outcome: "changed" | "skipped" | "failed";
+            reason: string | null;
+        };
+        BulkJobDto: {
+            id: number;
+            operation: components["schemas"]["BulkOperation"];
+            /** @enum {string} */
+            status: "running" | "done" | "failed";
+            total: number;
+            /** @description "Updating {done} of {total}". */
+            done: number;
+            changed: number;
+            skipped: number;
+            /** @description Items that were allowed but errored; the reason is in results. */
+            failed: number;
+            /** @description Per-item outcome, once the job has finished; empty while it runs. */
+            results: components["schemas"]["BulkResultItemDto"][];
+            /** @description Set when the whole job failed. */
+            error: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            finishedAt: string | null;
         };
         PageInfoDto: {
             /** @description Null on the last page. */
@@ -12311,6 +12643,249 @@ export interface operations {
             };
         };
     };
+    listPageLinks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageLinkListDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    createPageLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePageLinkDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageLinkDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    deletePageLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    updatePageLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdatePageLinkDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageLinkDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
     createBoard: {
         parameters: {
             query?: never;
@@ -12615,6 +13190,67 @@ export interface operations {
             };
             /** @description Conflict with current state */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    previewBoardColumns: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveColumnsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ColumnPreviewDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -14660,6 +15296,55 @@ export interface operations {
             };
         };
     };
+    exportWorkItemsCsv: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExportRequestDto"];
+            };
+        };
+        responses: {
+            /** @description The CSV file. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
     listRecentBoards: {
         parameters: {
             query?: never;
@@ -15657,6 +16342,154 @@ export interface operations {
             };
             /** @description Conflict with current state */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    previewBulkEdit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkPreviewDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    startBulkEdit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkRequestDto"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkJobDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    getBulkEditJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkJobDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

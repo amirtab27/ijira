@@ -1,8 +1,8 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { MoreHorizontal, Plus } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { api, ApiError, unwrap, type ApiSchemas } from '../../api/client';
-import { Button, DropdownMenu, Modal, Select, TextField, useToast, type MenuEntry } from '../../components';
+import { Button, DropdownMenu, Modal, Select, Skeleton, TextField, useToast, type MenuEntry } from '../../components';
 import { t } from '../../i18n';
 import { categoryText, CATEGORIES, type StatusCategory } from '../workflows/shared';
 import type { Board } from './data';
@@ -13,7 +13,7 @@ type Layout = Array<{ id?: number; name: string; statusIds: number[]; minItems: 
  * Column editing on the board itself (WF-08, kanban-board.md section 3): Simplified mode, board
  * administrators. Every change saves the whole layout, as the API takes it.
  */
-export function useColumnEditing(board: Board, runningSprint?: string | null) {
+export function useColumnEditing(board: Board) {
   const queryClient = useQueryClient();
   const toast = useToast();
   const enabled = board.canConfigure && board.columnMode === 'simplified';
@@ -23,13 +23,9 @@ export function useColumnEditing(board: Board, runningSprint?: string | null) {
 
   const save = async (layout: Layout): Promise<boolean> => {
     try {
-      await unwrap(api.PUT('/api/v1/boards/{id}/columns', { params: { path: { id: board.id } }, body: { expectedUpdatedAt: board.updatedAt, columns: layout } }));
+      const saved = await unwrap(api.PUT('/api/v1/boards/{id}/columns', { params: { path: { id: board.id } }, body: { expectedUpdatedAt: board.updatedAt, columns: layout } }));
+      for (const w of saved.warnings ?? []) toast.show({ type: 'warning', message: w.message });
       await queryClient.invalidateQueries({ queryKey: ['board', board.id] });
-      const before = board.columns[board.columns.length - 1];
-      const after = layout[layout.length - 1];
-      if (runningSprint && (after?.id !== before?.id || (after?.statusIds ?? []).join() !== before?.statuses.map((x) => x.id).join())) {
-        toast.show({ type: 'warning', message: t('boardAdmin.lastChangedSprint', { sprint: runningSprint }) });
-      }
       return true;
     } catch (e) {
       toast.show({ type: 'error', message: e instanceof ApiError && e.code === 'BOARD_CHANGED' ? t('boardAdmin.colChanged') : t('boardAdmin.columnSaveFailed') });
@@ -79,7 +75,7 @@ export function useColumnEditing(board: Board, runningSprint?: string | null) {
       {dialog?.kind === 'delete' && dialog.id !== undefined && (
         <Modal open onOpenChange={(o) => { if (!o) setDialog(null); }} size="small" title={t('boardAdmin.deleteColumnTitle', { name: find(dialog.id)?.name ?? '' })}
           footer={<><Button variant="subtle" onClick={() => setDialog(null)}>{t('common.cancel')}</Button><Button variant="danger" onClick={() => { const id = dialog.id; setDialog(null); void save(current.filter((c) => c.id !== id)); }}>{t('boardAdmin.deleteColumnConfirm')}</Button></>}>
-          {itemsIn(dialog.id) > 0 ? t(board.type === 'scrum' ? 'boardAdmin.deleteColumnBodySprint' : 'boardAdmin.deleteColumnBody', { count: itemsIn(dialog.id) }) : t('boardAdmin.deleteColumnEmpty')}
+          <DeletePreview boardId={board.id} layout={current.filter((c) => c.id !== dialog.id)} />
         </Modal>
       )}
       {dialog?.kind === 'add' && <AddColumnDialog onClose={() => setDialog(null)} onAdd={addColumn} />}
@@ -87,6 +83,17 @@ export function useColumnEditing(board: Board, runningSprint?: string | null) {
   );
 
   return { enabled, menuButton, addButton, dialogs };
+}
+
+/** The server's own warnings for the layout without the column (it never blocks). */
+function DeletePreview({ boardId, layout }: { boardId: number; layout: Layout }) {
+  const preview = useQuery({ queryKey: ['board', boardId, 'columns-preview', JSON.stringify(layout)], retry: false, queryFn: () => unwrap(api.POST('/api/v1/boards/{id}/columns/preview', { params: { path: { id: boardId } }, body: { columns: layout } })) });
+  return (
+    <div>
+      <p>{t('boardAdmin.deleteColumnEmpty')}</p>
+      {preview.isPending ? <Skeleton height="40px" /> : <ul style={{ margin: 0, paddingLeft: 16 }}>{(preview.data?.warnings ?? []).map((w, i) => <li key={`${w.code}:${i}`}>{w.message}</li>)}</ul>}
+    </div>
+  );
 }
 
 function RenameDialog({ name, onClose, onSave }: { name: string; onClose: () => void; onSave: (name: string) => Promise<boolean> }) {

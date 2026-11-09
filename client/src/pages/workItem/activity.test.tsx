@@ -100,6 +100,7 @@ describe('links and attachments', () => {
     const group = await screen.findByRole('group', { name: 'blocks' });
     expect(within(group).getByRole('link', { name: 'PTB-9' })).toHaveAttribute('href', '/browse/PTB-9');
     await user.click(screen.getAllByRole('button', { name: 'Link' })[0]);
+    await user.click(await screen.findByRole('menuitem', { name: 'Work item' }));
     await user.type(await screen.findByLabelText(/Work item key/), 'ptb-2');
     await user.click(within(screen.getByRole('region', { name: 'Linked work items' })).getByRole('button', { name: 'Link' }));
     await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path.endsWith('/links'))).toBe(true));
@@ -113,6 +114,30 @@ describe('links and attachments', () => {
     const big = new File([new ArrayBuffer(11 * 1024 * 1024)], 'huge.bin');
     await user.upload(screen.getByTestId('attach-input'), big);
     expect(await screen.findByText('huge.bin is over 10 MB. Choose a smaller file.')).toBeInTheDocument();
+  });
+});
+
+describe('linked pages', () => {
+  it('lists pages in a new tab, adds one, and refuses a non-http address', async () => {
+    const user = userEvent.setup();
+    const page = { id: 2, url: 'https://example.com/spec', title: 'Spec', rawTitle: 'Spec', addedBy: lead, createdAt: '' };
+    const { calls } = mock({
+      'GET /api/v1/work-items/PTB-1/page-links': () => ({ status: 200, body: { items: [page] } }),
+      'POST /api/v1/work-items/PTB-1/page-links': () => ({ status: 201, body: page }),
+    });
+    renderApp('/browse/PTB-1');
+    const link = await screen.findByRole('link', { name: 'Spec' });
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    await user.click(screen.getAllByRole('button', { name: 'Link' })[0]);
+    await user.click(await screen.findByRole('menuitem', { name: 'Web page' }));
+    await user.type(await screen.findByLabelText(/^URL/), 'ftp://x');
+    await user.click(screen.getByRole('button', { name: 'Add' }));
+    expect(await screen.findByText('Enter a web address starting with http:// or https://.')).toBeInTheDocument();
+    await user.clear(screen.getByLabelText(/^URL/));
+    await user.type(screen.getByLabelText(/^URL/), 'https://example.com/new');
+    await user.click(screen.getByRole('button', { name: 'Add' }));
+    await waitFor(() => expect(calls.find((c) => c.method === 'POST' && c.path.endsWith('/page-links'))?.body).toMatchObject({ url: 'https://example.com/new', title: null }));
   });
 });
 
