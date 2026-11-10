@@ -184,6 +184,7 @@ export class BacklogDto {
   @ApiProperty({ type: Number }) backlogCount!: number;
   @ApiProperty({ type: String, nullable: true }) nextCursor!: string | null;
   @ApiProperty({ type: Boolean }) canEdit!: boolean;
+  @ApiProperty({ type: BoardDisplayDto, description: 'Card layout for the backlog page (SC-19). Cards carry custom values for it.' }) display!: BoardDisplayDto;
 }
 
 export class BacklogQueryDto extends PageQueryDto {}

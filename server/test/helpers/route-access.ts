@@ -11,6 +11,7 @@ export type Access = 'self' | 'space' | 'resource';
 
 export const ROUTE_ACCESS: Record<string, Access> = {
   'GET /iql/metadata': 'self',
+  'GET /custom-fields/lookup': 'self',
   'POST /iql/validate': 'self',
   'GET /iql/values': 'self',
   'GET /settings/time-tracking': 'self',

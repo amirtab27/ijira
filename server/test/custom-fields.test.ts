@@ -412,8 +412,56 @@ describe('custom fields (BE-10, WI-03)', () => {
       const data = (await s.dev.agent.get(`/api/v1/boards/${s.boardId}/data`)).body;
       expect(data.display.cardFields).toEqual([`cf:${note.id}`, 'labels']);
       const cards = Object.fromEntries(data.columns.flatMap((c: { cards: { key: string; custom: Record<string, string> }[] }) => c.cards).map((c: { key: string; custom: Record<string, string> }) => [c.key, c.custom]));
+      expect(data.display.cardFieldInfo).toEqual([{ id: note.id, name: note.name, type: 'text' }]);
+      expect(data.display.estimateField).toEqual({ id: est.id, name: est.name, type: 'number' });
+      // The backlog layout and values reach the Scrum backlog rows too.
+      const plan = (await s.dev.agent.get(`/api/v1/boards/${s.boardId}/planning`)).body;
+      expect(plan.display.cardFields).toEqual([`cf:${note.id}`]);
+      expect(plan.display.cardFieldInfo).toEqual([{ id: note.id, name: note.name, type: 'text' }]);
+      const rows = [...plan.sprints.flatMap((x: { rows: unknown[] }) => x.rows), ...plan.backlog.rows] as { key: string; custom: Record<string, string> }[];
+      expect(rows.find((r) => r.key === one.key)!.custom).toEqual({ [note.id]: 'hello', estimate: '5' });
       expect(cards[one.key]).toEqual({ [note.id]: 'hello', estimate: '5' });
       expect(cards[two.key]).toEqual({ estimate: '2.5' });
+    });
+  });
+  describe('pickers for people who are not site admins (FE-9)', () => {
+    it('lists id, name and type of the fields in spaces you can see, and puts ids in the query metadata', async () => {
+      const a = await space();
+      const b = await space();
+      const seen = await field({ name: fname('Seen'), type: 'select', options: ['A'] });
+      const hidden = await field({ name: fname('Hidden'), type: 'text' });
+      const nowhere = await field({ name: fname('Nowhere'), type: 'number' });
+      await context(seen.id, { spaceKey: a.key }).expect(201);
+      await context(hidden.id, { spaceKey: b.key }).expect(201);
+      const mine = (await a.dev.agent.get('/api/v1/custom-fields/lookup').expect(200)).body.items as { id: number; name: string; type: string }[];
+      expect(mine).toContainEqual({ id: seen.id, name: seen.name, type: 'select' });
+      expect(mine.map((f) => f.id)).not.toContain(hidden.id);
+      expect(mine.map((f) => f.id)).not.toContain(nowhere.id);
+      expect(Object.keys(mine[0]).sort()).toEqual(['id', 'name', 'type']);
+      const all = (await admin.agent.get('/api/v1/custom-fields/lookup').expect(200)).body.items.map((f: { id: number }) => f.id);
+      expect(all).toEqual(expect.arrayContaining([seen.id, hidden.id, nowhere.id]));
+      await h.person().then((p) => p.agent.get('/api/v1/custom-fields/lookup').expect(200)).then((r) => expect(r.body.items.map((f: { id: number }) => f.id)).not.toContain(seen.id));
+      await a.dev.agent.get('/api/v1/custom-fields').expect(403);
+      const unauth = await import('supertest').then((m) => m.default(h.app.getHttpServer()).get('/api/v1/custom-fields/lookup'));
+      expect(unauth.status).toBe(401);
+
+      const meta = (await a.dev.agent.get('/api/v1/iql/metadata').expect(200)).body.fields as { name: string; id: number | null; customType: string | null; custom: boolean }[];
+      expect(meta.find((f) => f.name === seen.name)).toMatchObject({ id: seen.id, customType: 'select', custom: true });
+      expect(meta.find((f) => f.name === 'status')).toMatchObject({ id: null, customType: null, custom: false });
+    });
+
+    it('shows the Kanban backlog the backlog card layout with custom values', async () => {
+      const s = await space('kanban');
+      const note = await field({ name: fname('Kb note'), type: 'text' });
+      await context(note.id, { spaceKey: s.key }).expect(201);
+      await s.boss.agent.put(`/api/v1/boards/${s.boardId}/settings/card-layout`).send({ backlog: [`cf:${note.id}`] }).expect(200);
+      await s.boss.agent.patch(`/api/v1/boards/${s.boardId}`).send({ kanbanBacklog: true }).expect(200);
+      const made = (await s.create(s.dev, 'Task', { customFields: { [note.id]: 'kb value' } }).expect(201)).body;
+      const res = await s.dev.agent.get(`/api/v1/boards/${s.boardId}/backlog`).expect(200);
+      expect(res.body.display.cardFields).toEqual([`cf:${note.id}`]);
+      expect(res.body.display.cardFieldInfo).toEqual([{ id: note.id, name: note.name, type: 'text' }]);
+      const card = [...res.body.items, ...res.body.boardItems].find((c: { key: string }) => c.key === made.key);
+      expect(card.custom).toEqual({ [note.id]: 'kb value' });
     });
   });
 });

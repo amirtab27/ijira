@@ -9103,6 +9103,29 @@ paths:
       summary: Progress and, when finished, the per-item result list of a bulk change. Only its starter can read it
       tags:
         - bulk
+  /api/v1/custom-fields/lookup:
+    get:
+      description: Any signed-in person. Site admins get every field.
+      operationId: lookupCustomFields
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomFieldLookupDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: >-
+        Id, name and type of the custom fields that apply in spaces you can see, for search columns, card layout and
+        estimate pickers
+      tags:
+        - custom-fields
   /api/v1/custom-fields:
     get:
       operationId: listCustomFields
@@ -9638,7 +9661,7 @@ info:
 
     - Durations: whole minutes. Where a person types the value, the request may carry the text form, such as 2w 4d 6h
     45m.
-  version: 0.13.0
+  version: 0.14.0
   contact: {}
 tags: []
 servers: []
@@ -9735,6 +9758,16 @@ components:
         custom:
           type: boolean
           description: A custom field (WI-03).
+        id:
+          type:
+            - number
+            - 'null'
+          description: The custom field's id, for customFieldIds and cf:{id} columns; null for standard fields.
+        customType:
+          type:
+            - string
+            - 'null'
+          description: The custom field's type (text, select, ...); null for standard fields.
       required:
         - name
         - aliases
@@ -9743,6 +9776,8 @@ components:
         - sortable
         - functions
         - custom
+        - id
+        - customType
     IqlFunctionDto:
       type: object
       properties:
@@ -14340,6 +14375,22 @@ components:
       required:
         - name
         - query
+    CardFieldInfoDto:
+      type: object
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+          example: Severity
+        type:
+          type: string
+          example: select
+          description: The custom field type; tells the card how to format the value.
+      required:
+        - id
+        - name
+        - type
     EstimationStatistic:
       type: string
       enum:
@@ -14380,6 +14431,22 @@ components:
           type: array
           items:
             type: string
+        cardFieldInfo:
+          description: >-
+            Name and type of each custom field in cardFields (the cf:{id} entries), so a card can show "Name: value".
+            Card custom values are keyed by id.
+          type: array
+          items:
+            $ref: '#/components/schemas/CardFieldInfoDto'
+        estimateField:
+          description: >-
+            The custom field used as the estimate, when estimationStatistic is custom_field; its value is
+            custom.estimate on cards.
+          type:
+            - object
+            - 'null'
+          allOf:
+            - $ref: '#/components/schemas/CardFieldInfoDto'
         estimationStatistic:
           allOf:
             - $ref: '#/components/schemas/EstimationStatistic'
@@ -14392,6 +14459,8 @@ components:
         - colorRules
         - quickFilters
         - cardFields
+        - cardFieldInfo
+        - estimateField
         - estimationStatistic
         - timeTracking
     BoardDataDto:
@@ -14495,6 +14564,10 @@ components:
             - 'null'
         canEdit:
           type: boolean
+        display:
+          description: Card layout for the backlog page (SC-19). Cards carry custom values for it.
+          allOf:
+            - $ref: '#/components/schemas/BoardDisplayDto'
       required:
         - boardColumnId
         - boardColumnName
@@ -14506,6 +14579,7 @@ components:
         - backlogCount
         - nextCursor
         - canEdit
+        - display
     ReleaseItemDto:
       type: object
       properties:
@@ -16610,6 +16684,30 @@ components:
         - error
         - createdAt
         - finishedAt
+    CustomFieldLookupItemDto:
+      type: object
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+        type:
+          allOf:
+            - $ref: '#/components/schemas/CustomFieldType'
+      required:
+        - id
+        - name
+        - type
+    CustomFieldLookupDto:
+      type: object
+      properties:
+        items:
+          description: Name order.
+          type: array
+          items:
+            $ref: '#/components/schemas/CustomFieldLookupItemDto'
+      required:
+        - items
     CustomFieldDto:
       type: object
       properties:

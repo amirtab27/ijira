@@ -73,6 +73,12 @@ export class BoardSettingsDto {
   @ApiProperty({ type: WorkingDaysDto }) workingDays!: WorkingDaysDto;
 }
 
+export class CardFieldInfoDto {
+  @ApiProperty({ type: Number }) id!: number;
+  @ApiProperty({ type: String, example: 'Severity' }) name!: string;
+  @ApiProperty({ type: String, example: 'select', description: 'The custom field type; tells the card how to format the value.' }) type!: string;
+}
+
 /** What a board page needs to draw cards, lanes and toolbar. */
 export class BoardDisplayDto {
   @ApiProperty({ enum: SWIMLANE_BASES, enumName: 'SwimlaneBase' }) swimlaneBase!: (typeof SWIMLANE_BASES)[number];
@@ -81,6 +87,8 @@ export class BoardDisplayDto {
   @ApiProperty({ type: [String], description: 'For colorBy=queries: the colour of each rule; a card\'s colorRule indexes into it.' }) colorRules!: string[];
   @ApiProperty({ type: [QuickFilterDto], description: 'Toolbar buttons. A card lists the indexes of the ones it matches in quickFilters; the client only shows or hides cards.' }) quickFilters!: QuickFilterDto[];
   @ApiProperty({ type: [String], description: 'Extra fields to show on cards of this page.' }) cardFields!: string[];
+  @ApiProperty({ type: [CardFieldInfoDto], description: 'Name and type of each custom field in cardFields (the cf:{id} entries), so a card can show "Name: value". Card custom values are keyed by id.' }) cardFieldInfo!: CardFieldInfoDto[];
+  @ApiProperty({ type: CardFieldInfoDto, nullable: true, description: 'The custom field used as the estimate, when estimationStatistic is custom_field; its value is custom.estimate on cards.' }) estimateField!: CardFieldInfoDto | null;
   @ApiProperty({ enum: ESTIMATION_STATS, enumName: 'EstimationStatistic' }) estimationStatistic!: (typeof ESTIMATION_STATS)[number];
   @ApiProperty({ type: Boolean }) timeTracking!: boolean;
 }

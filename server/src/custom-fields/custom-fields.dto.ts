@@ -31,6 +31,16 @@ export class CustomFieldDto {
   @ApiProperty({ type: String, format: 'date-time' }) createdAt!: string;
 }
 
+export class CustomFieldLookupItemDto {
+  @ApiProperty({ type: Number }) id!: number;
+  @ApiProperty({ type: String }) name!: string;
+  @ApiProperty({ enum: TYPE_ENUM, enumName: 'CustomFieldType' }) type!: string;
+}
+
+export class CustomFieldLookupDto {
+  @ApiProperty({ type: [CustomFieldLookupItemDto], description: 'Name order.' }) items!: CustomFieldLookupItemDto[];
+}
+
 export class CustomFieldListDto extends PageInfoDto {
   @ApiProperty({ type: [CustomFieldDto] }) items!: CustomFieldDto[];
 }

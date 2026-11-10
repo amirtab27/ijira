@@ -1,5 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { sql } from 'kysely';
+import type { AuthUser } from '../auth/auth.types';
+import { canSeeSpace } from '../spaces/space-access.service';
 import { AuditService } from '../audit/audit.service';
 import { ApiError, FieldError } from '../common/api-error';
 import { decodeCursor, encodeCursor } from '../common/pagination';
@@ -16,6 +18,7 @@ import {
   CustomFieldDto,
   CustomFieldListDto,
   CustomFieldListQueryDto,
+  CustomFieldLookupDto,
   ItemCustomFieldDto,
   OptionDto,
   SaveTypeFieldsDto,
@@ -103,6 +106,16 @@ export class CustomFieldsService {
       out.push({ id: r.id, name: r.name, type: r.type, description: r.description, options, spaceKeys: [...new Set(spaces.filter((s) => s.field_id === r.id).map((s) => s.key))], itemCount: usage.get(r.id) ?? 0, createdAt: r.created_at.toISOString() });
     }
     return out;
+  }
+
+  /** Id, name and type of the fields that apply in spaces the caller can see; every field for a site admin. For column and card pickers. */
+  async lookup(user: AuthUser): Promise<CustomFieldLookupDto> {
+    let q = this.db.selectFrom('custom_fields as f').select(['f.id', 'f.name', 'f.type']).where('f.deleted_at', 'is', null);
+    if (user.siteRole !== 'admin') {
+      q = q.where(sql<boolean>`EXISTS (SELECT 1 FROM custom_field_contexts c JOIN spaces s ON s.id = c.space_id WHERE c.field_id = f.id AND s.deleted_at IS NULL AND ${canSeeSpace(sql.ref('s.id'), user)})`);
+    }
+    const rows = await q.orderBy(sql`lower(f.name)`).orderBy('f.id').execute();
+    return { items: rows.map((r) => ({ id: r.id, name: r.name, type: r.type })) };
   }
 
   async list(query: CustomFieldListQueryDto): Promise<CustomFieldListDto> {

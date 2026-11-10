@@ -4,6 +4,17 @@ Owned by BE, read by FE (PLAN.md section 6.1). The newest entry comes first. Eve
 
 Each entry ends with the line `Contract: <hash>`, which `npm run openapi` prints. `npm run openapi:check` and `npm test` fail if `openapi.yaml` is out of date or the current contract has no entry.
 
+## 0.14.0 (BE-10 follow-up for FE-9, pickers and card fields)
+
+Additive only; no existing field changes.
+
+- `GET /custom-fields/lookup`: any signed-in person gets `{ items: [{ id, name, type }] }` for the custom fields that apply in spaces they can see (site admins get all), in name order. Use it for search columns and for the card layout and estimate pickers. `GET /custom-fields` stays site-admin only.
+- `GET /iql/metadata`: each field gains `id` (the custom field id, null for standard fields) and `customType` (null for standard fields).
+- `BoardDisplayDto` (in board data, planning and the Kanban backlog) gains `cardFieldInfo: [{ id, name, type }]` for the `cf:{id}` entries of `cardFields`, and `estimateField: { id, name, type } | null` for the custom estimate field. Card `custom` values stay keyed by field id (`custom.estimate` for the estimate), so a card renders "Name: value" from these.
+- `GET /boards/{id}/backlog` (Kanban backlog) gains `display` for the backlog page layout, and its cards now carry `custom` values. The Scrum planning view already returned `display` (backlog layout) and `custom` on every row, sub-task and backlog row; this is now covered by a test.
+
+Contract: 117b0974f56be167
+
 ## 0.13.0 (BE-10, custom fields)
 
 For the Fields admin page, the work type field screen, the create and edit forms, the search columns and board cards. One response shape grows (marked).

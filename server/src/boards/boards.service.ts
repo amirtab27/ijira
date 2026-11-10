@@ -597,14 +597,18 @@ export class BoardsService {
     const page = rows.slice(0, query.limit);
     const boardRows = boardCol ? await inColumn(boardCol).select(this.cardColumns()).orderBy('i.rank').orderBy('i.id').limit(200).execute() : [];
     const lastRow = page[page.length - 1];
+    const boardCards = await this.toCards(boardRows);
+    const itemCards = await this.toCards(page);
+    await this.display.annotate(id, board.space_id, [...boardCards, ...itemCards], user);
     return {
+      display: await this.display.display(id, 'backlog'),
       boardColumnId: boardCol?.id ?? null,
       boardColumnName: boardCol?.name ?? null,
-      boardItems: await this.toCards(boardRows),
+      boardItems: boardCards,
       boardItemCount: boardCol ? await count(boardCol) : 0,
       moveToStatusId: boardCol?.status_ids[0] ?? null,
       backlogColumnName: backlogCol.name,
-      items: await this.toCards(page),
+      items: itemCards,
       backlogCount: await count(backlogCol),
       nextCursor: rows.length > query.limit && lastRow ? encodeCursor({ rank: lastRow.rank, id: lastRow.id }) : null,
       canEdit: !context.space.archived && context.permissions.has('edit_items'),

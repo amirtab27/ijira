@@ -50,7 +50,7 @@ export class IqlService implements OnModuleInit {
 
   metadata(): IqlMetadataDto {
     return {
-      fields: allFields().map<IqlFieldDto>((f) => ({ name: f.name, aliases: f.aliases, kind: f.kind, operators: f.operators.map((o) => o.toUpperCase()), sortable: f.sortable, functions: f.functions, custom: !!f.custom })),
+      fields: allFields().map<IqlFieldDto>((f) => ({ name: f.name, aliases: f.aliases, kind: f.kind, operators: f.operators.map((o) => o.toUpperCase()), sortable: f.sortable, functions: f.functions, custom: !!f.custom, id: f.custom?.id ?? null, customType: f.custom?.type ?? null })),
       functions: FUNCTION_LIST,
       keywords: ['AND', 'OR', 'NOT', 'ORDER BY', 'ASC', 'DESC'],
     };

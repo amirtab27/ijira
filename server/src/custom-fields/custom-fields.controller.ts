@@ -5,7 +5,7 @@ import type { AuthUser } from '../auth/auth.types';
 import { ApiErrors } from '../common/error-response.dto';
 import { IdParamPipe } from '../common/id-param.pipe';
 import { SpaceAccess } from '../spaces/space-access.service';
-import { ContextListDto, CreateContextDto, CreateCustomFieldDto, CustomFieldDto, CustomFieldListDto, CustomFieldListQueryDto, SaveTypeFieldsDto, TypeFieldListDto, UpdateContextDto, UpdateCustomFieldDto } from './custom-fields.dto';
+import { ContextListDto, CreateContextDto, CreateCustomFieldDto, CustomFieldDto, CustomFieldListDto, CustomFieldListQueryDto, CustomFieldLookupDto, SaveTypeFieldsDto, TypeFieldListDto, UpdateContextDto, UpdateCustomFieldDto } from './custom-fields.dto';
 import { CustomFieldsService } from './custom-fields.service';
 
 @ApiTags('custom-fields')
@@ -15,6 +15,14 @@ export class CustomFieldsController {
     private readonly fields: CustomFieldsService,
     private readonly access: SpaceAccess,
   ) {}
+
+  @Get('custom-fields/lookup')
+  @ApiOperation({ operationId: 'lookupCustomFields', summary: 'Id, name and type of the custom fields that apply in spaces you can see, for search columns, card layout and estimate pickers', description: 'Any signed-in person. Site admins get every field.' })
+  @ApiOkResponse({ type: CustomFieldLookupDto })
+  @ApiErrors(401)
+  lookup(@CurrentUser() user: AuthUser): Promise<CustomFieldLookupDto> {
+    return this.fields.lookup(user);
+  }
 
   @Get('custom-fields')
   @RequireSiteRole('admin')

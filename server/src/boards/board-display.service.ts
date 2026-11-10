@@ -44,7 +44,13 @@ export class BoardDisplayService {
   async display(boardId: number, page: 'backlog' | 'activeSprints' | 'board'): Promise<BoardDisplayDto> {
     const row = await this.load(boardId);
     const s = readSettings(row);
+    const estimateId = (await this.db.selectFrom('boards').select('estimation_field_id').where('id', '=', boardId).executeTakeFirstOrThrow()).estimation_field_id;
+    const ids = [...s.cardLayout[page].flatMap((f) => (/^cf:\d+$/.test(f) ? [Number(f.slice(3))] : [])), ...(estimateId ? [estimateId] : [])];
+    const defs = ids.length ? await this.db.selectFrom('custom_fields').select(['id', 'name', 'type']).where('id', 'in', ids).where('deleted_at', 'is', null).execute() : [];
+    const info = (id: number) => defs.find((d) => d.id === id);
     return {
+      cardFieldInfo: s.cardLayout[page].flatMap((f) => (/^cf:\d+$/.test(f) && info(Number(f.slice(3))) ? [info(Number(f.slice(3)))!] : [])),
+      estimateField: estimateId && info(estimateId) ? info(estimateId)! : null,
       swimlaneBase: s.swimlanes.base,
       swimlaneNames: s.swimlanes.queries.map((q) => q.name),
       colorBy: s.cardColors.by,

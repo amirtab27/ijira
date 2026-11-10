@@ -10,6 +10,8 @@ export class IqlFieldDto {
   @ApiProperty({ type: Boolean, description: 'Can follow ORDER BY.' }) sortable!: boolean;
   @ApiProperty({ type: [String], description: 'Functions that can give this field a value.' }) functions!: string[];
   @ApiProperty({ type: Boolean, description: 'A custom field (WI-03).' }) custom!: boolean;
+  @ApiProperty({ type: Number, nullable: true, description: 'The custom field\'s id, for customFieldIds and cf:{id} columns; null for standard fields.' }) id!: number | null;
+  @ApiProperty({ type: String, nullable: true, description: 'The custom field\'s type (text, select, ...); null for standard fields.' }) customType!: string | null;
 }
 
 export class IqlFunctionDto {
