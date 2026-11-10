@@ -25,8 +25,9 @@ const UNASSIGNED = 'unassigned';
 
 const planningKey = (id: number) => ['board', id, 'planning'];
 
-function estimateText(statistic: Planning['estimationStatistic'], value: { minutes: number | null; points: number | null }): string | null {
+function estimateText(statistic: Planning['estimationStatistic'], value: { minutes: number | null; points: number | null; custom?: string | null }): string | null {
   if (statistic === 'issue_count') return null;
+  if (statistic === 'custom_field') return value.custom ?? t('scrum.noEstimate');
   if (statistic === 'story_points') return value.points === null ? t('scrum.noEstimate') : String(value.points);
   return value.minutes === null ? t('scrum.noEstimate') : formatDuration(value.minutes);
 }
@@ -335,7 +336,7 @@ function PlanRow({ row, statistic, canSelect, selected, anySelected, timeZone, m
 }) {
   const [expanded, setExpanded] = useState(false);
   const overdue = row.dueDate && !row.status.isFinal && row.dueDate <= todayDateOnly(new Date(), timeZone);
-  const estimate = estimateText(statistic, { minutes: row.originalEstimateMinutes, points: row.storyPoints });
+  const estimate = estimateText(statistic, { minutes: row.originalEstimateMinutes, points: row.storyPoints, custom: row.custom?.estimate });
   return (
     <>
       <DragHandleItem id={row.key} disabled={!draggable}>

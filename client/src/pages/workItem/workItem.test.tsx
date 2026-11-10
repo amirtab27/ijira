@@ -14,7 +14,7 @@ const subtaskType = { id: 3, name: 'Sub-task', icon: 'list-tree', color: 'subTas
 const item = (over: object = {}) => ({
   id: 1, key: 'PTB-1', movedFrom: null, spaceKey: 'PTB', spaceName: 'Portal', summary: 'Fix login', description: '<p>Broken</p>', workType: task,
   status: { id: 1, name: 'To Do', category: 'todo', isFinal: false }, resolution: null, priority: { id: 1, name: 'Medium', icon: 'equal' }, assignee: null, reporter: lead, parent: null,
-  labels: [], components: [], fixVersions: [], affectsVersions: [], dueDate: null, startDate: null, storyPoints: null, originalEstimateMinutes: null, remainingEstimateMinutes: null,
+  labels: [], components: [], fixVersions: [], affectsVersions: [], customFields: [], dueDate: null, startDate: null, storyPoints: null, originalEstimateMinutes: null, remainingEstimateMinutes: null,
   timeSpentMinutes: 0, flagged: false, rank: '0|a', childProgress: { total: 0, done: 0 }, watcherCount: 1, watching: false, archived: false, archivedAt: null, archivedBy: null,
   permissions: perms, createdAt: '2026-10-01T00:00:00.000Z', createdBy: lead, updatedAt: '2026-10-01T00:00:00.000Z', resolvedAt: null, ...over,
 });

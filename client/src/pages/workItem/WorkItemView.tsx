@@ -25,6 +25,7 @@ import { itemKey, itemUrl, useSpaceMeta, useWorkItem, type UserSummary, type Wor
 import { LabelsField, PersonField, PrioritySelect, RefMultiSelect } from './fields';
 import { InlineCreate } from './InlineCreate';
 import { ItemPicker } from './ItemPicker';
+import { CustomRow } from './CustomRow';
 import styles from './workItem.module.css';
 
 export type ItemForm = 'page' | 'panel';
@@ -33,7 +34,7 @@ type Patch = ApiSchemas['UpdateWorkItemDto'];
 const CATEGORY_CLASS = { todo: styles.cat_todo, in_progress: styles.cat_in_progress, done: styles.cat_done };
 const LOZENGE = { todo: 'todo', in_progress: 'inProgress', done: 'done' } as const;
 
-function useUpdate(item: WorkItem) {
+export function useUpdate(item: WorkItem) {
   const queryClient = useQueryClient();
   const toast = useToast();
   return async (patch: Patch): Promise<void> => {
@@ -358,8 +359,8 @@ export function TransitionDialog({ item, transition, onClose, onRun }: {
  * A Details row (work-item-view.md section 5): the value reads as text; click or Enter opens its
  * editor, which closes on Esc or when focus leaves. Empty values read "Add…".
  */
-function EditableRow({ label, display, empty, readOnly, children }: {
-  label: string; display: ReactNode; empty?: boolean; readOnly?: boolean; children: (close: () => void) => ReactNode;
+export function EditableRow({ label, display, empty, readOnly, requiredEmpty, children }: {
+  label: string; display: ReactNode; empty?: boolean; readOnly?: boolean; /** A required field with no value: danger outline and "Required". */ requiredEmpty?: boolean; children: (close: () => void) => ReactNode;
 }) {
   const [editing, setEditing] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -390,8 +391,9 @@ function EditableRow({ label, display, empty, readOnly, children }: {
     );
   } else {
     body = (
-      <button ref={trigger} id={buttonId} type="button" className={styles.valueButton} aria-labelledby={`${labelId} ${buttonId}`} onClick={() => setEditing(true)}>
+      <button ref={trigger} id={buttonId} type="button" className={`${styles.valueButton} ${requiredEmpty ? styles.requiredEmpty : ''}`} aria-labelledby={`${labelId} ${buttonId}`} onClick={() => setEditing(true)}>
         {empty ? <span className={styles.small}>{t('item.add')}</span> : display}
+        {requiredEmpty && <span className={styles.requiredText}>{t('customFields.requiredShort')}</span>}
       </button>
     );
   }
@@ -459,6 +461,7 @@ function Details({ item, edit }: { item: WorkItem; edit: boolean }) {
         {(close) => <DatePicker label={t('item.dueDate')} hideLabel value={item.dueDate} onChange={(v) => { void save({ dueDate: v }); close(); }} />}
       </EditableRow>
       <div className={styles.detailRow}><div className={styles.detailLabel}>{t('item.resolution')}</div><div>{item.resolution?.name ?? t('item.none')}</div></div>
+      {item.customFields.filter((f) => f.required).map((f) => <CustomRow key={f.fieldId} item={item} field={f} edit={edit} />)}
       <details>
         <summary>{t('item.moreFields')}</summary>
         <EditableRow label={t('item.affectsVersions')} readOnly={!edit} empty={item.affectsVersions.length === 0} display={names(item.affectsVersions)}>
@@ -468,6 +471,7 @@ function Details({ item, edit }: { item: WorkItem; edit: boolean }) {
           {(close) => <DatePicker label={t('item.startDate')} hideLabel value={item.startDate} onChange={(v) => { void save({ startDate: v }); close(); }} />}
         </EditableRow>
         <div className={styles.detailRow}><div className={styles.detailLabel}>{t('item.flagged')}</div><div><Toggle checked={item.flagged} disabled={!edit} aria-label={t('item.flagged')} onCheckedChange={(v) => void save({ flagged: v })} /></div></div>
+        {item.customFields.filter((f) => !f.required).map((f) => <CustomRow key={f.fieldId} item={item} field={f} edit={edit} />)}
       </details>
     </div>
   );

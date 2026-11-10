@@ -11,6 +11,7 @@ import { SpaceSettings } from './pages/spaces/settings/SpaceSettings';
 import { SpaceDirectory } from './pages/spaces/SpaceDirectory';
 import { SpaceHome } from './pages/spaces/SpaceHome';
 import { StatusAdmin } from './pages/workflows/StatusAdmin';
+import { CustomFieldsPage } from './pages/customFields/CustomFieldsPage';
 import { WorkflowEditor } from './pages/workflows/WorkflowEditor';
 import { WorkflowList } from './pages/workflows/WorkflowList';
 import { WorkItemPage } from './pages/workItem/WorkItemPage';
@@ -48,6 +49,7 @@ export function AppRoutes() {
         <Route path="/spaces/:key/settings" element={<SpaceSettings />} />
         <Route path="/spaces/:key/settings/:page" element={<SpaceSettings />} />
         <Route path="/settings/statuses" element={<StatusAdmin />} />
+        <Route path="/settings/custom-fields" element={<CustomFieldsPage />} />
         <Route path="/settings/workflows" element={<WorkflowList />} />
         <Route path="/settings/workflows/:id" element={<WorkflowEditor />} />
         <Route path="/browse/:key" element={<WorkItemPage />} />

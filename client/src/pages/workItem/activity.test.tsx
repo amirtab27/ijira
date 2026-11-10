@@ -12,7 +12,7 @@ const task = { id: 2, name: 'Task', icon: 'check', color: 'task', level: 0 };
 const perms = { edit: true, assign: true, transition: true, delete: true, create: true, comment: true, administer: false };
 const item = (over: object = {}) => ({
   id: 1, key: 'PTB-1', movedFrom: null, spaceKey: 'PTB', spaceName: 'Portal', summary: 'Fix login', description: null, workType: task, status: { id: 1, name: 'To Do', category: 'todo', isFinal: false },
-  resolution: null, priority: null, assignee: null, reporter: lead, parent: null, labels: [], components: [], fixVersions: [], affectsVersions: [], dueDate: null, startDate: null, storyPoints: null,
+  resolution: null, priority: null, assignee: null, reporter: lead, parent: null, labels: [], components: [], fixVersions: [], affectsVersions: [], customFields: [], dueDate: null, startDate: null, storyPoints: null,
   originalEstimateMinutes: null, remainingEstimateMinutes: null, timeSpentMinutes: 0, rollup: null, flagged: false, rank: '0|a', childProgress: { total: 0, done: 0 }, watcherCount: 0, watching: false,
   archived: false, archivedAt: null, archivedBy: null, permissions: perms, createdAt: '2026-10-01T00:00:00.000Z', createdBy: lead, updatedAt: '2026-10-01T00:00:00.000Z', resolvedAt: null, ...over,
 });

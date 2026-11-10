@@ -41,15 +41,15 @@ export function cardColour(card: Card, display?: ApiSchemas['BoardDisplayDto']):
 }
 
 const FIELD_LABEL: Record<string, string> = { labels: 'Labels', due_date: 'Due date', fix_versions: 'Fix versions', components: 'Components', story_points: 'Story points', reporter: 'Reporter' };
-function extraValue(card: Card, field: string): string | null {
-  switch (field) {
+function extraValue(card: Card, f: string): string | null {
+  switch (f) {
     case 'labels': return card.labels.join(', ') || null;
     case 'due_date': return card.dueDate ? formatDate(card.dueDate, { withYear: true }) : null;
     case 'fix_versions': return card.fixVersions.join(', ') || null;
     case 'components': return card.components.join(', ') || null;
     case 'story_points': return card.storyPoints === null ? null : String(card.storyPoints);
     case 'reporter': return card.reporter?.displayName ?? null;
-    default: return null;
+    default: return f.startsWith('cf:') ? card.custom?.[f.slice(3)] ?? card.custom?.[f] ?? null : null;
   }
 }
 
@@ -57,7 +57,7 @@ export function CardView({ card, selected, isLast, timeZone, busy, showStatus, d
   const overdue = card.dueDate && !card.status.isFinal && card.dueDate <= todayDateOnly(new Date(), timeZone);
   const colour = cardColour(card, display);
   const statistic = display?.estimationStatistic;
-  const estimate = statistic === 'story_points' ? (card.storyPoints === null ? '–' : String(card.storyPoints)) : statistic === 'original_estimate' ? (card.originalEstimateMinutes === null ? '–' : formatDuration(card.originalEstimateMinutes)) : null;
+  const estimate = statistic === 'story_points' ? (card.storyPoints === null ? '–' : String(card.storyPoints)) : statistic === 'original_estimate' ? (card.originalEstimateMinutes === null ? '–' : formatDuration(card.originalEstimateMinutes)) : statistic === 'custom_field' ? (card.custom?.estimate ?? '–') : null;
   const extras = (display?.cardFields ?? []).map((f) => ({ f, v: extraValue(card, f) })).filter((x) => x.v !== null);
   return (
     <div
@@ -67,7 +67,7 @@ export function CardView({ card, selected, isLast, timeZone, busy, showStatus, d
       style={colour ? { borderLeft: `4px solid ${colour.colour}` } : undefined}
     >
       <p className={styles.summary}>{card.summary}</p>
-      {extras.map(({ f, v }) => <div key={f} className={styles.meta}>{FIELD_LABEL[f]}: {v}</div>)}
+      {extras.map(({ f, v }) => <div key={f} className={styles.meta}>{FIELD_LABEL[f] ? `${FIELD_LABEL[f]}: ` : ''}{v}</div>)}
       {card.epic && <div><Tag>{card.epic.name}</Tag></div>}
       <div className={styles.meta}>
         <WorkTypeTile icon={card.workType.icon as never} color={card.workType.color as never} label={card.workType.name} />

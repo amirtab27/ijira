@@ -18,6 +18,12 @@ import spaceStyles from '../spaces/spaces.module.css';
 import styles from './board.module.css';
 
 type Settings = ApiSchemas['BoardSettingsDto'];
+
+/** Custom field definitions for the card layout and the estimate choice. Site admins can list them; for anyone else the list is empty. */
+function useCustomFieldDefs() {
+  const q = useQuery({ queryKey: ['custom-fields', 'board-settings'], retry: false, staleTime: 5 * 60_000, queryFn: () => unwrap(api.GET('/api/v1/custom-fields', { params: { query: { limit: 200 } } })) });
+  return q.data?.items ?? [];
+}
 type Section = 'general' | 'columns' | 'swimlanes' | 'quick-filters' | 'card-colours' | 'card-layout' | 'estimation' | 'working-days';
 const SECTIONS: Array<{ id: Section; label: StringKey; scrumOnly?: boolean }> = [
   { id: 'general', label: 'boardSettings.general' }, { id: 'columns', label: 'boardSettings.columns' }, { id: 'swimlanes', label: 'boardSettings.swimlanes', scrumOnly: true },
@@ -341,9 +347,12 @@ function CardLayout({ board, settings }: { board: Board; settings: Settings }) {
     await unwrap(api.PUT('/api/v1/boards/{id}/settings/card-layout', { params: { path: { id: board.id } }, body: layout }));
     await reload();
   });
+  const defs = useCustomFieldDefs();
   const list = layout[page] as string[];
   const set = (next: string[]) => setLayout({ ...layout, [page]: next } as typeof layout);
-  const available = (current: string) => FIELDS.filter((f) => f === current || !list.includes(f)).map((f) => ({ value: f, label: FIELD_NAMES[f] }));
+  const fieldName = (f: string) => FIELD_NAMES[f as (typeof FIELDS)[number]] ?? (f.startsWith('cf:') ? defs.find((d) => `cf:${d.id}` === f)?.name ?? f : f);
+  const all = [...FIELDS.map((f) => ({ value: f as string, label: FIELD_NAMES[f] })), ...defs.map((d) => ({ value: `cf:${d.id}`, label: t('boardSettings.customFieldOption', { name: d.name }) }))];
+  const available = (current: string) => all.filter((o) => o.value === current || !list.includes(o.value));
   return (
     <div className={`${spaceStyles.form} ${spaceStyles.narrowForm}`}>
       <ErrorBanner s={s} />
@@ -353,8 +362,8 @@ function CardLayout({ board, settings }: { board: Board; settings: Settings }) {
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
         {list.map((f, i) => (
           <li key={f} style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
-            <Select label={t('boardSettings.field')} options={available(f)} value={{ value: f, label: FIELD_NAMES[f as (typeof FIELDS)[number]] }} onChange={(o) => o && set(list.map((x, j) => (j === i ? o.value : x)))} />
-            <Button variant="icon" size="compact" label={t('boardSettings.removeField', { field: FIELD_NAMES[f as (typeof FIELDS)[number]] })} icon={<X size={16} aria-hidden="true" />} onClick={() => set(list.filter((_, j) => j !== i))} />
+            <Select label={t('boardSettings.field')} options={available(f)} value={{ value: f, label: fieldName(f) }} onChange={(o) => o && set(list.map((x, j) => (j === i ? o.value : x)))} />
+            <Button variant="icon" size="compact" label={t('boardSettings.removeField', { field: fieldName(f) })} icon={<X size={16} aria-hidden="true" />} onClick={() => set(list.filter((_, j) => j !== i))} />
           </li>
         ))}
       </ul>
@@ -371,9 +380,15 @@ function Estimation({ board, settings }: { board: Board; settings: Settings }) {
   const reload = useReloadSettings(board.id);
   const [stat, setStat] = useState(settings.estimation.statistic);
   const [track, setTrack] = useState(settings.estimation.timeTracking);
-  const dirty = stat !== settings.estimation.statistic || track !== settings.estimation.timeTracking;
+  const [fieldId, setFieldId] = useState<number | null>(settings.estimation.customFieldId);
+  const defs = useCustomFieldDefs();
+  const numberFields = defs.filter((d) => d.type === 'number');
+  const fieldOptions = numberFields.map((d) => ({ value: String(d.id), label: d.name }));
+  const fieldOption = fieldId === null ? null : fieldOptions.find((o) => o.value === String(fieldId)) ?? { value: String(fieldId), label: `#${fieldId}` };
+  const missingField = stat === 'custom_field' && fieldId === null;
+  const dirty = stat !== settings.estimation.statistic || track !== settings.estimation.timeTracking || (stat === 'custom_field' && fieldId !== settings.estimation.customFieldId);
   const s = useSave(async () => {
-    await unwrap(api.PUT('/api/v1/boards/{id}/settings/estimation', { params: { path: { id: board.id } }, body: { statistic: stat, customFieldId: null, timeTracking: track } }));
+    await unwrap(api.PUT('/api/v1/boards/{id}/settings/estimation', { params: { path: { id: board.id } }, body: { statistic: stat, customFieldId: stat === 'custom_field' ? fieldId : null, timeTracking: track } }));
     await reload();
   });
   return (
@@ -382,16 +397,18 @@ function Estimation({ board, settings }: { board: Board; settings: Settings }) {
       <div>
         <div className={spaceStyles.groupLabel} id="est-stat">{t('boardSettings.statistic')}</div>
         <RadioGroup aria-labelledby="est-stat" value={stat} onValueChange={(v) => setStat(v as typeof stat)}
-          options={[{ value: 'original_estimate', label: t('boardSettings.statOriginal') }, { value: 'story_points', label: t('boardSettings.statPoints') }, { value: 'issue_count', label: t('boardSettings.statCount') }, { value: 'custom_field', label: t('boardSettings.statCustom'), disabled: true }]} />
+          options={[{ value: 'original_estimate', label: t('boardSettings.statOriginal') }, { value: 'story_points', label: t('boardSettings.statPoints') }, { value: 'issue_count', label: t('boardSettings.statCount') }, { value: 'custom_field', label: t('boardSettings.statCustom') }]} />
         <p className={styles.meta}>{t('boardSettings.statHelp')}</p>
-        {stat === 'custom_field' && <p className={styles.meta}>{t('boardSettings.customNone')}</p>}
+        {stat === 'custom_field' && (numberFields.length === 0 && fieldId === null
+          ? <p className={styles.meta}>{t('boardSettings.noNumberFields')}</p>
+          : <Select label={t('boardSettings.estimateField')} required options={fieldOptions} value={fieldOption} error={missingField ? t('boardSettings.estimateFieldRequired') : undefined} onChange={(o) => setFieldId(o ? Number(o.value) : null)} />)}
       </div>
       {stat !== settings.estimation.statistic && <MessageBanner type="information">{t('boardSettings.statChanged')}</MessageBanner>}
       <div>
         <Toggle label={t('boardSettings.trackTime')} checked={track} onCheckedChange={setTrack} />
         <p className={styles.meta}>{t('boardSettings.trackTimeHelp')}</p>
       </div>
-      <SaveBar s={s} dirty={dirty} />
+      <SaveBar s={s} dirty={dirty} disabled={missingField} />
     </div>
   );
 }

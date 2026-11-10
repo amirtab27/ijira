@@ -14,6 +14,7 @@ import { PriorityGlyph, WorkTypeTile } from '../spaces/shared';
 import { itemUrl } from '../workItem/data';
 import { BulkWizard } from './BulkWizard';
 import { AssigneeCell, DueCell, PriorityCell } from './CellEdit';
+import { ValueDisplay } from '../customFields/values';
 import { ColumnsPopover } from './ColumnsPopover';
 import { buildQuery, EMPTY_BASIC, parseBasic, type BasicCriteria, type DateRange } from './basic';
 import { QueryEditor } from './QueryEditor';
@@ -77,9 +78,17 @@ export function SearchPage() {
   const validation = useQuery({ queryKey: ['iql', 'validate', debounced], enabled: mode === 'query' && Boolean(debounced), queryFn: () => unwrap(api.POST('/api/v1/iql/validate', { body: { query: debounced } })), retry: false });
   const issue = validation.data && !validation.data.valid ? validation.data.errors[0] : undefined;
 
+  const DEFAULT_COLUMNS = ['key', 'summary', 'space', 'status', 'priority', 'assignee', 'due', 'updated'];
+  const [chosen, setChosen] = useState<string[]>(() => {
+    try { const saved = JSON.parse(localStorage.getItem('ijira.search.columns') ?? 'null') as string[] | null; return saved?.length ? saved : DEFAULT_COLUMNS; } catch { return DEFAULT_COLUMNS; }
+  });
+  // Custom fields are columns too (BE-10). Their ids come from the admin list, so only site admins can add them.
+  const customDefs = useQuery({ queryKey: ['custom-fields', 'columns'], enabled: me?.siteRole === 'admin', staleTime: 5 * 60_000, retry: false, queryFn: () => unwrap(api.GET('/api/v1/custom-fields', { params: { query: { limit: 200 } } })) });
+  const customCols = customDefs.data?.items ?? [];
+  const customIds = chosen.filter((c) => c.startsWith('cf:')).map((c) => Number(c.slice(3))).filter((id) => customCols.some((f) => f.id === id)).slice(0, 20);
   const results = useQuery({
-    queryKey: ['search', 'results', run, page], enabled: run !== null, retry: false, placeholderData: (p) => p,
-    queryFn: () => unwrap(api.POST('/api/v1/work-items/search', { body: { ...(run?.filterId ? { filterId: run.filterId } : { query: run?.query ?? '' }), limit: page.limit, offset: page.offset } })),
+    queryKey: ['search', 'results', run, page, customIds], enabled: run !== null, retry: false, placeholderData: (p) => p,
+    queryFn: () => unwrap(api.POST('/api/v1/work-items/search', { body: { ...(run?.filterId ? { filterId: run.filterId } : { query: run?.query ?? '' }), limit: page.limit, offset: page.offset, ...(customIds.length ? { customFieldIds: customIds } : {}) } })),
   });
   const badQuery = results.error instanceof ApiError && results.error.code === 'INVALID_FILTER' ? results.error.fieldErrors[0]?.message ?? results.error.message : undefined;
 
@@ -133,7 +142,7 @@ export function SearchPage() {
     try {
       const body: ApiSchemas['ExportRequestDto'] = {
         mode, ...(run?.filterId ? { filterId: run.filterId } : { query: run?.query ?? '' }), name: filter.data?.name ?? 'search',
-        ...(mode === 'current' ? { columns: chosen.filter((c) => ['type', 'key', 'summary', 'space', 'assignee', 'reporter', 'priority', 'status', 'resolution', 'created', 'updated', 'resolved', 'due', 'labels', 'sprint', 'parent'].includes(c)) as NonNullable<ApiSchemas['ExportRequestDto']['columns']> } : {}),
+        ...(mode === 'current' ? { columns: chosen.filter((c) => c.startsWith('cf:') || ['type', 'key', 'summary', 'space', 'assignee', 'reporter', 'priority', 'status', 'resolution', 'created', 'updated', 'resolved', 'due', 'labels', 'sprint', 'parent'].includes(c)) as NonNullable<ApiSchemas['ExportRequestDto']['columns']> } : {}),
       };
       const res = await fetch('/api/v1/work-items/export', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), credentials: 'same-origin' });
       if (!res.ok) throw new Error(String(res.status));
@@ -196,11 +205,8 @@ export function SearchPage() {
     { id: 'labels', header: t('bulk.colLabels'), width: '140px', render: (r) => r.labels.join(', ') },
     { id: 'sprint', header: t('bulk.colSprint'), width: '120px', render: (r) => r.sprint ?? '' },
     { id: 'parent', header: t('bulk.colParent'), width: '100px', render: (r) => r.parentKey ?? '' },
+    ...customCols.map((f): TableColumn<Row> => ({ id: `cf:${f.id}`, header: f.name, width: '140px', render: (r) => <ValueDisplay type={f.type} value={r.custom?.[String(f.id)]?.value} display={r.custom?.[String(f.id)]?.display ?? null} /> })),
   ];
-  const DEFAULT_COLUMNS = ['key', 'summary', 'space', 'status', 'priority', 'assignee', 'due', 'updated'];
-  const [chosen, setChosen] = useState<string[]>(() => {
-    try { const saved = JSON.parse(localStorage.getItem('ijira.search.columns') ?? 'null') as string[] | null; return saved?.length ? saved : DEFAULT_COLUMNS; } catch { return DEFAULT_COLUMNS; }
-  });
   const columns = chosen.map((id) => allColumns.find((c) => c.id === id)).filter((c): c is TableColumn<Row> => Boolean(c));
   const updateColumns = (ids: string[]) => { setChosen(ids); localStorage.setItem('ijira.search.columns', JSON.stringify(ids)); };
   return (

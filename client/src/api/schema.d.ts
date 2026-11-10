@@ -2721,6 +2721,112 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/custom-fields": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Custom fields with the spaces they apply to and how many items hold a value. Site admins only */
+        get: operations["listCustomFields"];
+        put?: never;
+        /**
+         * Create a field of one of the 11 types (WI-03). Site admins only
+         * @description 409 NAME_TAKEN. 400 when the name is a standard field or query keyword, or a select field has no options.
+         */
+        post: operations["createCustomField"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/custom-fields/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One field with its options and how many items hold each. Site admins only */
+        get: operations["getCustomField"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a field; its values stop appearing. Blocked while a board uses it as its estimate. Site admins only
+         * @description 409 FIELD_IN_USE_AS_ESTIMATE with details.boards. Saved queries that name it show an error when run.
+         */
+        delete: operations["deleteCustomField"];
+        options?: never;
+        head?: never;
+        /**
+         * Rename, describe, and edit the options of a select field. The type cannot change. Site admins only
+         * @description Options: send the whole ordered list; disable an option to retire it. 409 OPTION_IN_USE when a removed option is held by work items.
+         */
+        patch: operations["updateCustomField"];
+        trace?: never;
+    };
+    "/api/v1/custom-fields/{id}/contexts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Where a field applies: space, work types and default. Site admins only */
+        get: operations["listCustomFieldContexts"];
+        put?: never;
+        /**
+         * Make a field apply to a space, to all its work types or to some. Site admins only
+         * @description Shows the field on those types. 409 CONTEXT_EXISTS when the space and type pair is covered already.
+         */
+        post: operations["addCustomFieldContext"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/custom-field-contexts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Stop a field applying there; its stored values are kept. Site admins only */
+        delete: operations["removeCustomFieldContext"];
+        options?: never;
+        head?: never;
+        /** Change the default value of a context. Site admins only */
+        patch: operations["updateCustomFieldContext"];
+        trace?: never;
+    };
+    "/api/v1/spaces/{key}/work-types/{typeId}/custom-fields": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The custom fields that apply to a work type: shown, required, order, options and context default (Fields page, create dialog). Browse space */
+        get: operations["getWorkTypeCustomFields"];
+        /**
+         * Which custom fields a work type shows, which are required, and their order. Administer space
+         * @description A required field is always shown; a checkbox cannot be required. Existing items keep their values and are only flagged.
+         */
+        put: operations["saveWorkTypeCustomFields"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3803,6 +3909,10 @@ export interface components {
             items: string[];
         };
         CreateWorkItemDto: {
+            /** @description Custom field values by field id, for example {"12": 3}. Only fields that apply to the work type (GET /spaces/{key}/work-types/{id}/custom-fields); null clears. Omitted fields take their context default on create. Required ones: 400 REQUIRED_FIELD_MISSING. */
+            customFields?: {
+                [key: string]: unknown;
+            };
             /** @description Rich text as HTML. */
             description?: string | null;
             /** @description Whom the description mentions with @. Active people who can see the space; each gets a Direct notification, and on edit only people newly mentioned. */
@@ -3862,6 +3972,34 @@ export interface components {
             originalMinutes: number;
             remainingMinutes: number;
             loggedMinutes: number;
+        };
+        /** @enum {string} */
+        CustomFieldType: "text" | "paragraph" | "number" | "date" | "datetime" | "select" | "multiselect" | "checkbox" | "user" | "url" | "labels";
+        OptionDto: {
+            /** @description Stored values refer to this; it never changes or gets reused. */
+            id: number;
+            name: string;
+            /** @description Hidden from choosers while work items that hold it keep it (the way to retire an option). */
+            disabled: boolean;
+            /** @description Work items holding it. */
+            itemCount: number;
+        };
+        ItemCustomFieldDto: {
+            fieldId: number;
+            name: string;
+            type: components["schemas"]["CustomFieldType"];
+            description: string | null;
+            /** @description Required fields appear in Details and cannot be cleared. */
+            required: boolean;
+            /** @description Select types: the options, disabled ones flagged. */
+            options: components["schemas"]["OptionDto"][];
+            /**
+             * @description text, paragraph, url: string. number: number. date: "YYYY-MM-DD". datetime: ISO instant. select: the option id. multiselect: option ids. checkbox: boolean. user: user id. labels: strings. Null when empty. Send values in this shape.
+             * @example null
+             */
+            value: Record<string, never> | null;
+            /** @description The value as text (option names, person name, Yes or No), ready to show. */
+            display: string | null;
         };
         /** @enum {string} */
         OpenSprintState: "future" | "active";
@@ -3938,6 +4076,8 @@ export interface components {
             flagged: boolean;
             /** @description Position among its siblings; sorts in byte order. */
             rank: string;
+            /** @description The custom fields shown for this work type, in order, with their values (WI-03). Required ones belong in Details; the rest in More fields. */
+            customFields: components["schemas"]["ItemCustomFieldDto"][];
             /** @description The open sprint the item is in; a sub-task shows its parent's (A-06). Move it with POST /boards/{id}/sprint-items. */
             sprint: (components["schemas"]["ItemSprintDto"] | null) & components["schemas"]["ItemSprintDto"];
             /** @description Zeroes for a sub-task. */
@@ -3960,6 +4100,10 @@ export interface components {
             resolvedAt: string | null;
         };
         UpdateWorkItemDto: {
+            /** @description Custom field values by field id, for example {"12": 3}. Only fields that apply to the work type (GET /spaces/{key}/work-types/{id}/custom-fields); null clears. Omitted fields take their context default on create. Required ones: 400 REQUIRED_FIELD_MISSING. */
+            customFields?: {
+                [key: string]: unknown;
+            };
             /** @description Rich text as HTML. */
             description?: string | null;
             /** @description Whom the description mentions with @. Active people who can see the space; each gets a Direct notification, and on edit only people newly mentioned. */
@@ -4507,6 +4651,10 @@ export interface components {
             colorRule: number | null;
             /** @description Indexes into display.quickFilters that this card matches. */
             quickFilters: number[];
+            /** @description Custom fields chosen in the card layout (cf:{id}), by field id, as text; and under the key estimate the board's custom estimate field when it has one. Fields with no value are left out. */
+            custom: {
+                [key: string]: string | null;
+            };
         };
         BoardDataColumnDto: {
             id: number;
@@ -4647,12 +4795,12 @@ export interface components {
             rules: components["schemas"]["ColorRuleDto"][];
         };
         CardLayoutDto: {
-            /** @description Extra fields on backlog rows, at most 3. */
-            backlog: ("labels" | "due_date" | "fix_versions" | "components" | "story_points" | "reporter")[];
-            /** @description Extra fields on Active sprints cards, at most 3. */
-            activeSprints: ("labels" | "due_date" | "fix_versions" | "components" | "story_points" | "reporter")[];
-            /** @description Extra fields on a Kanban board's cards, at most 3. */
-            board: ("labels" | "due_date" | "fix_versions" | "components" | "story_points" | "reporter")[];
+            /** @description Extra fields on backlog rows, at most 3: labels, due_date, fix_versions, components, story_points, reporter, or a custom field as cf:{id}. */
+            backlog: string[];
+            /** @description Extra fields on Active sprints cards, at most 3 (same choices). */
+            activeSprints: string[];
+            /** @description Extra fields on a Kanban board's cards, at most 3 (same choices). */
+            board: string[];
         };
         EstimationSettingsDto: {
             statistic: components["schemas"]["EstimationStatistic"];
@@ -4708,9 +4856,12 @@ export interface components {
             rules?: components["schemas"]["ColorRuleDto"][];
         };
         SaveCardLayoutDto: {
-            backlog?: ("labels" | "due_date" | "fix_versions" | "components" | "story_points" | "reporter")[];
-            activeSprints?: ("labels" | "due_date" | "fix_versions" | "components" | "story_points" | "reporter")[];
-            board?: ("labels" | "due_date" | "fix_versions" | "components" | "story_points" | "reporter")[];
+            /** @description labels, due_date, fix_versions, components, story_points, reporter, or cf:{id} for a custom field. */
+            backlog?: string[];
+            /** @description labels, due_date, fix_versions, components, story_points, reporter, or cf:{id} for a custom field. */
+            activeSprints?: string[];
+            /** @description labels, due_date, fix_versions, components, story_points, reporter, or cf:{id} for a custom field. */
+            board?: string[];
         };
         SaveEstimationDto: {
             statistic: components["schemas"]["EstimationStatistic"];
@@ -4786,6 +4937,10 @@ export interface components {
             colorRule: number | null;
             /** @description Indexes into display.quickFilters that this card matches. */
             quickFilters: number[];
+            /** @description Custom fields chosen in the card layout (cf:{id}), by field id, as text; and under the key estimate the board's custom estimate field when it has one. Fields with no value are left out. */
+            custom: {
+                [key: string]: string | null;
+            };
             subtaskCount: number;
             /** @description Its sub-tasks in rank order. They are never rows of their own (A-06). */
             subtasks: components["schemas"]["BoardCardDto"][];
@@ -5035,6 +5190,8 @@ export interface components {
             people: components["schemas"]["PersonHitDto"][];
         };
         QuerySearchDto: {
+            /** @description Custom fields to return as columns (up to 20). */
+            customFieldIds?: number[];
             /** @description Query text; empty means every work item the caller can see. Give this or filterId. */
             query?: string;
             /** @description A saved filter the caller can see. */
@@ -5043,6 +5200,15 @@ export interface components {
             limit: number;
             /** @default 0 */
             offset: number;
+        };
+        CustomCellDto: {
+            /**
+             * @description The stored value, in the shape of a work item's custom field value.
+             * @example null
+             */
+            value: Record<string, never> | null;
+            /** @description The value as text, ready to show. */
+            display: string | null;
         };
         SearchRowDto: {
             key: string;
@@ -5063,6 +5229,10 @@ export interface components {
              * @description Recent tab only.
              */
             viewedAt: string | null;
+            /** @description The custom fields asked for with customFieldIds, by field id; fields with no value are left out. */
+            custom: {
+                [key: string]: components["schemas"]["CustomCellDto"];
+            };
             reporter: (components["schemas"]["UserSummaryDto"] | null) & components["schemas"]["UserSummaryDto"];
             /** @description Resolution name. */
             resolution: string | null;
@@ -5114,8 +5284,8 @@ export interface components {
              * @enum {string}
              */
             mode: "current" | "all";
-            /** @description For current: the columns, in order. Default: type, key, summary, assignee, reporter, priority, status, resolution, created, updated, due. */
-            columns?: ("type" | "key" | "summary" | "description" | "space" | "assignee" | "reporter" | "priority" | "status" | "resolution" | "created" | "updated" | "resolved" | "due" | "start" | "labels" | "components" | "fixVersions" | "originalEstimate" | "remainingEstimate" | "timeSpent" | "storyPoints" | "sprint" | "parent" | "flagged")[];
+            /** @description For current: the columns, in order: any of type, key, summary, description, space, assignee, reporter, priority, status, resolution, created, updated, resolved, due, start, labels, components, fixVersions, originalEstimate, remainingEstimate, timeSpent, storyPoints, sprint, parent, flagged, or a custom field as "cf:{id}". Default: type, key, summary, assignee, reporter, priority, status, resolution, created, updated, due. */
+            columns?: string[];
             /** @description Used in the file name: {name}-{date}.csv. Default "search". */
             name?: string;
         };
@@ -5410,6 +5580,106 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             finishedAt: string | null;
+        };
+        CustomFieldDto: {
+            id: number;
+            name: string;
+            /** @description Fixed once created. */
+            type: components["schemas"]["CustomFieldType"];
+            /** @description Shown as helper text under the field. */
+            description: string | null;
+            /** @description Select types only, in order. */
+            options: components["schemas"]["OptionDto"][];
+            /** @description Keys of the spaces it applies to. */
+            spaceKeys: string[];
+            /** @description Work items with a value. */
+            itemCount: number;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        CustomFieldListDto: {
+            /** @description Null on the last page. */
+            nextCursor: string | null;
+            items: components["schemas"]["CustomFieldDto"][];
+        };
+        CreateCustomFieldDto: {
+            /** @description Unique site-wide, ignoring case; not a standard field name or a query keyword. */
+            name: string;
+            type: components["schemas"]["CustomFieldType"];
+            description?: string | null;
+            /** @description Select types: at least one option, in order. Names are unique within the field. */
+            options?: string[];
+        };
+        OptionInputDto: {
+            /** @description An existing option to keep; omit for a new one. */
+            id?: number;
+            name: string;
+            /** @default false */
+            disabled: boolean;
+        };
+        UpdateCustomFieldDto: {
+            name?: string;
+            description?: string | null;
+            /** @description Select types: the whole ordered list. Options left out are deleted, which is refused (409 OPTION_IN_USE) while work items hold them; disable instead. */
+            options?: components["schemas"]["OptionInputDto"][];
+        };
+        ContextDto: {
+            id: number;
+            spaceKey: string;
+            spaceName: string;
+            /** @description Null: all work types of the space. */
+            workTypeId: number | null;
+            workTypeName: string | null;
+            /**
+             * @description In the same shape as a value on a work item (an option id for select, and so on); null for none.
+             * @example null
+             */
+            defaultValue: Record<string, never> | null;
+        };
+        ContextListDto: {
+            items: components["schemas"]["ContextDto"][];
+        };
+        CreateContextDto: {
+            /** @example PTB */
+            spaceKey: string;
+            /** @description Work types of that space; empty or omitted means all work types. */
+            workTypeIds?: number[];
+            /** @description Prefills new work items. Checked like a value. */
+            defaultValue?: Record<string, never> | null;
+        };
+        UpdateContextDto: {
+            /** @description Null clears the default. */
+            defaultValue?: Record<string, never> | null;
+        };
+        TypeFieldDto: {
+            fieldId: number;
+            name: string;
+            type: components["schemas"]["CustomFieldType"];
+            description: string | null;
+            /** @description For choosers: filter out disabled ones. */
+            options: components["schemas"]["OptionDto"][];
+            shown: boolean;
+            /** @description A required field is always shown. */
+            required: boolean;
+            /** @description False for a checkbox, which always has a value. */
+            canRequire: boolean;
+            /**
+             * @description The context default that prefills the create dialog.
+             * @example null
+             */
+            defaultValue: Record<string, never> | null;
+        };
+        TypeFieldListDto: {
+            /** @description Shown fields in order, then the rest that apply to this work type. */
+            items: components["schemas"]["TypeFieldDto"][];
+        };
+        TypeFieldInputDto: {
+            fieldId: number;
+            required: boolean;
+        };
+        SaveTypeFieldsDto: {
+            /** @description The shown fields, in order. Fields left out are hidden; their values are kept. */
+            fields: components["schemas"]["TypeFieldInputDto"][];
         };
         PageInfoDto: {
             /** @description Null on the last page. */
@@ -16490,6 +16760,635 @@ export interface operations {
             };
             /** @description Not found, or not visible to this user */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    listCustomFields: {
+        parameters: {
+            query?: {
+                /** @description Opaque; pass back nextCursor from the previous page. */
+                cursor?: string;
+                limit?: number;
+                search?: string;
+                type?: components["schemas"]["CustomFieldType"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomFieldListDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    createCustomField: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCustomFieldDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomFieldDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    getCustomField: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomFieldDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    deleteCustomField: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    updateCustomField: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCustomFieldDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomFieldDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    listCustomFieldContexts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContextListDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    addCustomFieldContext: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateContextDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContextListDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    removeCustomFieldContext: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    updateCustomFieldContext: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateContextDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContextListDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    getWorkTypeCustomFields: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                typeId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TypeFieldListDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    saveWorkTypeCustomFields: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                typeId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveTypeFieldsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TypeFieldListDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

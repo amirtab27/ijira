@@ -99,6 +99,7 @@ describe('create space', () => {
     await user.click(await within(await screen.findByRole('main')).findByRole('button', { name: 'Create space' }));
     const dialog = await screen.findByRole('dialog', { name: 'Create space' });
     expect(within(dialog).getByText('Creates a Kanban board.')).toBeInTheDocument();
+    expect(within(dialog).getByRole('radio', { name: 'Kanban' })).toBeChecked();
     await user.type(within(dialog).getByLabelText(/^Name/), 'Customer Relations');
     expect(within(dialog).getByLabelText(/^Key/)).toHaveValue('CR');
     await user.clear(within(dialog).getByLabelText(/^Key/));
@@ -111,6 +112,25 @@ describe('create space', () => {
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Create space' })).not.toBeInTheDocument());
     expect(calls.filter((c) => c.method === 'POST').at(-1)?.body).toMatchObject({ template: 'kanban', name: 'Customer Relations', key: 'CRM', icon: 'folder-kanban', leadId: 7 });
     expect(await screen.findByText('Customer Relations has been created.')).toBeInTheDocument();
+  });
+
+  it('Scrum template: the help text changes and the chosen template is sent', async () => {
+    const user = userEvent.setup();
+    const { calls } = mock(admin, {
+      'POST /api/v1/spaces': () => ({ status: 201, body: space({ key: 'DLV', name: 'Delivery' }) }),
+      'GET /api/v1/user-lookup': () => ({ status: 200, body: { nextCursor: null, items: [lead] } }),
+      'GET /api/v1/spaces/DLV': () => ({ status: 200, body: space({ key: 'DLV', name: 'Delivery' }) }),
+    });
+    renderApp('/spaces');
+    await user.click(await within(await screen.findByRole('main')).findByRole('button', { name: 'Create space' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Create space' });
+    await user.click(within(dialog).getByRole('radio', { name: 'Scrum' }));
+    expect(within(dialog).getByText('Creates a Scrum board, with a backlog and sprints.')).toBeInTheDocument();
+    await user.type(within(dialog).getByLabelText(/^Name/), 'Delivery');
+    await user.clear(within(dialog).getByLabelText(/^Key/));
+    await user.type(within(dialog).getByLabelText(/^Key/), 'DLV');
+    await user.click(within(dialog).getByRole('button', { name: 'Create space' }));
+    await waitFor(() => expect(calls.find((c) => c.method === 'POST' && c.path === '/api/v1/spaces')?.body).toMatchObject({ template: 'scrum', key: 'DLV' }));
   });
 
   it('refuses a key that is not 2 to 10 uppercase letters', async () => {

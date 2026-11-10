@@ -56,6 +56,8 @@ export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
   readonly fieldErrors: FieldError[];
+  /** Facts the screen needs for a few errors, such as the boards using a field. */
+  readonly details?: Record<string, unknown>;
 
   constructor(status: number, body: ErrorResponse) {
     super(body.message);
@@ -63,6 +65,7 @@ export class ApiError extends Error {
     this.status = status;
     this.code = body.code;
     this.fieldErrors = body.fieldErrors;
+    this.details = body.details;
   }
 
   /** The message for one request field, for showing under its input. */

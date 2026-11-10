@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 import { Link, matchPath, useLocation } from 'react-router-dom';
 import { Briefcase } from 'lucide-react';
@@ -11,6 +12,7 @@ import { WorkTypeTile, type UserSummary } from '../spaces/shared';
 import { itemUrl, useSpaceMeta } from './data';
 import { LabelsField, PersonField, PrioritySelect } from './fields';
 import { ItemPicker } from './ItemPicker';
+import { CustomControl, isEmptyValue, validateValue } from '../customFields/values';
 import styles from './workItem.module.css';
 
 export interface CreateOptions {
@@ -72,6 +74,14 @@ function CreateDialog({ options, onClose }: { options: CreateOptions; onClose: (
   const [failure, setFailure] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [resetCount, setResetCount] = useState(0);
+  const [cfEdits, setCfEdits] = useState<Record<number, unknown>>({});
+  const typeFields = useQuery({
+    queryKey: ['space', space?.key, 'work-types', type?.id, 'custom-fields'], enabled: Boolean(space && type), retry: false,
+    queryFn: () => unwrap(api.GET('/api/v1/spaces/{key}/work-types/{typeId}/custom-fields', { params: { path: { key: space?.key as string, typeId: type?.id as number } } })),
+  });
+  useEffect(() => { setCfEdits({}); }, [space?.key, type?.id]);
+  const shownFields = (typeFields.data?.items ?? []).filter((f) => f.shown || f.required);
+  const cfValue = (f: (typeof shownFields)[number]) => (f.fieldId in cfEdits ? cfEdits[f.fieldId] : f.defaultValue);
 
   const defaultPriority = meta.priorities.find((p) => p.isDefault)?.id ?? null;
   const priority = priorityId === undefined ? defaultPriority : priorityId;
@@ -79,7 +89,7 @@ function CreateDialog({ options, onClose }: { options: CreateOptions; onClose: (
   const epic = type?.level === 1;
   const spaceOptions: SelectOption[] = creatable.map((s) => ({ value: s.key, label: `${s.name} (${s.key})` }));
   const typeOptions: SelectOption[] = meta.workTypes.map((w) => ({ value: String(w.id), label: w.name, leading: <WorkTypeTile icon={w.icon} color={w.color} label="" /> }));
-  const dirty = Boolean(summary || descEdited || labels.length || estimate || dueDate);
+  const dirty = Boolean(summary || descEdited || labels.length || estimate || dueDate || Object.keys(cfEdits).length);
 
   const submit = async () => {
     setFailure(null);
@@ -89,6 +99,11 @@ function CreateDialog({ options, onClose }: { options: CreateOptions; onClose: (
     if (!summary.trim()) found.summary = t('createItem.summaryRequired');
     else if (summary.length > 255) found.summary = t('item.summaryLength');
     if (subtask && !parentKey.trim()) found.parent = t('createItem.parentRequired');
+    for (const f of shownFields) {
+      const v = cfValue(f);
+      if (f.required && isEmptyValue(f.type, v)) found[`cf${f.fieldId}`] = t('customFields.enterValue', { name: f.name });
+      else { const bad = validateValue(f.type, v); if (bad) found[`cf${f.fieldId}`] = bad; }
+    }
     setErrors(found);
     if (Object.keys(found).length || !space || !type) return;
     setSubmitting(true);
@@ -100,6 +115,7 @@ function CreateDialog({ options, onClose }: { options: CreateOptions; onClose: (
         priorityId: priority ?? undefined, labels: labels.length ? labels : undefined,
         parentKey: parentKey.trim() ? parentKey.trim().toUpperCase() : undefined,
         dueDate: dueDate ?? undefined, originalEstimate: estimate.trim() || undefined,
+        customFields: shownFields.reduce<Record<string, unknown>>((acc, f) => { const v = cfValue(f); if (!isEmptyValue(f.type, v)) acc[String(f.fieldId)] = v; return acc; }, {}),
       };
       const created = await unwrap(api.POST('/api/v1/spaces/{spaceKey}/work-items', { params: { path: { spaceKey: space.key } }, body }));
       localStorage.setItem(LAST_TYPE_KEY + space.key, String(type.id));
@@ -114,7 +130,11 @@ function CreateDialog({ options, onClose }: { options: CreateOptions; onClose: (
       setSubmitting(false);
       if (e instanceof ApiError && e.fieldError('summary')) setErrors({ summary: t('createItem.summaryRequired') });
       else if (e instanceof ApiError && e.fieldError('originalEstimate')) setErrors({ estimate: t('field.durationInvalid') });
-      else if (e instanceof ApiError && e.fieldError('parentKey')) setErrors({ parent: t('item.parentNotFound') });
+      else if (e instanceof ApiError && e.fieldErrors.some((x) => x.field.startsWith('customFields.'))) {
+        const next: Record<string, string> = {};
+        for (const fe of e.fieldErrors) if (fe.field.startsWith('customFields.')) next[`cf${fe.field.slice('customFields.'.length)}`] = fe.message;
+        setErrors(next);
+      } else if (e instanceof ApiError && e.fieldError('parentKey')) setErrors({ parent: t('item.parentNotFound') });
       else setFailure(t('createItem.failed'));
     }
   };
@@ -159,6 +179,12 @@ function CreateDialog({ options, onClose }: { options: CreateOptions; onClose: (
         )}
         <DatePicker label={t('createItem.dueDate')} value={dueDate} onChange={setDueDate} />
         <DurationField label={t('createItem.originalEstimate')} value={estimate} onValueChange={setEstimate} error={errors.estimate} />
+        {shownFields.map((f) => (
+          <CustomControl
+            key={`${type?.id}-${f.fieldId}-${resetCount}`} field={f} required={f.required} spaceKey={space?.key} value={cfValue(f)} error={errors[`cf${f.fieldId}`] || undefined}
+            onChange={(v) => { setCfEdits((e) => ({ ...e, [f.fieldId]: v })); setErrors((e) => ({ ...e, [`cf${f.fieldId}`]: '' })); }}
+          />
+        ))}
       </form>
     </Modal>
   );

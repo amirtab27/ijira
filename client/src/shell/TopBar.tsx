@@ -37,6 +37,7 @@ export function TopBar({ me }: { me: Me | undefined }) {
             { id: 'users', label: t('settingsMenu.users'), onSelect: () => navigate('/settings/users') },
             { id: 'spaces', label: t('settingsMenu.spaces'), onSelect: () => navigate('/settings/spaces') },
             { id: 'statuses', label: t('settingsMenu.statuses'), onSelect: () => navigate('/settings/statuses') },
+            { id: 'custom-fields', label: t('settingsMenu.customFields'), onSelect: () => navigate('/settings/custom-fields') },
             { id: 'workflows', label: t('settingsMenu.workflows'), onSelect: () => navigate('/settings/workflows') },
             { id: 'groups', label: t('settingsMenu.groups'), onSelect: () => navigate('/settings/groups') },
             { id: 'time', label: t('settingsMenu.timeTracking'), onSelect: () => navigate('/settings/time-tracking') },

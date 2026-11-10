@@ -3,18 +3,19 @@ import { useCallback, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, ApiError, unwrap } from '../../api/client';
 import { useMe } from '../../app/session';
-import { Button, Modal, TextArea, TextField, UserPicker, useToast, type AvatarUser } from '../../components';
+import { Button, Modal, RadioGroup, TextArea, TextField, UserPicker, useToast, type AvatarUser } from '../../components';
 import { t } from '../../i18n';
 import { IconPicker } from './IconPicker';
 import { keyFromName, lookupUsers, SPACE_KEY_PATTERN, toAvatarUser, type SpaceIconKey } from './shared';
 import styles from './spaces.module.css';
 
-/** Create space (SP-01): site admins only. Kanban is the only template until Scrum (P-03). */
+/** Create space (SP-01): site admins only. The template picks the first board's type (P-03). */
 export function CreateSpaceDialog({ onClose }: { onClose: () => void }) {
   const me = useMe().data;
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const toast = useToast();
+  const [template, setTemplate] = useState<'kanban' | 'scrum'>('kanban');
   const [name, setName] = useState('');
   const [key, setKey] = useState('');
   const [keyEdited, setKeyEdited] = useState(false);
@@ -47,7 +48,7 @@ export function CreateSpaceDialog({ onClose }: { onClose: () => void }) {
     try {
       const space = await unwrap(api.POST('/api/v1/spaces', {
         body: {
-          template: 'kanban', name: name.trim(), key, icon,
+          template, name: name.trim(), key, icon,
           leadId: effectiveLead ? Number(effectiveLead.id) : undefined,
           category: category.trim() || null, description: description.trim() || null,
         },
@@ -83,9 +84,12 @@ export function CreateSpaceDialog({ onClose }: { onClose: () => void }) {
     >
       <form className={styles.form} noValidate onSubmit={(e) => { e.preventDefault(); void submit(); }}>
         <div>
-          <div className={styles.groupLabel}>{t('createSpace.template')}</div>
-          <div>{t('createSpace.templateKanban')}</div>
-          <p className={styles.sentence}>{t('createSpace.templateHelp')}</p>
+          <div className={styles.groupLabel} id="space-template-label">{t('createSpace.template')} *</div>
+          <RadioGroup
+            aria-labelledby="space-template-label" value={template} onValueChange={(v) => setTemplate(v as typeof template)}
+            options={[{ value: 'kanban', label: t('createSpace.templateKanban') }, { value: 'scrum', label: t('createSpace.templateScrum') }]}
+          />
+          <p className={styles.sentence}>{t(template === 'scrum' ? 'createSpace.templateScrumHelp' : 'createSpace.templateKanbanHelp')}</p>
         </div>
         <TextField
           label={t('createSpace.name')} required value={name} error={errors.name} maxLength={120}
