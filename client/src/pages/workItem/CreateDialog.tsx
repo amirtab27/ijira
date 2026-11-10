@@ -167,7 +167,7 @@ function CreateDialog({ options, onClose }: { options: CreateOptions; onClose: (
         <TextField label={t('createItem.summary')} required value={summary} onValueChange={(v) => { setSummary(v); setErrors((e) => ({ ...e, summary: '' })); }} error={errors.summary || undefined} maxLength={255} autoFocus />
         <div key={`${type?.id}-${resetCount}`}>
           <div className={styles.fieldLabel} id="create-desc-label">{t('createItem.description')}</div>
-          <RichTextEditor label={t('createItem.description')} html={type?.descriptionTemplate ?? null} onChange={(_json, h) => { setHtml(h); setDescEdited(true); }} />
+          <RichTextEditor label={t('createItem.description')} html={type?.descriptionTemplate ?? null} onChange={(_json, h) => { setHtml(h); setDescEdited(h !== '<p></p>' && h !== (type?.descriptionTemplate ?? '')); }} />
         </div>
         {space && <PersonField label={t('createItem.assignee')} spaceKey={space.key} allowUnassigned value={assignee === undefined ? null : assignee} onChange={setAssignee}
           currentUser={me ? { id: String(me.id), name: me.displayName, avatarUrl: me.avatarUrl, initials: me.initials } : undefined} />}

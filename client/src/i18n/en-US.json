@@ -132,7 +132,8 @@
   },
   "breadcrumb": {
     "label": "Breadcrumb",
-    "collapsed": "Show more breadcrumbs"
+    "collapsed": "Show more breadcrumbs",
+    "panelLabel": "Breadcrumb for {key}"
   },
   "table": {
     "selectAll": "Select all rows",
@@ -2145,6 +2146,7 @@
     "type_labels": "Labels",
     "checkboxNeverEmpty": "A checkbox always has a value.",
     "colOrder": "Order",
-    "spaceTable": "Custom fields for this work type"
+    "spaceTable": "Custom fields for this work type",
+    "openLink": "Open {name} in a new tab"
   }
 }

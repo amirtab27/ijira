@@ -36,6 +36,16 @@ const mock = (extra: Routes = {}) =>
   });
 
 describe('Scrum backlog', () => {
+  it('rows honour the card layout: standard fields and custom ones as Name: value', async () => {
+    const layout = { ...display, cardFields: ['labels', 'cf:12', 'cf:13'], cardFieldInfo: [{ id: 12, name: 'Severity', type: 'select' }, { id: 13, name: 'Region', type: 'text' }] };
+    mock({ 'GET /api/v1/boards/4/planning': () => ({ status: 200, body: planning({ display: layout, sprints: [sprint(1, 'active', { rows: [row(1, { labels: ['ui', 'web'], custom: { 12: 'High' } })] })] }) }) });
+    renderApp('/spaces/DLV/boards/4/backlog');
+    const active = await screen.findByRole('region', { name: 'DLV Sprint 1' });
+    expect(await within(active).findByText('Labels: ui, web')).toBeInTheDocument();
+    expect(within(active).getByText('Severity: High')).toBeInTheDocument();
+    expect(within(active).queryByText(/Region/)).not.toBeInTheDocument();
+  });
+
   it('has Backlog and Active sprints tabs, sprint sections in order, and totals by category', async () => {
     mock();
     renderApp('/spaces/DLV/boards/4/backlog');
@@ -271,6 +281,21 @@ describe('board settings page (Scrum)', () => {
     await user.click(await screen.findByRole('button', { name: 'Add field' }));
     expect(screen.getByRole('button', { name: 'Add field' })).toHaveAttribute('aria-disabled', 'true');
     expect(screen.getByText('A card can show up to 3 extra fields.')).toBeInTheDocument();
+  });
+
+  it('estimation by a custom field offers the number fields from the lookup and saves the choice', async () => {
+    const user = userEvent.setup();
+    const { calls } = setup({
+      'GET /api/v1/custom-fields/lookup': () => ({ status: 200, body: { items: [{ id: 12, name: 'Severity', type: 'select' }, { id: 14, name: 'Effort', type: 'number' }] } }),
+      'PUT /api/v1/boards/4/settings/estimation': () => ({ status: 200, body: settings() }),
+    });
+    renderApp('/spaces/DLV/boards/4/settings/estimation');
+    await user.click(await screen.findByRole('radio', { name: 'Custom field' }));
+    await user.click(await screen.findByRole('combobox', { name: /Estimate field/ }));
+    expect(screen.queryByRole('option', { name: 'Severity' })).not.toBeInTheDocument();
+    await user.click(await screen.findByRole('option', { name: 'Effort' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({ statistic: 'custom_field', customFieldId: 14, timeTracking: false }));
   });
 
   it('estimation explains that stored estimates stay as they are', async () => {

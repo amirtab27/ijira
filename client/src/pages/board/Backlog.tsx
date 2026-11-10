@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api, unwrap, type ApiSchemas } from '../../api/client';
 import { Avatar, Button, DropdownMenu, EmptyState, Lozenge, MessageBanner, Skeleton, Tag, useToast } from '../../components';
+import { cardExtras } from './CardView';
 import { Inbox } from 'lucide-react';
 import { t } from '../../i18n';
 import { cx } from '../../lib/cx';
@@ -15,13 +16,15 @@ import styles from './board.module.css';
 
 const LOZENGE = { todo: 'todo', in_progress: 'inProgress', done: 'done' } as const;
 
-function Row({ card, menu, onOpen }: { card: Card; menu: Parameters<typeof DropdownMenu>[0]['items']; onOpen: () => void }) {
+function Row({ card, menu, onOpen, display }: { card: Card; menu: Parameters<typeof DropdownMenu>[0]['items']; onOpen: () => void; display?: ApiSchemas['BoardDisplayDto'] }) {
+  const extras = cardExtras(card, display);
   return (
     <div className={styles.row} role="group" aria-label={`${card.key} ${card.summary}`} onClick={(e) => { if (!(e.target as HTMLElement).closest('button, a')) onOpen(); }}>
       <WorkTypeTile icon={card.workType.icon as never} color={card.workType.color as never} label={card.workType.name} />
       <span className={cx(card.status.isFinal && styles.struck)}>{card.key}</span>
-      <button type="button" className={styles.rowSummary} style={{ all: 'unset', cursor: 'pointer', flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} onClick={onOpen}>{card.summary}</button>
+      <button type="button" className={styles.rowSummaryButton} onClick={onOpen}>{card.summary}</button>
       {card.epic && <Tag>{card.epic.name}</Tag>}
+      {extras.map((x) => <span key={x.key} className={styles.meta}>{x.text}</span>)}
       <Lozenge category={LOZENGE[card.status.category]}>{card.status.name}</Lozenge>
       {card.dueDate && <span className={styles.meta}>{formatDate(card.dueDate)}</span>}
       {card.priority && <PriorityGlyph icon={card.priority.icon as never} label={card.priority.name} />}
@@ -81,12 +84,12 @@ export function Backlog({ board }: { board: { id: number; spaceKey: string } }) 
             {boardOpen ? <ChevronDown size={16} aria-hidden="true" /> : <ChevronRight size={16} aria-hidden="true" />}
             {t('board.kanbanSection')} <span className={styles.limit}>{first.boardItemCount}</span>
           </button>
-          {boardOpen && <div className={styles.rowList}>{first.boardItems.map((c) => <Row key={c.key} card={c} menu={[]} onOpen={() => open(c.key)} />)}</div>}
+          {boardOpen && <div className={styles.rowList}>{first.boardItems.map((c) => <Row key={c.key} card={c} display={first.display} menu={[]} onOpen={() => open(c.key)} />)}</div>}
         </>
       )}
       <h2 className={styles.sectionHeader} style={{ cursor: 'default' }}>{first.backlogColumnName || t('board.backlogHeading')} <span className={styles.limit}>{first.backlogCount}</span></h2>
       {items.length === 0 ? <p className={styles.meta}>{t('board.backlogEmpty')}</p> : (
-        <div className={styles.rowList}>{items.map((c, i) => <Row key={c.key} card={c} menu={rowMenu(c, i)} onOpen={() => open(c.key)} />)}</div>
+        <div className={styles.rowList}>{items.map((c, i) => <Row key={c.key} card={c} display={first.display} menu={rowMenu(c, i)} onOpen={() => open(c.key)} />)}</div>
       )}
       {query.hasNextPage && <Button loading={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>{t('board.backlogLoadMore')}</Button>}
       {first.canEdit && <InlineCreate spaceKey={board.spaceKey} />}

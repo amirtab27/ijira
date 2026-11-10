@@ -120,6 +120,15 @@ describe('Kanban board', () => {
 });
 
 describe('Kanban backlog', () => {
+  it('rows show the card layout, custom values as Name: value', async () => {
+    mock({
+      'GET /api/v1/boards/4': () => ({ status: 200, body: boardDto({ kanbanBacklog: true }) }),
+      'GET /api/v1/boards/4/backlog': () => ({ status: 200, body: { boardColumnId: null, boardColumnName: null, boardItems: [], boardItemCount: 0, moveToStatusId: null, backlogColumnName: 'Backlog', items: [{ ...card(1), custom: { 12: 'High' } }], backlogCount: 1, nextCursor: null, canEdit: false, display: { ...display, cardFields: ['cf:12'], cardFieldInfo: [{ id: 12, name: 'Severity', type: 'select' }] } } }),
+    });
+    renderApp('/spaces/PTB/boards/4/backlog');
+    expect(await screen.findByText('Severity: High')).toBeInTheDocument();
+  });
+
   it('shows the Backlog tab when the setting is on, with ranked rows and the board section collapsed', async () => {
     const user = userEvent.setup();
     mock({

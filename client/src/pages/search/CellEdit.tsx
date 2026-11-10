@@ -19,7 +19,7 @@ function Cell({ label, display, children }: { label: string; display: ReactNode;
     else if (restore.current) { restore.current = false; button.current?.focus(); }
   }, [editing]);
   const close = () => { restore.current = true; setEditing(false); };
-  if (!editing) return <button ref={button} type="button" className={styles.cellButton} aria-label={`${label}: ${typeof display === 'string' ? display || t('item.add') : ''}`.replace(/: $/, '')} onClick={() => setEditing(true)}>{display || <span className={styles.small}>{t('item.add')}</span>}</button>;
+  if (!editing) return <button ref={button} type="button" className={styles.cellButton} onClick={() => setEditing(true)}><span className="sr-only">{label}: </span>{display || <span className={styles.small}>{t('item.add')}</span>}</button>;
   return (
     <div ref={box} onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } }}
       onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null) && !(e.relatedTarget as HTMLElement | null)?.closest('[role="listbox"], [data-radix-popper-content-wrapper]')) setEditing(false); }}>

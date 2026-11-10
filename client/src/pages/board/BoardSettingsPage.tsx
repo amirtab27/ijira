@@ -19,9 +19,9 @@ import styles from './board.module.css';
 
 type Settings = ApiSchemas['BoardSettingsDto'];
 
-/** Custom field definitions for the card layout and the estimate choice. Site admins can list them; for anyone else the list is empty. */
+/** Custom fields for the card layout and the estimate choice, from the lookup open to any signed-in person. */
 function useCustomFieldDefs() {
-  const q = useQuery({ queryKey: ['custom-fields', 'board-settings'], retry: false, staleTime: 5 * 60_000, queryFn: () => unwrap(api.GET('/api/v1/custom-fields', { params: { query: { limit: 200 } } })) });
+  const q = useQuery({ queryKey: ['custom-fields', 'lookup'], retry: false, staleTime: 5 * 60_000, queryFn: () => unwrap(api.GET('/api/v1/custom-fields/lookup')) });
   return q.data?.items ?? [];
 }
 type Section = 'general' | 'columns' | 'swimlanes' | 'quick-filters' | 'card-colours' | 'card-layout' | 'estimation' | 'working-days';

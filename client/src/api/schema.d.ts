@@ -2721,6 +2721,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/custom-fields/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Id, name and type of the custom fields that apply in spaces you can see, for search columns, card layout and estimate pickers
+         * @description Any signed-in person. Site admins get every field.
+         */
+        get: operations["lookupCustomFields"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/custom-fields": {
         parameters: {
             query?: never;
@@ -2879,6 +2899,10 @@ export interface components {
             functions: string[];
             /** @description A custom field (WI-03). */
             custom: boolean;
+            /** @description The custom field's id, for customFieldIds and cf:{id} columns; null for standard fields. */
+            id: number | null;
+            /** @description The custom field's type (text, select, ...); null for standard fields. */
+            customType: string | null;
         };
         IqlFunctionDto: {
             /** @example membersOf */
@@ -4688,6 +4712,16 @@ export interface components {
             query: string;
             description?: string | null;
         };
+        CardFieldInfoDto: {
+            id: number;
+            /** @example Severity */
+            name: string;
+            /**
+             * @description The custom field type; tells the card how to format the value.
+             * @example select
+             */
+            type: string;
+        };
         /** @enum {string} */
         EstimationStatistic: "original_estimate" | "story_points" | "issue_count" | "custom_field";
         BoardDisplayDto: {
@@ -4701,6 +4735,10 @@ export interface components {
             quickFilters: components["schemas"]["QuickFilterDto"][];
             /** @description Extra fields to show on cards of this page. */
             cardFields: string[];
+            /** @description Name and type of each custom field in cardFields (the cf:{id} entries), so a card can show "Name: value". Card custom values are keyed by id. */
+            cardFieldInfo: components["schemas"]["CardFieldInfoDto"][];
+            /** @description The custom field used as the estimate, when estimationStatistic is custom_field; its value is custom.estimate on cards. */
+            estimateField: (components["schemas"]["CardFieldInfoDto"] | null) & components["schemas"]["CardFieldInfoDto"];
             estimationStatistic: components["schemas"]["EstimationStatistic"];
             timeTracking: boolean;
         };
@@ -4741,6 +4779,8 @@ export interface components {
             backlogCount: number;
             nextCursor: string | null;
             canEdit: boolean;
+            /** @description Card layout for the backlog page (SC-19). Cards carry custom values for it. */
+            display: components["schemas"]["BoardDisplayDto"];
         };
         ReleaseItemDto: {
             key: string;
@@ -5580,6 +5620,15 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             finishedAt: string | null;
+        };
+        CustomFieldLookupItemDto: {
+            id: number;
+            name: string;
+            type: components["schemas"]["CustomFieldType"];
+        };
+        CustomFieldLookupDto: {
+            /** @description Name order. */
+            items: components["schemas"]["CustomFieldLookupItemDto"][];
         };
         CustomFieldDto: {
             id: number;
@@ -16760,6 +16809,34 @@ export interface operations {
             };
             /** @description Not found, or not visible to this user */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    lookupCustomFields: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomFieldLookupDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -114,6 +114,21 @@ Status: Done = automated and passing on the delivered baseline. Pending = waits 
 | FE-12 pieces | Time tracking panel, Log work "1h 30m" cuts remaining to 30 | same | Done (estimate editing and the timesheet screen not covered) |
 | PO note: Scrum columns customisable | API as board administrator, Administer space, Member and Viewer (refused): rename, reorder (last column decides completion, P-07), delete (statuses hidden, items stay, count for admins, sprint treats hidden as open), add (starts empty, no status created), WIP limits (min above max refused, breach never blocks), stale edit; screens: rename, reorder, delete with Hidden panel count, add column and give it a hidden status, WIP limits, Members have no menu | `api/scrum-columns`, `ui/scrum-columns` | Done; DEF-008, DEF-009, DEF-010 open (the UI menu items are only reachable by dispatching the click) |
 
+### 3.3d Gate 1 and Phase 2 backend retest, commit 2d1f9e5 (2026-11-09), progress log
+| Area | Check | Where | Status |
+|------|-------|-------|--------|
+| Retest DEF-005 to DEF-010 | Statuses page permission, drag announcement, Enter in search, column menu pointer clicks, Configure columns by URL | existing UI specs, `test.fail` markers removed | DEF-006, 007, 008, 009 fixed; DEF-005 fixed for Statuses, workflow list still shows to ordinary Users; DEF-010 not retested |
+| P-61 to P-64 | New column creates a status through a space-owned workflow copy; default untouched; name clash 409; atomic failure; warnings (P-63 delete with active-sprint items, P-64 last column) preview and save, never block | `api/columns-p62-p64` | Done |
+| SP-01 template choice | Scrum and Kanban templates each make a board of that type | same | Done (API); the dialog's template choice is pending until the screen lands |
+| SE-03 IQL | Table test over fields, operators, functions, dates, ORDER BY; validation with positions; metadata and values scoped; injection probes; paging | `api/be9-iql-filters-groups` | Done |
+| U-GRP, SE-04 | Groups (admins only, names only for others, P-29, P-58), saved filters (validation, sharing levels, tabs, stars, boards that follow a filter, FILTER_IN_USE) | same | Done; DEF-011 open (name uniqueness ignores case) |
+| WI-11 bulk | Status, assignee, labels, priority, sprint, delete; preview; per-item rights; 1,000 cap and 1,000-item job; no move or archive | `api/be14-bulk-csv-pages` | Done |
+| SE-02 CSV | Columns, order, quoting, formula escaping including tab and carriage return, 10,000 cap and headers, signed-out refused, visibility | same | Done |
+| IN-03 | Linked pages: http and https only, duplicates, rights, history | same | Done |
+| WI-03 custom fields | 11 types, names, options, contexts, type screen (shown, required, order), values and refusals, defaults, clone, delete, estimate use, IQL, search, CSV | `api/be10-custom-fields` | Done |
+| JIP scenarios 1 to 7 | End to end through the API | `api/jip-scenarios` | Done |
+| Scenario 8 | Admin setup rehearsal on screen | `ui/fe4-workflows` | Done |
+
 ### 3.4 Later packages
 Work items, boards, search, For you, Summary, Release (P-46), board delete (P-37, P-47) wait for BE-4 to BE-7. Phase 2 (QA-3 to QA-5) is out of the current slice.
 

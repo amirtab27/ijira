@@ -82,8 +82,8 @@ export function SearchPage() {
   const [chosen, setChosen] = useState<string[]>(() => {
     try { const saved = JSON.parse(localStorage.getItem('ijira.search.columns') ?? 'null') as string[] | null; return saved?.length ? saved : DEFAULT_COLUMNS; } catch { return DEFAULT_COLUMNS; }
   });
-  // Custom fields are columns too (BE-10). Their ids come from the admin list, so only site admins can add them.
-  const customDefs = useQuery({ queryKey: ['custom-fields', 'columns'], enabled: me?.siteRole === 'admin', staleTime: 5 * 60_000, retry: false, queryFn: () => unwrap(api.GET('/api/v1/custom-fields', { params: { query: { limit: 200 } } })) });
+  // Custom fields are columns too (BE-10), from the lookup open to any signed-in person.
+  const customDefs = useQuery({ queryKey: ['custom-fields', 'lookup'], staleTime: 5 * 60_000, retry: false, queryFn: () => unwrap(api.GET('/api/v1/custom-fields/lookup')) });
   const customCols = customDefs.data?.items ?? [];
   const customIds = chosen.filter((c) => c.startsWith('cf:')).map((c) => Number(c.slice(3))).filter((id) => customCols.some((f) => f.id === id)).slice(0, 20);
   const results = useQuery({

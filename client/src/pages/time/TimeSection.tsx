@@ -71,7 +71,7 @@ export function TimeSection({ item }: { item: WorkItem }) {
         <Popover
           aria-label={t('time.editTitle')} open={open}
           onOpenChange={(o) => { setOpen(o); if (o) { setOriginal(own.original !== null ? formatDuration(own.original) : ''); setRemaining(own.remaining !== null ? formatDuration(own.remaining) : ''); setError(undefined); } }}
-          trigger={<button type="button" className={styles.valueButton} style={{ display: 'block', textAlign: 'left' }} aria-label={t('time.editBar')}>{bar}</button>}
+          trigger={<button type="button" className={styles.valueButton} style={{ display: 'block', textAlign: 'left' }}><span className="sr-only">{t('time.editBar')} </span>{bar}</button>}
         >
           <div className={styles.form} style={{ minWidth: 260 }}>
             <DurationField label={t('time.original')} value={original} onValueChange={setOriginal} error={error} />

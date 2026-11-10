@@ -1,8 +1,9 @@
+import { ExternalLink } from 'lucide-react';
 import { useState } from 'react';
 import { ApiError, type ApiSchemas } from '../../api/client';
 import { Toggle, useToast } from '../../components';
 import { t } from '../../i18n';
-import { CustomControl, ValueDisplay, commitsOnBlur, isEmptyValue, validateValue } from '../customFields/values';
+import { CustomControl, URL_PATTERN, ValueDisplay, commitsOnBlur, isEmptyValue, validateValue } from '../customFields/values';
 import type { WorkItem } from './data';
 import { EditableRow, useUpdate } from './WorkItemView';
 import styles from './workItem.module.css';
@@ -27,7 +28,9 @@ export function CustomRow({ item, field, edit }: { item: WorkItem; field: ItemFi
   return (
     <EditableRow
       label={field.name} readOnly={!edit} empty={empty} requiredEmpty={field.required && empty}
-      display={<><ValueDisplay type={field.type} value={field.value} display={field.display} /></>}
+      display={field.type === 'url' ? String(field.value ?? '') : <ValueDisplay type={field.type} value={field.value} display={field.display} />}
+      after={field.type === 'url' && typeof field.value === 'string' && URL_PATTERN.test(field.value)
+        ? <a href={field.value} target="_blank" rel="noopener noreferrer" aria-label={t('customFields.openLink', { name: field.name })}><ExternalLink size={16} aria-hidden="true" /></a> : undefined}
     >
       {(close) => <CustomEditor field={field} update={update} close={close} spaceKey={item.spaceKey} />}
     </EditableRow>

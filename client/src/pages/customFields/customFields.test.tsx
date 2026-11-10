@@ -146,7 +146,7 @@ describe('custom fields on a work item', () => {
     expect(required).toHaveTextContent('Required');
     const more = screen.getByText('More fields').closest('details') as HTMLElement;
     expect(within(more).queryByText('Customer')).not.toBeInTheDocument();
-    expect(within(more).getByRole('link', { name: /https:\/\/example.com/ })).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(within(more).getByRole('link', { name: 'Open Link in a new tab' })).toHaveAttribute('rel', 'noopener noreferrer');
     await user.click(required);
     await user.type(await screen.findByLabelText(/^Customer/), 'ACME{Enter}');
     await waitFor(() => expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({ customFields: { 20: 'ACME' } }));
@@ -162,7 +162,7 @@ describe('custom fields on a work item', () => {
     expect(await screen.findByText('Customer is required.')).toBeInTheDocument();
     await user.keyboard('{Escape}');
     await user.click(screen.getByText('More fields'));
-    await user.click(await screen.findByRole('button', { name: /^Link Add/ }));
+    await user.click(await screen.findByRole('button', { name: /^Link:\s*Add/ }));
     await user.type(await screen.findByRole('textbox', { name: 'Link' }), 'ftp://x{Enter}');
     expect(await screen.findByText('Enter a web address starting with http:// or https://.')).toBeInTheDocument();
     expect(calls.some((c) => c.method === 'PATCH')).toBe(false);
@@ -214,10 +214,11 @@ describe('custom fields in the create dialog', () => {
 });
 
 describe('custom fields as search columns', () => {
-  it('a site admin can add a custom field column, and the search asks for it', async () => {
+  it('any signed-in person can add a custom field column from the lookup, and the search asks for it', async () => {
     const user = userEvent.setup();
     const row = { key: 'PTB-1', summary: 'Fix', spaceKey: 'PTB', spaceName: 'Portal', workType: { id: 2, name: 'Task', icon: 'check', color: 'task', level: 0 }, status: { id: 1, name: 'To Do', category: 'todo', isFinal: false }, priority: null, assignee: null, dueDate: null, updatedAt: '2026-10-01T00:00:00.000Z', viewedAt: null, custom: { 12: { value: 1, display: 'Red' } }, reporter: null, resolution: null, createdAt: '2026-10-01T00:00:00.000Z', resolvedAt: null, labels: [], sprint: null, parentKey: null, canEdit: false, canAssign: false, canTransition: false, canDelete: false };
-    const { calls } = mock(admin, {
+    const { calls } = mock(member, {
+      'GET /api/v1/custom-fields/lookup': () => ({ status: 200, body: { items: [{ id: 12, name: 'Team', type: 'select' }] } }),
       'GET /api/v1/iql/metadata': () => ({ status: 200, body: { fields: [], functions: [], keywords: [] } }),
       'POST /api/v1/iql/validate': () => ({ status: 200, body: { valid: true, errors: [] } }),
       'POST /api/v1/work-items/search': () => ({ status: 200, body: { total: 1, query: '', items: [row] } }),

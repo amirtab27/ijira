@@ -5,6 +5,18 @@ Owned by the tester. Format and rules are in PLAN.md section 6.3. Add new defect
 ## Open
 
 <!-- Template:
+### DEF-011: Saved filter names are not unique ignoring case
+- Severity: S4
+- Owner: BE
+- Requirement: SE-04; contract 0.11.0 ("Names are unique per owner ignoring case")
+- Work package: BE-9
+- Found: 2026-11-09, 2d1f9e5
+- Steps: 1. As one user, `POST /api/v1/filters` with name "CaseTest1" and a valid query. 2. Post another with name "CASETEST1".
+- Expected: 409 on the second.
+- Actual: 201; both exist. An exact repeat of the name is refused correctly.
+- Evidence: `e2e/tests/api/be9-iql-filters-groups.spec.ts`, "a second filter whose name differs only in case is refused", marked `test.fail` with this ID.
+- Status: Open
+
 ### DEF-010: Keyboard handling of the Configure columns column menu is off
 - Severity: S4
 - Owner: FE
@@ -15,55 +27,9 @@ Owned by the tester. Format and rules are in PLAN.md section 6.3. Add new defect
 - Expected: First item focused on open, ArrowDown moves down one item, Home goes to the first item and End to the last.
 - Actual: When opened from the Board menu route the first item is not focused at all; opened by URL it is focused, the first ArrowDown does not move (stays on "Move left"), Home goes to the last item ("Delete") and End to the first.
 - Evidence: probe run 2026-11-05 (not kept as a test: the focus start differs by route).
-- Status: Open
+- Status: Open (partly fixed)
+- Retest 2026-11-09 on 2d1f9e5: ArrowDown moves item by item and Home goes to the first item. The menu itself holds focus on open (the first item is not focused), and End does not move to the last item (Delete). Minor.
 
-### DEF-009: Configure columns opens for people who may not configure columns
-- Severity: S4
-- Owner: FE
-- Requirement: WF-08, US-07 (Administer space or board administrator only); board-admin.md
-- Work package: FE-7
-- Found: 2026-11-05, 07a70ac
-- Steps: 1. Sign in as a plain Member (or Viewer) of a space. 2. Open `/spaces/KEY/boards/ID?dialog=columns`.
-- Expected: No dialog (the Board menu has no Configure columns item for them).
-- Actual: The dialog opens and shows the columns. The API refuses any change with 403, so nothing can be altered, but the screen offers controls that fail.
-- Evidence: `e2e/tests/ui/scrum-columns.spec.ts`, "a plain Member cannot open the Configure columns dialog by URL", marked `test.fail` with this ID.
-- Status: Open
-
-### DEF-008: Column menu items in Configure columns cannot be clicked
-- Severity: S3
-- Owner: FE
-- Requirement: WF-08 ("All column operations"); the PO note that the To Do, In Progress and Done columns of a Scrum board are customisable (reorder and delete)
-- Work package: FE-7
-- Found: 2026-11-05, 07a70ac (Scrum and Kanban boards alike)
-- Steps: 1. Sign in as a space Administrator. 2. Board menu, Configure columns. 3. Click a column's "More actions" button. 4. Try to click Move left, Move right or Delete.
-- Expected: The item runs: the column moves or is deleted.
-- Actual: The menu opens but a pointer click does nothing: the dialog overlay (z-index 400) sits above the menu (z-index 300) and "intercepts pointer events" (Playwright's actionability check names the overlay). Rename, Add column, WIP limits and the radio buttons work; reorder and delete cannot be done with a mouse. Keyboard works only partly (DEF-010). With a click dispatched on the element, both actions work and the API result is right, so the logic is sound.
-- Evidence: `e2e/tests/ui/scrum-columns.spec.ts`, "the column menu items can be clicked with a pointer", marked `test.fail` with this ID.
-- Status: Open
-
-### DEF-007: Enter in the global search before the results arrive does nothing
-- Severity: S4
-- Owner: FE
-- Requirement: SE-01; global-search.md ("Enter with nothing highlighted, text an existing key: jumps to it")
-- Work package: FE-8
-- Found: 2026-11-05, 07a70ac
-- Steps: 1. Type an existing key, such as PTB-60, into the search field and press Enter at once.
-- Expected: The item opens.
-- Actual: Nothing happens while the result list is still loading; once the list shows the key row, Enter jumps correctly (tested). A fast typist who presses Enter immediately lands nowhere.
-- Evidence: `e2e/tests/ui/fe6-fe8-collab-search.spec.ts`, "Enter straight after typing an existing key", marked `test.fail` with this ID.
-- Status: Open
-
-### DEF-006: The keyboard drag announcement names the column by an internal id
-- Severity: S3
-- Owner: FE
-- Requirement: N-A11Y (keyboard path for drag, announced to assistive technology); kanban-board.md drag states
-- Work package: FE-7
-- Found: 2026-11-03, HEAD 35b1208
-- Steps: 1. Open a Kanban board. 2. Focus a card, press Space, then ArrowRight until it is over another column. 3. Read the live region (`[id^=DndLiveRegion]`), or listen with a screen reader. 4. Press Space to drop.
-- Expected: The announcement says which column or status the card is over and where it moved, as the FE-0 preview does ("PTB-61 moved to doing.").
-- Actual: "QYCUPBUT-1 is over 71." and "QYCUPBUT-1 moved to 71.": the id of the drop zone (a status id) is spoken instead of its name. Same on a multi-status column.
-- Evidence: `e2e/tests/ui/fe5-fe7-items-board.spec.ts`, "the drag announcement names the column", marked `test.fail` with this ID.
-- Status: Open
 
 ### DEF-005: Statuses and Workflows pages do not follow the permission rule for ordinary Users
 - Severity: S3
@@ -75,7 +41,8 @@ Owned by the tester. Format and rules are in PLAN.md section 6.3. Add new defect
 - Expected: Both show the permission-denied page, as /settings/users does.
 - Actual: /settings/statuses shows "Something went wrong" (a server-error page, with Try again). /settings/workflows shows the full list, including a "Create workflow" button; the API refuses the action (403), so no data is exposed, but the page contradicts the spec. (workflow-admin.md also describes a read-only editor for space admins, so the list may be intended to stay readable: the designer should say which.)
 - Evidence: `e2e/tests/ui/fe4-workflows.spec.ts`, the two "ordinary User sees the no-access page" tests, marked `test.fail` with this ID.
-- Status: Open
+- Status: Open (partly fixed)
+- Retest 2026-11-09 on 2d1f9e5: /settings/statuses now shows the no-access page to an ordinary User (fixed, test now normal). /settings/workflows still lists the workflows with a Create workflow button; the test marked DEF-005 still fails as expected. Open product question: workflow-admin.md says "Site admins only" for the route but also lets space admins open the editor read-only. The designer should say which.
 
 
 ### DEF-002: Customize sidebar is absent although shell.md section 2 lists it with FE-1
@@ -144,3 +111,55 @@ Owned by the tester. Format and rules are in PLAN.md section 6.3. Add new defect
 - Evidence: `e2e/tests/ui/fe2-fe3-admin.spec.ts`, "does not claim No boards", marked `test.fail` with this ID; remove the marker when fixed.
 - Status: Closed
 - Retest: Retested 2026-11-05 on 07a70ac: a space opens on its board and no "No boards" text shows. Test is now a normal test.
+
+### DEF-006: The keyboard drag announcement names the column by an internal id
+- Severity: S3
+- Owner: FE
+- Requirement: N-A11Y (keyboard path for drag, announced to assistive technology); kanban-board.md drag states
+- Work package: FE-7
+- Found: 2026-11-03, HEAD 35b1208
+- Steps: 1. Open a Kanban board. 2. Focus a card, press Space, then ArrowRight until it is over another column. 3. Read the live region (`[id^=DndLiveRegion]`), or listen with a screen reader. 4. Press Space to drop.
+- Expected: The announcement says which column or status the card is over and where it moved, as the FE-0 preview does ("PTB-61 moved to doing.").
+- Actual: "QYCUPBUT-1 is over 71." and "QYCUPBUT-1 moved to 71.": the id of the drop zone (a status id) is spoken instead of its name. Same on a multi-status column.
+- Evidence: `e2e/tests/ui/fe5-fe7-items-board.spec.ts`, "the drag announcement names the column", marked `test.fail` with this ID.
+- Status: Closed
+- Retest: Retested 2026-11-09 on 2d1f9e5: the drag announcement names the column. Test is now a normal test.
+
+### DEF-007: Enter in the global search before the results arrive does nothing
+- Severity: S4
+- Owner: FE
+- Requirement: SE-01; global-search.md ("Enter with nothing highlighted, text an existing key: jumps to it")
+- Work package: FE-8
+- Found: 2026-11-05, 07a70ac
+- Steps: 1. Type an existing key, such as PTB-60, into the search field and press Enter at once.
+- Expected: The item opens.
+- Actual: Nothing happens while the result list is still loading; once the list shows the key row, Enter jumps correctly (tested). A fast typist who presses Enter immediately lands nowhere.
+- Evidence: `e2e/tests/ui/fe6-fe8-collab-search.spec.ts`, "Enter straight after typing an existing key", marked `test.fail` with this ID.
+- Status: Closed
+- Retest: Retested 2026-11-09 on 2d1f9e5: Enter straight after typing an existing key jumps. Test is now a normal test.
+
+### DEF-008: Column menu items in Configure columns cannot be clicked
+- Severity: S3
+- Owner: FE
+- Requirement: WF-08 ("All column operations"); the PO note that the To Do, In Progress and Done columns of a Scrum board are customisable (reorder and delete)
+- Work package: FE-7
+- Found: 2026-11-05, 07a70ac (Scrum and Kanban boards alike)
+- Steps: 1. Sign in as a space Administrator. 2. Board menu, Configure columns. 3. Click a column's "More actions" button. 4. Try to click Move left, Move right or Delete.
+- Expected: The item runs: the column moves or is deleted.
+- Actual: The menu opens but a pointer click does nothing: the dialog overlay (z-index 400) sits above the menu (z-index 300) and "intercepts pointer events" (Playwright's actionability check names the overlay). Rename, Add column, WIP limits and the radio buttons work; reorder and delete cannot be done with a mouse. Keyboard works only partly (DEF-010). With a click dispatched on the element, both actions work and the API result is right, so the logic is sound.
+- Evidence: `e2e/tests/ui/scrum-columns.spec.ts`, "the column menu items can be clicked with a pointer", marked `test.fail` with this ID.
+- Status: Closed
+- Retest: Retested 2026-11-09 on 2d1f9e5: a pointer click on Move left, Move right and Delete works. The reorder and delete tests now use real clicks.
+
+### DEF-009: Configure columns opens for people who may not configure columns
+- Severity: S4
+- Owner: FE
+- Requirement: WF-08, US-07 (Administer space or board administrator only); board-admin.md
+- Work package: FE-7
+- Found: 2026-11-05, 07a70ac
+- Steps: 1. Sign in as a plain Member (or Viewer) of a space. 2. Open `/spaces/KEY/boards/ID?dialog=columns`.
+- Expected: No dialog (the Board menu has no Configure columns item for them).
+- Actual: The dialog opens and shows the columns. The API refuses any change with 403, so nothing can be altered, but the screen offers controls that fail.
+- Evidence: `e2e/tests/ui/scrum-columns.spec.ts`, "a plain Member cannot open the Configure columns dialog by URL", marked `test.fail` with this ID.
+- Status: Closed
+- Retest: Retested 2026-11-09 on 2d1f9e5: a plain Member no longer gets the dialog by URL. Test is now a normal test.

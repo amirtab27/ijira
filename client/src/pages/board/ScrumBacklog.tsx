@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import type { DragEndEvent } from '@dnd-kit/core';
 import { api, unwrap, type ApiSchemas } from '../../api/client';
+import { cardExtras } from './CardView';
 import { useMe } from '../../app/session';
 import {
   Avatar, AvatarGroup, Button, Checkbox, DragDrop, DragHandleItem, DropdownMenu, DropZone, EmptyState, InlineEdit, Lozenge, MessageBanner, Select, Skeleton, Tag, TextField, Tooltip, useToast, type MenuEntry,
@@ -186,7 +187,7 @@ export function ScrumBacklog({ board }: { board: { id: number; spaceKey: string 
     const shown = rows.filter(matches);
     return shown.map((r) => (
       <DropZone key={r.key} id={`row:${r.key}`} invalid={!data.canEdit}>
-        <PlanRow row={r} statistic={statistic} canSelect={canManage} selected={selected.has(r.key)} anySelected={selected.size > 0} timeZone={me?.timeZone} draggable={data.canEdit}
+        <PlanRow row={r} display={data.display} statistic={statistic} canSelect={canManage} selected={selected.has(r.key)} anySelected={selected.size > 0} timeZone={me?.timeZone} draggable={data.canEdit}
           menu={rowMenu(r, sectionId, rows)} onToggle={() => toggleSelect(r.key)} onOpen={() => open(r.key)} />
       </DropZone>
     ));
@@ -331,11 +332,12 @@ function PlanCreate({ boardId, spaceKey, sprintId }: { boardId: number; spaceKey
   );
 }
 
-function PlanRow({ row, statistic, canSelect, selected, anySelected, timeZone, menu, onToggle, onOpen, draggable }: {
-  draggable?: boolean; row: Row; statistic: Planning['estimationStatistic']; canSelect: boolean; selected: boolean; anySelected: boolean; timeZone?: string; menu: MenuEntry[]; onToggle: () => void; onOpen: () => void;
+function PlanRow({ display, row, statistic, canSelect, selected, anySelected, timeZone, menu, onToggle, onOpen, draggable }: {
+  display?: Planning['display']; draggable?: boolean; row: Row; statistic: Planning['estimationStatistic']; canSelect: boolean; selected: boolean; anySelected: boolean; timeZone?: string; menu: MenuEntry[]; onToggle: () => void; onOpen: () => void;
 }) {
   const [expanded, setExpanded] = useState(false);
   const overdue = row.dueDate && !row.status.isFinal && row.dueDate <= todayDateOnly(new Date(), timeZone);
+  const extras = cardExtras(row, display);
   const estimate = estimateText(statistic, { minutes: row.originalEstimateMinutes, points: row.storyPoints, custom: row.custom?.estimate });
   return (
     <>
@@ -350,9 +352,10 @@ function PlanRow({ row, statistic, canSelect, selected, anySelected, timeZone, m
         <WorkTypeTile icon={row.workType.icon as never} color={row.workType.color as never} label={row.workType.name} />
         {row.flagged && <Flag size={16} role="img" aria-label={t('board.flagged')} className={styles.flagIcon} />}
         <span className={cx(styles.meta, row.status.isFinal && styles.struck)}>{row.key}</span>
-        <button type="button" className={styles.rowSummary} style={{ all: 'unset', cursor: 'pointer', flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} onClick={onOpen}>{row.summary}</button>
+        <button type="button" className={styles.rowSummaryButton} onClick={onOpen}>{row.summary}</button>
         {row.subtaskCount > 0 && <span className={styles.meta}>{t('scrum.subtasks', { count: row.subtaskCount })}</span>}
         {row.epic && <Tag>{row.epic.name}</Tag>}
+        {extras.map((x) => <span key={x.key} className={styles.meta}>{x.text}</span>)}
         <Lozenge category={LOZENGE[row.status.category]}>{row.status.name}</Lozenge>
         {row.dueDate && (overdue
           ? <span className={styles.overdue} aria-label={t('board.overdue', { date: formatDate(row.dueDate, { withYear: true }) })}><TriangleAlert size={16} aria-hidden="true" />{formatDate(row.dueDate)}</span>

@@ -32,6 +32,8 @@
 .rowList { display: flex; flex-direction: column; }
 .row { display: flex; align-items: center; gap: var(--space-150, 12px); min-height: 40px; padding: 0 var(--space-100); border-bottom: 1px solid var(--color-border-default); cursor: pointer; }
 .row:hover { background: var(--color-surface-hovered); }
+.rowSummaryButton { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: var(--radius-control); }
+.rowSummaryButton:hover { text-decoration: underline; }
 .rowSummary { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .struck { text-decoration: line-through; }
 .section { padding: 0 var(--space-300) var(--space-200); display: flex; flex-direction: column; gap: var(--space-100); }

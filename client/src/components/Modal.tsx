@@ -75,12 +75,12 @@ export function Modal({ open, onOpenChange, title, size = 'medium', children, fo
             }}
           >
             <PortalContainerProvider value={contentEl}>
-              <header className={styles.header}>
+              <div className={styles.header}>
                 <RD.Title className={styles.title}>{title}</RD.Title>
                 <RD.Close asChild>
                   <Button variant="icon" label={t('common.close')} disabled={submitting} icon={<X size={20} aria-hidden="true" />} />
                 </RD.Close>
-              </header>
+              </div>
               <fieldset className={styles.body} disabled={submitting}>
                 {error && <MessageBanner type="error">{error}</MessageBanner>}
                 {children}

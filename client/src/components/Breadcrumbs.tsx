@@ -13,7 +13,7 @@ export interface Crumb {
 }
 
 /** Spaces / Space / Parent / Key. Middle items collapse into a "…" menu when narrow. */
-export function Breadcrumbs({ items }: { items: Crumb[] }) {
+export function Breadcrumbs({ items, 'aria-label': ariaLabel }: { items: Crumb[]; /** Distinguishes a second trail on the page, such as the one in a side panel. */ 'aria-label'?: string }) {
   const listRef = useRef<HTMLOListElement>(null);
   const fullWidth = useRef(0);
   const [collapsed, setCollapsed] = useState(false);
@@ -41,7 +41,7 @@ export function Breadcrumbs({ items }: { items: Crumb[] }) {
   const shown = canCollapse ? [items[0], null, items[items.length - 1]] : items;
 
   return (
-    <nav aria-label={t('breadcrumb.label')}>
+    <nav aria-label={ariaLabel ?? t('breadcrumb.label')}>
       <ol ref={listRef} className={styles.list}>
         {shown.map((item, i) => (
           <Fragment key={item ? item.label : 'collapsed'}>

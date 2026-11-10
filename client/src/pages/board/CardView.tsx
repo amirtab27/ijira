@@ -41,7 +41,12 @@ export function cardColour(card: Card, display?: ApiSchemas['BoardDisplayDto']):
 }
 
 const FIELD_LABEL: Record<string, string> = { labels: 'Labels', due_date: 'Due date', fix_versions: 'Fix versions', components: 'Components', story_points: 'Story points', reporter: 'Reporter' };
-function extraValue(card: Card, f: string): string | null {
+/** What the card layout reads: boards cards and planning rows both have these. */
+interface ExtraSource {
+  labels: string[]; dueDate: string | null; fixVersions: string[]; components: string[]; storyPoints: number | null; reporter: { displayName: string } | null;
+  custom?: { [key: string]: string | null };
+}
+function extraValue(card: ExtraSource, f: string): string | null {
   switch (f) {
     case 'labels': return card.labels.join(', ') || null;
     case 'due_date': return card.dueDate ? formatDate(card.dueDate, { withYear: true }) : null;
@@ -52,13 +57,23 @@ function extraValue(card: Card, f: string): string | null {
     default: return f.startsWith('cf:') ? card.custom?.[f.slice(3)] ?? card.custom?.[f] ?? null : null;
   }
 }
+/** The "Name: value" lines the board's card layout asks for; fields with no value are left out (SC-19). */
+export function cardExtras(card: ExtraSource, display: ApiSchemas['BoardDisplayDto'] | undefined): Array<{ key: string; text: string }> {
+  const info = display?.cardFieldInfo ?? [];
+  return (display?.cardFields ?? []).flatMap((f) => {
+    const v = extraValue(card, f);
+    if (v === null) return [];
+    const name = FIELD_LABEL[f] ?? info.find((i) => `cf:${i.id}` === f)?.name;
+    return [{ key: f, text: name ? `${name}: ${v}` : v }];
+  });
+}
 
 export function CardView({ card, selected, isLast, timeZone, busy, showStatus, display }: CardViewProps) {
   const overdue = card.dueDate && !card.status.isFinal && card.dueDate <= todayDateOnly(new Date(), timeZone);
   const colour = cardColour(card, display);
   const statistic = display?.estimationStatistic;
   const estimate = statistic === 'story_points' ? (card.storyPoints === null ? '–' : String(card.storyPoints)) : statistic === 'original_estimate' ? (card.originalEstimateMinutes === null ? '–' : formatDuration(card.originalEstimateMinutes)) : statistic === 'custom_field' ? (card.custom?.estimate ?? '–') : null;
-  const extras = (display?.cardFields ?? []).map((f) => ({ f, v: extraValue(card, f) })).filter((x) => x.v !== null);
+  const extras = cardExtras(card, display);
   return (
     <div
       aria-busy={busy || undefined}
@@ -67,7 +82,7 @@ export function CardView({ card, selected, isLast, timeZone, busy, showStatus, d
       style={colour ? { borderLeft: `4px solid ${colour.colour}` } : undefined}
     >
       <p className={styles.summary}>{card.summary}</p>
-      {extras.map(({ f, v }) => <div key={f} className={styles.meta}>{FIELD_LABEL[f] ? `${FIELD_LABEL[f]}: ` : ''}{v}</div>)}
+      {extras.map((x) => <div key={x.key} className={styles.meta}>{x.text}</div>)}
       {card.epic && <div><Tag>{card.epic.name}</Tag></div>}
       <div className={styles.meta}>
         <WorkTypeTile icon={card.workType.icon as never} color={card.workType.color as never} label={card.workType.name} />

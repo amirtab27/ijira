@@ -113,7 +113,7 @@ function ItemBody({ item, form, boardId, onClose, onOpenFull }: { item: WorkItem
         <MessageBanner type="warning" action={item.permissions.delete ? <RestoreButton item={item} /> : undefined}>{t('item.archivedBanner')}</MessageBanner>
       )}
       <div className={styles.header}>
-        <Breadcrumbs items={crumbs} />
+        <Breadcrumbs items={crumbs} aria-label={form === 'panel' ? t('breadcrumb.panelLabel', { key: item.key }) : undefined} />
         <div className={styles.headerActions}>
           <Watchers item={item} />
           <Button variant="icon" size="compact" label={t('item.share')} icon={<Share2 size={16} aria-hidden="true" />} onClick={copyLink} />
@@ -359,8 +359,8 @@ export function TransitionDialog({ item, transition, onClose, onRun }: {
  * A Details row (work-item-view.md section 5): the value reads as text; click or Enter opens its
  * editor, which closes on Esc or when focus leaves. Empty values read "Add…".
  */
-export function EditableRow({ label, display, empty, readOnly, requiredEmpty, children }: {
-  label: string; display: ReactNode; empty?: boolean; readOnly?: boolean; /** A required field with no value: danger outline and "Required". */ requiredEmpty?: boolean; children: (close: () => void) => ReactNode;
+export function EditableRow({ label, display, empty, readOnly, requiredEmpty, after, children }: {
+  label: string; /** Beside the value button, such as an external link (a link can't sit inside the button). */ after?: ReactNode; display: ReactNode; empty?: boolean; readOnly?: boolean; /** A required field with no value: danger outline and "Required". */ requiredEmpty?: boolean; children: (close: () => void) => ReactNode;
 }) {
   const [editing, setEditing] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -391,13 +391,14 @@ export function EditableRow({ label, display, empty, readOnly, requiredEmpty, ch
     );
   } else {
     body = (
-      <button ref={trigger} id={buttonId} type="button" className={`${styles.valueButton} ${requiredEmpty ? styles.requiredEmpty : ''}`} aria-labelledby={`${labelId} ${buttonId}`} onClick={() => setEditing(true)}>
+      <button ref={trigger} id={buttonId} type="button" className={`${styles.valueButton} ${requiredEmpty ? styles.requiredEmpty : ''}`} onClick={() => setEditing(true)}>
+        <span className="sr-only">{label}: </span>
         {empty ? <span className={styles.small}>{t('item.add')}</span> : display}
         {requiredEmpty && <span className={styles.requiredText}>{t('customFields.requiredShort')}</span>}
       </button>
     );
   }
-  return (<div className={styles.detailRow}><div id={labelId} className={styles.detailLabel}>{label}</div><div>{body}</div></div>);
+  return (<div className={styles.detailRow}><div id={labelId} className={styles.detailLabel}>{label}</div><div style={after ? { display: 'flex', alignItems: 'center', gap: 'var(--space-050)' } : undefined}><div style={after ? { flex: 1, minWidth: 0 } : undefined}>{body}</div>{after}</div></div>);
 }
 
 const names = (list: Array<{ name: string }>) => list.map((x) => x.name).join(', ');

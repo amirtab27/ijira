@@ -66,6 +66,8 @@ export function SidePanel({ open, onOpenChange, title, children, loading, error,
           ref={panelRef}
           className={cx(styles.panel, variant === 'notification' && styles.fixed)}
           aria-describedby={undefined}
+          tabIndex={-1}
+          onOpenAutoFocus={(e) => { if (variant === 'notification') { e.preventDefault(); panelRef.current?.focus(); } }}
           onCloseAutoFocus={returnFocus}
           style={width ? { width } : undefined}
           onInteractOutside={(e) => { if (!closeOnOutsideClick) e.preventDefault(); }}
@@ -82,12 +84,12 @@ export function SidePanel({ open, onOpenChange, title, children, loading, error,
             onPointerDown={startResize}
             onKeyDown={resizeKeys}
           />}
-          <header className={styles.header}>
+          <div className={styles.header}>
             <RD.Title className={styles.title}>{title}</RD.Title>
             <RD.Close asChild>
               <Button variant="icon" label={t('common.close')} icon={<X size={20} aria-hidden="true" />} />
             </RD.Close>
-          </header>
+          </div>
           <div className={styles.body} aria-busy={loading || undefined}>
             {loading ? (
               <div className={styles.skeletons}><Skeleton height="var(--space-300)" /><Skeleton /><Skeleton /><Skeleton width="60%" /></div>
