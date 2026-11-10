@@ -40,7 +40,7 @@
   z-index: var(--z-index-menu);
   width: var(--radix-popover-trigger-width);
   min-width: 180px;
-  max-height: min(320px, var(--radix-popover-content-available-height));
+  max-height: max(120px, min(320px, var(--radix-popover-content-available-height)));
   overflow: auto;
   background: var(--color-surface-default);
   border-radius: var(--radius-container);

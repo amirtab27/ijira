@@ -4,6 +4,6 @@
   background: var(--color-surface-default);
   border-radius: var(--radius-container);
   box-shadow: var(--shadow-overlay);
-  max-height: var(--radix-popover-content-available-height);
+  max-height: max(120px, var(--radix-popover-content-available-height));
   overflow: auto;
 }

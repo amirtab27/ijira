@@ -27,7 +27,7 @@ export function Popover({ trigger, children, open, onOpenChange, align = 'start'
           className={cx(styles.popover, className)}
           align={align}
           sideOffset={4}
-          collisionPadding={8}
+          collisionBoundary={container ?? undefined} collisionPadding={8}
           aria-label={ariaLabel}
           {...contentProps}
         >

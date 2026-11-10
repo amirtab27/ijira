@@ -203,7 +203,7 @@ function Combobox({
               role="presentation"
               align="start"
               sideOffset={4}
-              collisionPadding={8}
+              collisionBoundary={container ?? undefined} collisionPadding={8}
               onOpenAutoFocus={(e) => e.preventDefault()}
               onCloseAutoFocus={(e) => e.preventDefault()}
               onInteractOutside={(e) => {

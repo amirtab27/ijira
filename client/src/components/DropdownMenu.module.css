@@ -2,7 +2,7 @@
   z-index: var(--z-index-menu);
   min-width: 180px;
   max-width: 320px;
-  max-height: var(--radix-dropdown-menu-content-available-height);
+  max-height: max(120px, var(--radix-dropdown-menu-content-available-height));
   padding: var(--space-050) 0;
   overflow: auto;
   background: var(--color-surface-default);

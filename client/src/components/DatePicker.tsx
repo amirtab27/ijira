@@ -195,7 +195,7 @@ export function DatePicker({ label, hideLabel, helper, error, required, disabled
               className={styles.popup}
               align="end"
               sideOffset={4}
-              collisionPadding={8}
+              collisionBoundary={container ?? undefined} collisionPadding={8}
               role="dialog"
               aria-label={t('datePicker.open')}
               onOpenAutoFocus={(e) => e.preventDefault()}

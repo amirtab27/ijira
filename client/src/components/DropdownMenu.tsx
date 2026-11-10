@@ -63,7 +63,7 @@ function Entries({ items }: { items: MenuEntry[] }) {
                 <ChevronRight size={16} aria-hidden="true" className={styles.end} />
               </RM.SubTrigger>
               <RM.Portal container={container}>
-                <RM.SubContent className={styles.menu} sideOffset={4} collisionPadding={8}>
+                <RM.SubContent className={styles.menu} sideOffset={4} collisionBoundary={container ?? undefined} collisionPadding={8}>
                   <Entries items={entry.items} />
                 </RM.SubContent>
               </RM.Portal>
@@ -102,7 +102,7 @@ export function DropdownMenu({ trigger, items, loading, emptyLabel, open, onOpen
     <RM.Root open={open} onOpenChange={onOpenChange}>
       <RM.Trigger asChild>{trigger}</RM.Trigger>
       <RM.Portal container={container}>
-        <RM.Content className={styles.menu} align={align} sideOffset={4} collisionPadding={8} aria-busy={loading || undefined}>
+        <RM.Content className={styles.menu} align={align} sideOffset={4} collisionBoundary={container ?? undefined} collisionPadding={8} aria-busy={loading || undefined}>
           {header && <RM.Label className={styles.header}>{header}</RM.Label>}
           {loading ? (
             <div className={styles.loading}>
