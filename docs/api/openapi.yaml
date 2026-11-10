@@ -9103,6 +9103,519 @@ paths:
       summary: Progress and, when finished, the per-item result list of a bulk change. Only its starter can read it
       tags:
         - bulk
+  /api/v1/custom-fields:
+    get:
+      operationId: listCustomFields
+      parameters:
+        - name: cursor
+          required: false
+          in: query
+          description: Opaque; pass back nextCursor from the previous page.
+          schema:
+            type: string
+        - name: limit
+          required: false
+          in: query
+          schema:
+            minimum: 1
+            maximum: 200
+            default: 50
+            type: number
+        - name: search
+          required: false
+          in: query
+          schema:
+            maxLength: 100
+            type: string
+        - name: type
+          required: false
+          in: query
+          schema:
+            $ref: '#/components/schemas/CustomFieldType'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomFieldListDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Custom fields with the spaces they apply to and how many items hold a value. Site admins only
+      tags:
+        - custom-fields
+    post:
+      description: 409 NAME_TAKEN. 400 when the name is a standard field or query keyword, or a select field has no options.
+      operationId: createCustomField
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCustomFieldDto'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomFieldDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Create a field of one of the 11 types (WI-03). Site admins only
+      tags:
+        - custom-fields
+  /api/v1/custom-fields/{id}:
+    get:
+      operationId: getCustomField
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomFieldDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: One field with its options and how many items hold each. Site admins only
+      tags:
+        - custom-fields
+    patch:
+      description: >-
+        Options: send the whole ordered list; disable an option to retire it. 409 OPTION_IN_USE when a removed option is
+        held by work items.
+      operationId: updateCustomField
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCustomFieldDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomFieldDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Rename, describe, and edit the options of a select field. The type cannot change. Site admins only
+      tags:
+        - custom-fields
+    delete:
+      description: 409 FIELD_IN_USE_AS_ESTIMATE with details.boards. Saved queries that name it show an error when run.
+      operationId: deleteCustomField
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      responses:
+        '204':
+          description: ''
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Delete a field; its values stop appearing. Blocked while a board uses it as its estimate. Site admins only
+      tags:
+        - custom-fields
+  /api/v1/custom-fields/{id}/contexts:
+    get:
+      operationId: listCustomFieldContexts
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContextListDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: 'Where a field applies: space, work types and default. Site admins only'
+      tags:
+        - custom-fields
+    post:
+      description: Shows the field on those types. 409 CONTEXT_EXISTS when the space and type pair is covered already.
+      operationId: addCustomFieldContext
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateContextDto'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContextListDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Make a field apply to a space, to all its work types or to some. Site admins only
+      tags:
+        - custom-fields
+  /api/v1/custom-field-contexts/{id}:
+    patch:
+      operationId: updateCustomFieldContext
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateContextDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContextListDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Change the default value of a context. Site admins only
+      tags:
+        - custom-fields
+    delete:
+      operationId: removeCustomFieldContext
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      responses:
+        '204':
+          description: ''
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Stop a field applying there; its stored values are kept. Site admins only
+      tags:
+        - custom-fields
+  /api/v1/spaces/{key}/work-types/{typeId}/custom-fields:
+    get:
+      operationId: getWorkTypeCustomFields
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: typeId
+          required: true
+          in: path
+          schema:
+            type: number
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TypeFieldListDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: >-
+        The custom fields that apply to a work type: shown, required, order, options and context default (Fields page,
+        create dialog). Browse space
+      tags:
+        - custom-fields
+    put:
+      description: >-
+        A required field is always shown; a checkbox cannot be required. Existing items keep their values and are only
+        flagged.
+      operationId: saveWorkTypeCustomFields
+      parameters:
+        - name: key
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: typeId
+          required: true
+          in: path
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveTypeFieldsDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TypeFieldListDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Which custom fields a work type shows, which are required, and their order. Administer space
+      tags:
+        - custom-fields
 info:
   title: iJIRA API
   description: >-
@@ -9125,7 +9638,7 @@ info:
 
     - Durations: whole minutes. Where a person types the value, the request may carry the text form, such as 2w 4d 6h
     45m.
-  version: 0.12.0
+  version: 0.13.0
   contact: {}
 tags: []
 servers: []
@@ -11842,6 +12355,13 @@ components:
     CreateWorkItemDto:
       type: object
       properties:
+        customFields:
+          type: object
+          additionalProperties: true
+          description: >-
+            Custom field values by field id, for example {"12": 3}. Only fields that apply to the work type (GET
+            /spaces/{key}/work-types/{id}/custom-fields); null clears. Omitted fields take their context default on
+            create. Required ones: 400 REQUIRED_FIELD_MISSING.
         description:
           type:
             - string
@@ -11987,6 +12507,84 @@ components:
         - originalMinutes
         - remainingMinutes
         - loggedMinutes
+    CustomFieldType:
+      type: string
+      enum:
+        - text
+        - paragraph
+        - number
+        - date
+        - datetime
+        - select
+        - multiselect
+        - checkbox
+        - user
+        - url
+        - labels
+    OptionDto:
+      type: object
+      properties:
+        id:
+          type: number
+          description: Stored values refer to this; it never changes or gets reused.
+        name:
+          type: string
+        disabled:
+          type: boolean
+          description: Hidden from choosers while work items that hold it keep it (the way to retire an option).
+        itemCount:
+          type: number
+          description: Work items holding it.
+      required:
+        - id
+        - name
+        - disabled
+        - itemCount
+    ItemCustomFieldDto:
+      type: object
+      properties:
+        fieldId:
+          type: number
+        name:
+          type: string
+        type:
+          allOf:
+            - $ref: '#/components/schemas/CustomFieldType'
+        description:
+          type:
+            - string
+            - 'null'
+        required:
+          type: boolean
+          description: Required fields appear in Details and cannot be cleared.
+        options:
+          description: 'Select types: the options, disabled ones flagged.'
+          type: array
+          items:
+            $ref: '#/components/schemas/OptionDto'
+        value:
+          type:
+            - object
+            - 'null'
+          description: >-
+            text, paragraph, url: string. number: number. date: "YYYY-MM-DD". datetime: ISO instant. select: the option
+            id. multiselect: option ids. checkbox: boolean. user: user id. labels: strings. Null when empty. Send values
+            in this shape.
+          example: null
+        display:
+          type:
+            - string
+            - 'null'
+          description: The value as text (option names, person name, Yes or No), ready to show.
+      required:
+        - fieldId
+        - name
+        - type
+        - description
+        - required
+        - options
+        - value
+        - display
     OpenSprintState:
       type: string
       enum:
@@ -12170,6 +12768,13 @@ components:
         rank:
           type: string
           description: Position among its siblings; sorts in byte order.
+        customFields:
+          description: >-
+            The custom fields shown for this work type, in order, with their values (WI-03). Required ones belong in
+            Details; the rest in More fields.
+          type: array
+          items:
+            $ref: '#/components/schemas/ItemCustomFieldDto'
         sprint:
           description: >-
             The open sprint the item is in; a sub-task shows its parent's (A-06). Move it with POST
@@ -12249,6 +12854,7 @@ components:
         - rollup
         - flagged
         - rank
+        - customFields
         - sprint
         - childProgress
         - watcherCount
@@ -12264,6 +12870,13 @@ components:
     UpdateWorkItemDto:
       type: object
       properties:
+        customFields:
+          type: object
+          additionalProperties: true
+          description: >-
+            Custom field values by field id, for example {"12": 3}. Only fields that apply to the work type (GET
+            /spaces/{key}/work-types/{id}/custom-fields); null clears. Omitted fields take their context default on
+            create. Required ones: 400 REQUIRED_FIELD_MISSING.
         description:
           type:
             - string
@@ -13589,6 +14202,15 @@ components:
           type: array
           items:
             type: number
+        custom:
+          type: object
+          additionalProperties:
+            type:
+              - string
+              - 'null'
+          description: >-
+            Custom fields chosen in the card layout (cf:{id}), by field id, as text; and under the key estimate the
+            board's custom estimate field when it has one. Fields with no value are left out.
       required:
         - id
         - key
@@ -13612,6 +14234,7 @@ components:
         - swimlane
         - colorRule
         - quickFilters
+        - custom
     BoardDataColumnDto:
       type: object
       properties:
@@ -14000,41 +14623,22 @@ components:
       type: object
       properties:
         backlog:
+          description: >-
+            Extra fields on backlog rows, at most 3: labels, due_date, fix_versions, components, story_points, reporter,
+            or a custom field as cf:{id}.
           type: array
-          description: Extra fields on backlog rows, at most 3.
           items:
             type: string
-            enum:
-              - labels
-              - due_date
-              - fix_versions
-              - components
-              - story_points
-              - reporter
         activeSprints:
+          description: Extra fields on Active sprints cards, at most 3 (same choices).
           type: array
-          description: Extra fields on Active sprints cards, at most 3.
           items:
             type: string
-            enum:
-              - labels
-              - due_date
-              - fix_versions
-              - components
-              - story_points
-              - reporter
         board:
+          description: Extra fields on a Kanban board's cards, at most 3 (same choices).
           type: array
-          description: Extra fields on a Kanban board's cards, at most 3.
           items:
             type: string
-            enum:
-              - labels
-              - due_date
-              - fix_versions
-              - components
-              - story_points
-              - reporter
       required:
         - backlog
         - activeSprints
@@ -14187,38 +14791,20 @@ components:
       type: object
       properties:
         backlog:
+          description: labels, due_date, fix_versions, components, story_points, reporter, or cf:{id} for a custom field.
           type: array
           items:
             type: string
-            enum:
-              - labels
-              - due_date
-              - fix_versions
-              - components
-              - story_points
-              - reporter
         activeSprints:
+          description: labels, due_date, fix_versions, components, story_points, reporter, or cf:{id} for a custom field.
           type: array
           items:
             type: string
-            enum:
-              - labels
-              - due_date
-              - fix_versions
-              - components
-              - story_points
-              - reporter
         board:
+          description: labels, due_date, fix_versions, components, story_points, reporter, or cf:{id} for a custom field.
           type: array
           items:
             type: string
-            enum:
-              - labels
-              - due_date
-              - fix_versions
-              - components
-              - story_points
-              - reporter
     SaveEstimationDto:
       type: object
       properties:
@@ -14403,6 +14989,15 @@ components:
           type: array
           items:
             type: number
+        custom:
+          type: object
+          additionalProperties:
+            type:
+              - string
+              - 'null'
+          description: >-
+            Custom fields chosen in the card layout (cf:{id}), by field id, as text; and under the key estimate the
+            board's custom estimate field when it has one. Fields with no value are left out.
         subtaskCount:
           type: number
         subtasks:
@@ -14433,6 +15028,7 @@ components:
         - swimlane
         - colorRule
         - quickFilters
+        - custom
         - subtaskCount
         - subtasks
     SprintSectionDto:
@@ -15031,6 +15627,11 @@ components:
     QuerySearchDto:
       type: object
       properties:
+        customFieldIds:
+          description: Custom fields to return as columns (up to 20).
+          type: array
+          items:
+            type: number
         query:
           type: string
           maxLength: 5000
@@ -15048,6 +15649,23 @@ components:
           minimum: 0
           maximum: 100000
           default: 0
+    CustomCellDto:
+      type: object
+      properties:
+        value:
+          type:
+            - object
+            - 'null'
+          description: The stored value, in the shape of a work item's custom field value.
+          example: null
+        display:
+          type:
+            - string
+            - 'null'
+          description: The value as text, ready to show.
+      required:
+        - value
+        - display
     SearchRowDto:
       type: object
       properties:
@@ -15091,6 +15709,11 @@ components:
             - 'null'
           format: date-time
           description: Recent tab only.
+        custom:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/CustomCellDto'
+          description: The custom fields asked for with customFieldIds, by field id; fields with no value are left out.
         reporter:
           type:
             - object
@@ -15182,6 +15805,7 @@ components:
         - dueDate
         - updatedAt
         - viewedAt
+        - custom
         - reporter
         - resolution
         - createdAt
@@ -15236,38 +15860,15 @@ components:
           default: current
           description: 'current: the columns listed (or the default set); all: every standard field.'
         columns:
-          type: array
           description: >-
-            For current: the columns, in order. Default: type, key, summary, assignee, reporter, priority, status,
-            resolution, created, updated, due.
+            For current: the columns, in order: any of type, key, summary, description, space, assignee, reporter,
+            priority, status, resolution, created, updated, resolved, due, start, labels, components, fixVersions,
+            originalEstimate, remainingEstimate, timeSpent, storyPoints, sprint, parent, flagged, or a custom field as
+            "cf:{id}". Default: type, key, summary, assignee, reporter, priority, status, resolution, created, updated,
+            due.
+          type: array
           items:
             type: string
-            enum:
-              - type
-              - key
-              - summary
-              - description
-              - space
-              - assignee
-              - reporter
-              - priority
-              - status
-              - resolution
-              - created
-              - updated
-              - resolved
-              - due
-              - start
-              - labels
-              - components
-              - fixVersions
-              - originalEstimate
-              - remainingEstimate
-              - timeSpent
-              - storyPoints
-              - sprint
-              - parent
-              - flagged
         name:
           type: string
           maxLength: 80
@@ -16009,6 +16610,259 @@ components:
         - error
         - createdAt
         - finishedAt
+    CustomFieldDto:
+      type: object
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+        type:
+          description: Fixed once created.
+          allOf:
+            - $ref: '#/components/schemas/CustomFieldType'
+        description:
+          type:
+            - string
+            - 'null'
+          description: Shown as helper text under the field.
+        options:
+          description: Select types only, in order.
+          type: array
+          items:
+            $ref: '#/components/schemas/OptionDto'
+        spaceKeys:
+          description: Keys of the spaces it applies to.
+          type: array
+          items:
+            type: string
+        itemCount:
+          type: number
+          description: Work items with a value.
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - type
+        - description
+        - options
+        - spaceKeys
+        - itemCount
+        - createdAt
+    CustomFieldListDto:
+      type: object
+      properties:
+        nextCursor:
+          type:
+            - string
+            - 'null'
+          description: Null on the last page.
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CustomFieldDto'
+      required:
+        - nextCursor
+        - items
+    CreateCustomFieldDto:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+          description: Unique site-wide, ignoring case; not a standard field name or a query keyword.
+        type:
+          allOf:
+            - $ref: '#/components/schemas/CustomFieldType'
+        description:
+          type:
+            - string
+            - 'null'
+          maxLength: 200
+        options:
+          description: 'Select types: at least one option, in order. Names are unique within the field.'
+          type: array
+          items:
+            type: string
+      required:
+        - name
+        - type
+    OptionInputDto:
+      type: object
+      properties:
+        id:
+          type: number
+          description: An existing option to keep; omit for a new one.
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        disabled:
+          type: boolean
+          default: false
+      required:
+        - name
+    UpdateCustomFieldDto:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        description:
+          type:
+            - string
+            - 'null'
+          maxLength: 200
+        options:
+          description: >-
+            Select types: the whole ordered list. Options left out are deleted, which is refused (409 OPTION_IN_USE)
+            while work items hold them; disable instead.
+          type: array
+          items:
+            $ref: '#/components/schemas/OptionInputDto'
+    ContextDto:
+      type: object
+      properties:
+        id:
+          type: number
+        spaceKey:
+          type: string
+        spaceName:
+          type: string
+        workTypeId:
+          type:
+            - number
+            - 'null'
+          description: 'Null: all work types of the space.'
+        workTypeName:
+          type:
+            - string
+            - 'null'
+        defaultValue:
+          type:
+            - object
+            - 'null'
+          description: In the same shape as a value on a work item (an option id for select, and so on); null for none.
+          example: null
+      required:
+        - id
+        - spaceKey
+        - spaceName
+        - workTypeId
+        - workTypeName
+        - defaultValue
+    ContextListDto:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContextDto'
+      required:
+        - items
+    CreateContextDto:
+      type: object
+      properties:
+        spaceKey:
+          type: string
+          example: PTB
+        workTypeIds:
+          description: Work types of that space; empty or omitted means all work types.
+          type: array
+          items:
+            type: number
+        defaultValue:
+          type:
+            - object
+            - 'null'
+          description: Prefills new work items. Checked like a value.
+      required:
+        - spaceKey
+    UpdateContextDto:
+      type: object
+      properties:
+        defaultValue:
+          type:
+            - object
+            - 'null'
+          description: Null clears the default.
+    TypeFieldDto:
+      type: object
+      properties:
+        fieldId:
+          type: number
+        name:
+          type: string
+        type:
+          allOf:
+            - $ref: '#/components/schemas/CustomFieldType'
+        description:
+          type:
+            - string
+            - 'null'
+        options:
+          description: 'For choosers: filter out disabled ones.'
+          type: array
+          items:
+            $ref: '#/components/schemas/OptionDto'
+        shown:
+          type: boolean
+        required:
+          type: boolean
+          description: A required field is always shown.
+        canRequire:
+          type: boolean
+          description: False for a checkbox, which always has a value.
+        defaultValue:
+          type:
+            - object
+            - 'null'
+          description: The context default that prefills the create dialog.
+          example: null
+      required:
+        - fieldId
+        - name
+        - type
+        - description
+        - options
+        - shown
+        - required
+        - canRequire
+        - defaultValue
+    TypeFieldListDto:
+      type: object
+      properties:
+        items:
+          description: Shown fields in order, then the rest that apply to this work type.
+          type: array
+          items:
+            $ref: '#/components/schemas/TypeFieldDto'
+      required:
+        - items
+    TypeFieldInputDto:
+      type: object
+      properties:
+        fieldId:
+          type: number
+        required:
+          type: boolean
+      required:
+        - fieldId
+        - required
+    SaveTypeFieldsDto:
+      type: object
+      properties:
+        fields:
+          description: The shown fields, in order. Fields left out are hidden; their values are kept.
+          type: array
+          items:
+            $ref: '#/components/schemas/TypeFieldInputDto'
+      required:
+        - fields
     PageInfoDto:
       type: object
       properties:

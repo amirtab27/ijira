@@ -55,7 +55,9 @@ export class PlanningService {
   async view(boardId: number, user: AuthUser, limit = 50): Promise<PlanningDto> {
     const { board, context, spaceKey } = await this.scrum(boardId, user);
     const parsed = this.boards.parse(board, spaceKey);
-    const stat = (await this.db.selectFrom('boards').select('estimation_statistic').where('id', '=', boardId).executeTakeFirstOrThrow()).estimation_statistic;
+    const boardRow = await this.db.selectFrom('boards').select(['estimation_statistic', 'estimation_field_id']).where('id', '=', boardId).executeTakeFirstOrThrow();
+    const stat = boardRow.estimation_statistic;
+    const estimateField = boardRow.estimation_field_id;
 
     const sprintRows = (await this.db
       .selectFrom('sprints as sp')
@@ -74,12 +76,19 @@ export class PlanningService {
       const dto = await this.sprints.toDto(sprint, user);
       const effective = () => this.boards.cardSelect(this.db, board, parsed, user).where(inSprint(sprint.id));
       const agg = await effective()
-        .select(['s.category', sql<number>`count(*)::int`.as('n'), sql<number>`coalesce(sum(i.original_estimate_min), 0)::float8`.as('minutes'), sql<number>`coalesce(sum(i.story_points), 0)::float8`.as('points')])
+        .select([
+          's.category',
+          sql<number>`count(*)::int`.as('n'),
+          sql<number>`coalesce(sum(i.original_estimate_min), 0)::float8`.as('minutes'),
+          sql<number>`coalesce(sum(i.story_points), 0)::float8`.as('points'),
+          // SC-20: a numeric custom field as the estimate.
+          sql<number>`coalesce(sum((SELECT (cv.value #>> '{}')::numeric FROM custom_field_values cv WHERE cv.work_item_id = i.id AND cv.field_id = ${estimateField ?? 0}::int AND jsonb_typeof(cv.value) = 'number')), 0)::float8`.as('custom'),
+        ])
         .groupBy('s.category')
         .execute();
       const total = (cat: string) => {
         const r = agg.find((a) => a.category === cat);
-        const estimate = !r ? 0 : stat === 'original_estimate' ? r.minutes : stat === 'story_points' ? r.points : r.n;
+        const estimate = !r ? 0 : stat === 'original_estimate' ? r.minutes : stat === 'story_points' ? r.points : stat === 'custom_field' ? r.custom : r.n;
         return { count: r?.n ?? 0, estimate };
       };
       const totals: SprintTotalsDto = { todo: total('todo'), in_progress: total('in_progress'), done: total('done') };

@@ -84,7 +84,7 @@ export function customToField(c: CustomFieldDef): FieldDef {
   const kind = kindOf[c.type];
   const operators: Operator[] =
     kind === 'text' ? ['~', '!~', '=', '!=', ...EMPTY_OPS] : kind === 'number' || kind === 'date' ? [...COMPARE, ...EMPTY_OPS] : kind === 'bool' ? ['=', '!='] : [...SET_OPS, ...EMPTY_OPS];
-  return { name: c.name, aliases: [], kind, operators, sortable: kind === 'text' || kind === 'number' || kind === 'date', functions: kind === 'user' ? ['currentUser', 'membersOf'] : [], custom: c };
+  return { name: c.name, aliases: [], kind, operators, sortable: ['text', 'paragraph', 'number', 'date', 'datetime', 'select', 'url'].includes(c.type), functions: kind === 'user' ? ['currentUser', 'membersOf'] : [], custom: c };
 }
 
 export function allFields(): FieldDef[] {
@@ -365,27 +365,82 @@ function compileCondition(c: Condition, def: FieldDef, ctx: Ctx): RawBuilder<boo
   }
 }
 
-// Custom fields arrive with BE-10, which replaces these two.
-export const customHooks: {
-  condition: (c: Condition, op: Operator, values: Value[], def: FieldDef, ctx: Ctx) => RawBuilder<boolean>;
-  empty: (field: CustomFieldDef) => RawBuilder<boolean>;
-  sort: (field: CustomFieldDef) => RawBuilder<unknown>;
-} = {
-  condition: (c) => {
-    throw IqlError.at(c.fieldPos, `Field '${c.field}' can't be searched yet.`);
-  },
-  empty: () => sql<boolean>`false`,
-  sort: () => sql`NULL`,
-};
-const customCondition = (c: Condition, op: Operator, values: Value[], def: FieldDef, ctx: Ctx) => customHooks.condition(c, op, values, def, ctx);
-const customEmpty = (f: CustomFieldDef) => customHooks.empty(f);
+// ---------- Custom fields (WI-03) ----------
+// Values are jsonb in custom_field_values: text as a string, number as a number, date as "YYYY-MM-DD", datetime as an ISO
+// instant, select as an option id, multiselect as option ids, checkbox as a boolean, user as a user id, labels as strings.
+
+const cv = (id: number) => sql`(SELECT v.value FROM custom_field_values v WHERE v.work_item_id = i.id AND v.field_id = ${id}::int)`;
+const cvText = (id: number) => sql`(${cv(id)} #>> '{}')`;
+
+function customCondition(c: Condition, op: Operator, values: Value[], def: FieldDef, ctx: Ctx): RawBuilder<boolean> {
+  const f = def.custom!;
+  const neg = isNegative(op);
+  const wrap = (positive: RawBuilder<boolean>) => (neg ? negate(positive) : positive);
+  const strings = () => values.map((v) => {
+    if (v.kind === 'func') throw IqlError.at(v.pos, `The function ${v.name}() can't be used with ${def.name}.`);
+    return v.text;
+  });
+  switch (f.type) {
+    case 'text':
+    case 'paragraph':
+    case 'url': {
+      if (op === '=' || op === '!=') {
+        const eq = sql<boolean>`lower(${cvText(f.id)}) = lower(${strings()[0]})`;
+        return op === '=' ? eq : negate(eq);
+      }
+      const match = sql<boolean>`${cvText(f.id)} ILIKE ${`%${likeEscape(strings()[0])}%`}`;
+      return op === '!~' ? negate(match) : match;
+    }
+    case 'number': return sql<boolean>`(${cvText(f.id)})::numeric ${sql.raw(CMP[op])} ${numberOf(values[0])}::numeric`;
+    case 'date': {
+      const at = instant(values[0], def, ctx);
+      return compareDate(sql`(${cvText(f.id)})::date`, op, at, ctx);
+    }
+    case 'datetime': return compareTimestamp(sql`(${cvText(f.id)})::timestamptz`, op, instant(values[0], def, ctx));
+    case 'select': {
+      const names = lowerAll(strings());
+      const ids = sql`(SELECT (o->>'id')::int FROM custom_fields cf, jsonb_array_elements(cf.options) o WHERE cf.id = ${f.id}::int AND lower(o->>'name') = ANY(${names}::text[]))`;
+      return wrap(sql<boolean>`(${cvText(f.id)})::int IN ${ids}`);
+    }
+    case 'multiselect': {
+      const names = lowerAll(strings());
+      const ids = sql`(SELECT (o->>'id')::int FROM custom_fields cf, jsonb_array_elements(cf.options) o WHERE cf.id = ${f.id}::int AND lower(o->>'name') = ANY(${names}::text[]))`;
+      return wrap(sql<boolean>`EXISTS (SELECT 1 FROM jsonb_array_elements_text(coalesce(${cv(f.id)}, '[]'::jsonb)) e WHERE e::int IN ${ids})`);
+    }
+    case 'checkbox': {
+      const t = text(values[0]).toLowerCase();
+      if (!['true', 'false', 'yes', 'no'].includes(t)) throw IqlError.at(values[0].pos, `'${text(values[0])}' is not true or false.`);
+      const on = t === 'true' || t === 'yes';
+      const match = sql<boolean>`coalesce((${cvText(f.id)})::boolean, false) = ${on}::boolean`;
+      return op === '=' ? match : negate(match);
+    }
+    case 'user': return wrap(sql<boolean>`(${cvText(f.id)})::int IN ${userIds(values, def, ctx)}`);
+    case 'labels': return wrap(sql<boolean>`EXISTS (SELECT 1 FROM jsonb_array_elements_text(coalesce(${cv(f.id)}, '[]'::jsonb)) e WHERE lower(e) = ANY(${lowerAll(strings())}::text[]))`);
+  }
+  throw IqlError.at(c.fieldPos, `${def.name} can't be searched.`);
+}
+
+function customEmpty(f: CustomFieldDef): RawBuilder<boolean> {
+  const v = cv(f.id);
+  return sql<boolean>`(${v} IS NULL OR ${v} = 'null'::jsonb OR ${v} = '""'::jsonb OR ${v} = '[]'::jsonb${f.type === 'checkbox' ? sql` OR ${v} = 'false'::jsonb` : sql``})`;
+}
+
+function customSort(f: CustomFieldDef): RawBuilder<unknown> {
+  switch (f.type) {
+    case 'number': return sql`(${cvText(f.id)})::numeric`;
+    case 'date': return sql`(${cvText(f.id)})::date`;
+    case 'datetime': return sql`(${cvText(f.id)})::timestamptz`;
+    case 'select': return sql`(SELECT lower(o->>'name') FROM custom_fields cf, jsonb_array_elements(cf.options) o WHERE cf.id = ${f.id}::int AND (o->>'id')::int = (${cvText(f.id)})::int)`;
+    default: return sql`lower(${cvText(f.id)})`;
+  }
+}
 
 export { compileCondition };
 
 // ---------- Sorting ----------
 
 export function sortExpression(def: FieldDef): RawBuilder<unknown> {
-  if (def.custom) return customHooks.sort(def.custom);
+  if (def.custom) return customSort(def.custom);
   switch (def.name) {
     case 'key': return sql`(SELECT sp.key FROM spaces sp WHERE sp.id = i.space_id) || lpad(i.number::text, 9, '0')`;
     case 'summary': return sql`lower(i.summary)`;

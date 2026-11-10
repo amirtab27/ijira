@@ -70,6 +70,15 @@ describe('Phase 1 seed (BE-8)', () => {
     expect(used.map((u: { name: string }) => u.name).sort()).toEqual(['Done', 'In Progress', 'To Do']);
   });
 
+  it('seeds the 14 team custom fields with placeholder options and some values (WI-03, P-15)', async () => {
+    const fields = await db.selectFrom('custom_fields').select(['name', 'type']).where('deleted_at', 'is', null).orderBy('id').execute();
+    expect(fields).toHaveLength(14);
+    expect(fields.map((f: { name: string }) => f.name)).toEqual(expect.arrayContaining(['Delivery Unit', 'Customer', 'Customer (Single)', 'Work Category', 'AI Usage (Dev)', 'Number of Cycles', 'Cycle 1 Pass Test Case Count', 'Cycle 3 Fail Test Case Count', 'Total Number of Test Cases', 'Severity']));
+    expect(fields.find((f: { name: string }) => f.name === 'AI Usage (Dev)')!.type).toBe('text');
+    const values = await db.selectFrom('custom_field_values').select('field_id').execute();
+    expect(values.length).toBeGreaterThan(50);
+  });
+
   it('shows the epic at 21 of 27 done and the active sprint with 87 items', async () => {
     const priya = await as('priya.nair');
     const space = await priya.get(`/spaces/${SEED_SPACE}`);

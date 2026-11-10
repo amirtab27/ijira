@@ -1,7 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { ArrayMaxSize, IsArray, IsBoolean, IsEnum, IsInt, IsNumber, IsOptional, IsString, Length, Matches, Max, MaxLength, Min } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsBoolean, IsEnum, IsInt, IsNumber, IsObject, IsOptional, IsString, Length, Matches, Max, MaxLength, Min } from 'class-validator';
 import { DATE_ONLY, OmitOnly, Trim } from '../common/dto-helpers';
+import { ItemCustomFieldDto } from '../custom-fields/custom-fields.dto';
 import { PageInfoDto, PageQueryDto } from '../common/pagination';
 import { UserSummaryDto } from '../users/users.dto';
 
@@ -104,6 +105,7 @@ export class WorkItemDto {
   @ApiProperty({ type: TimeRollupDto, nullable: true, description: 'Separate totals including sub-tasks (TT-07); null without sub-tasks and for epics. Never add it to this item\'s own numbers.' }) rollup!: TimeRollupDto | null;
   @ApiProperty({ type: Boolean }) flagged!: boolean;
   @ApiProperty({ type: String, description: 'Position among its siblings; sorts in byte order.' }) rank!: string;
+  @ApiProperty({ type: [ItemCustomFieldDto], description: 'The custom fields shown for this work type, in order, with their values (WI-03). Required ones belong in Details; the rest in More fields.' }) customFields!: ItemCustomFieldDto[];
   @ApiProperty({ type: ItemSprintDto, nullable: true, description: 'The open sprint the item is in; a sub-task shows its parent\'s (A-06). Move it with POST /boards/{id}/sprint-items.' }) sprint!: ItemSprintDto | null;
   @ApiProperty({ type: ItemProgressDto, description: 'Zeroes for a sub-task.' }) childProgress!: ItemProgressDto;
   @ApiProperty({ type: Number }) watcherCount!: number;
@@ -164,6 +166,8 @@ const labelList = Transform(({ value }) => (Array.isArray(value) ? value.map(tex
 
 /** Fields that create and update share. null clears a field that may be empty; leaving it out keeps it. */
 export class ItemFieldsDto {
+  @ApiPropertyOptional({ type: 'object', additionalProperties: true, description: 'Custom field values by field id, for example {"12": 3}. Only fields that apply to the work type (GET /spaces/{key}/work-types/{id}/custom-fields); null clears. Omitted fields take their context default on create. Required ones: 400 REQUIRED_FIELD_MISSING.' })
+  @IsOptional() @IsObject() customFields?: Record<string, unknown>;
   @ApiPropertyOptional({ type: String, nullable: true, description: 'Rich text as HTML.', maxLength: 100000 }) @IsOptional() @IsString() @MaxLength(100000) description?: string | null;
   @ApiPropertyOptional({ type: [Number], description: 'Whom the description mentions with @. Active people who can see the space; each gets a Direct notification, and on edit only people newly mentioned.' })
   @OmitOnly() @IsArray() @ArrayMaxSize(50) @IsInt({ each: true }) descriptionMentionedUserIds?: number[];

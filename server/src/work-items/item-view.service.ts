@@ -3,6 +3,7 @@ import { sql } from 'kysely';
 import type { AuthUser } from '../auth/auth.types';
 import { PageInfoDto, decodeCursor, encodeCursor } from '../common/pagination';
 import { DATABASE, Database } from '../db/database.module';
+import { CustomFieldsService } from '../custom-fields/custom-fields.service';
 import type { SpaceContext } from '../spaces/space-access.service';
 import { SUMMARY_COLUMNS, toSummary } from '../users/users.service';
 import type { UserSummaryDto } from '../users/users.dto';
@@ -47,7 +48,10 @@ const statusDto = (r: StatusColumns): ItemStatusDto => ({ id: r.status_id, name:
 /** Builds what the item view and the child table show. */
 @Injectable()
 export class ItemViewService {
-  constructor(@Inject(DATABASE) private readonly db: Database) {}
+  constructor(
+    @Inject(DATABASE) private readonly db: Database,
+    private readonly custom: CustomFieldsService,
+  ) {}
 
   async users(ids: (number | null)[], db: Database = this.db): Promise<Map<number, UserSummaryDto>> {
     const wanted = [...new Set(ids.filter((i): i is number => i !== null))];
@@ -140,6 +144,7 @@ export class ItemViewService {
       rank: r.rank,
       sprint: sprint ? { id: sprint.id, name: sprint.name, state: sprint.state as 'future' | 'active' } : null,
       rollup: progress.total > 0 && r.type_level !== 1 ? await this.rollup(db, id) : null,
+      customFields: await this.custom.forItem(db, id, r.type_id),
       childProgress: progress,
       watcherCount: watching.n,
       watching: watching.mine ?? false,

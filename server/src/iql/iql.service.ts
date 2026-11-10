@@ -11,7 +11,7 @@ import { compileIql, conditions } from './compile';
 import { allFields, findField, FUNCTION_LIST } from './fields';
 import { IqlFieldDto, IqlIssueDto, IqlMetadataDto, IqlValueListDto, ValidationResultDto } from './iql.dto';
 import { parseIql } from './parser';
-import { iqlRuntime } from './runtime';
+import { CustomFieldDef, iqlRuntime } from './runtime';
 
 const issue = (e: IqlError): IqlIssueDto => ({ line: e.line, column: e.column, message: e.message.replace(/^Line \d+, column \d+: /, ''), text: e.message });
 
@@ -33,7 +33,8 @@ export class IqlService implements OnModuleInit {
 
   /** Called when custom fields change (BE-10). */
   async refreshCustomFields(): Promise<void> {
-    iqlRuntime.customFields = [];
+    const rows = await this.db.selectFrom('custom_fields').select(['id', 'name', 'type']).where('deleted_at', 'is', null).orderBy('id').execute();
+    iqlRuntime.customFields = rows.map((r) => ({ id: r.id, name: r.name, type: r.type as CustomFieldDef['type'] }));
   }
 
   /** Syntax, fields, operators and functions: no database. */
@@ -82,7 +83,7 @@ export class IqlService implements OnModuleInit {
     for (const c of conditions(query.where)) {
       if (!['=', '!=', 'in', 'not in'].includes(c.op)) continue;
       const def = findField(c.field, c.fieldPos);
-      if (def.custom) continue;
+      if (def.custom && !['select', 'multiselect', 'user'].includes(def.custom.type)) continue;
       for (const v of c.values) {
         if (v.kind === 'func') {
           if (v.name.toLowerCase() === 'membersof' && v.args[0] && !(await this.db.selectFrom('user_groups').select('id').where('deleted_at', 'is', null).where(sql<boolean>`lower(name) = lower(${v.args[0]})`).executeTakeFirst())) {
@@ -91,14 +92,18 @@ export class IqlService implements OnModuleInit {
           continue;
         }
         if (/^(empty|null)$/i.test(v.text)) continue;
-        if (!(await this.exists(def.name, def.kind, v, user))) errors.push(IqlError.at(v.pos, `Value '${v.text}' doesn't exist for ${def.name}.`));
+        if (!(await this.exists(def.name, def.kind, v, user, def.custom?.id))) errors.push(IqlError.at(v.pos, `Value '${v.text}' doesn't exist for ${def.name}.`));
       }
     }
     return errors;
   }
 
-  private async exists(field: string, kind: string, v: Extract<Value, { kind: 'word' | 'string' }>, user: AuthUser): Promise<boolean> {
+  private async exists(field: string, kind: string, v: Extract<Value, { kind: 'word' | 'string' }>, user: AuthUser, customId?: number): Promise<boolean> {
     const name = v.text.trim().toLowerCase();
+    if (customId !== undefined && kind === 'reference') {
+      const row = await this.db.selectFrom('custom_fields').select('options').where('id', '=', customId).executeTakeFirst();
+      return ((row?.options as { name: string }[] | undefined) ?? []).some((o) => o.name.toLowerCase() === name);
+    }
     const found = async (q: { executeTakeFirst(): Promise<unknown> }) => (await q.executeTakeFirst()) !== undefined;
     switch (field) {
       case 'type': return found(this.db.selectFrom('work_types as t').select('t.id').where('t.deleted_at', 'is', null).where(sql<boolean>`lower(t.name) = ${name}`).where(canSeeSpace(sql.ref('t.space_id'), user)).limit(1));
@@ -148,6 +153,10 @@ export class IqlService implements OnModuleInit {
         return plain(rows.rows);
       }
       default:
+        if (def.custom && def.kind === 'reference') {
+          const row = await this.db.selectFrom('custom_fields').select('options').where('id', '=', def.custom.id).executeTakeFirst();
+          return plain(((row?.options as { name: string; disabled?: boolean }[] | undefined) ?? []).filter((o) => !o.disabled && o.name.toLowerCase().startsWith(prefix.toLowerCase())).slice(0, 10).map((o) => ({ name: o.name })));
+        }
         if (def.kind === 'user') {
           const rows = await this.db.selectFrom('users').select(SUMMARY_COLUMNS).where('deleted_at', 'is', null).where('active', '=', true).where((eb) => eb.or([sql<boolean>`name ILIKE ${like}`, sql<boolean>`username ILIKE ${like}`])).orderBy(sql`lower(name)`).limit(10).execute();
           return { items: rows.map((r) => ({ value: r.username ?? r.name, detail: r.name, user: toSummary(r) })) };

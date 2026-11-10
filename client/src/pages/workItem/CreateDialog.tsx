@@ -10,6 +10,7 @@ import { t } from '../../i18n';
 import { WorkTypeTile, type UserSummary } from '../spaces/shared';
 import { itemUrl, useSpaceMeta } from './data';
 import { LabelsField, PersonField, PrioritySelect } from './fields';
+import { ItemPicker } from './ItemPicker';
 import styles from './workItem.module.css';
 
 export interface CreateOptions {
@@ -153,7 +154,8 @@ function CreateDialog({ options, onClose }: { options: CreateOptions; onClose: (
         <PrioritySelect label={t('createItem.priority')} priorities={meta.priorities} value={priority} onChange={setPriorityId} />
         <LabelsField label={t('createItem.labels')} value={labels} onChange={setLabels} />
         {!epic && (
-          <TextField label={t('createItem.parent')} required={subtask} helper={t('createItem.parentHelp')} value={parentKey} onValueChange={(v) => { setParentKey(v.toUpperCase()); setErrors((e) => ({ ...e, parent: '' })); }} error={errors.parent || undefined} />
+          <ItemPicker label={t('createItem.parent')} required={subtask} value={parentKey ? { key: parentKey } : null} clearable={!subtask} filter={subtask ? 'type != "Sub-task" AND type != Epic' : 'type = Epic'}
+            onChange={(p) => { setParentKey(p?.key ?? ''); setErrors((e) => ({ ...e, parent: '' })); }} error={errors.parent || undefined} />
         )}
         <DatePicker label={t('createItem.dueDate')} value={dueDate} onChange={setDueDate} />
         <DurationField label={t('createItem.originalEstimate')} value={estimate} onValueChange={setEstimate} error={errors.estimate} />

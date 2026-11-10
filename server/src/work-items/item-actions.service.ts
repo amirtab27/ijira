@@ -5,6 +5,7 @@ import type { AuthUser } from '../auth/auth.types';
 import { ApiError } from '../common/api-error';
 import { DATABASE, Database } from '../db/database.module';
 import type { WorkItems } from '../db/types';
+import { CustomFieldsService } from '../custom-fields/custom-fields.service';
 import { SpaceAccess, SpaceContext } from '../spaces/space-access.service';
 import { moveItems } from '../workflows/status-moves';
 import { checkParent, FieldChange, findItem, hierarchyError, initialStatus, isAssignableMember, ItemRow, join, nextRank, recordHistory, takeNumber } from './item-support';
@@ -21,6 +22,7 @@ export class ItemActionsService {
     private readonly audit: AuditService,
     private readonly access: SpaceAccess,
     private readonly views: ItemViewService,
+    private readonly custom: CustomFieldsService,
   ) {}
 
   private async locate(rawKey: string, user: AuthUser): Promise<{ item: ItemRow; context: SpaceContext }> {
@@ -191,6 +193,7 @@ export class ItemActionsService {
       .executeTakeFirstOrThrow();
     await trx.insertInto('item_components').columns(['work_item_id', 'component_id']).expression((eb) => eb.selectFrom('item_components').select([eb.val(row.id).as('work_item_id'), 'component_id']).where('work_item_id', '=', source.id)).execute();
     await trx.insertInto('item_versions').columns(['work_item_id', 'version_id', 'kind']).expression((eb) => eb.selectFrom('item_versions').select([eb.val(row.id).as('work_item_id'), 'version_id', 'kind']).where('work_item_id', '=', source.id)).execute();
+    await this.custom.copyValues(trx, source.id, row.id);
     await trx.insertInto('watchers').values({ work_item_id: row.id, user_id: actorId }).onConflict((oc) => oc.doNothing()).execute();
     if (initial.is_final) await moveItems(trx, [row.id], initial, null);
     await recordHistory(trx, row.id, actorId, [{ field: 'created', old: null, new: taken.key }]);
@@ -252,6 +255,8 @@ export class ItemActionsService {
         }
       }
       await trx.updateTable('work_items').set(set).where('id', '=', item.id).execute();
+      // Values of custom fields that do not apply to the new space or type are dropped, and history says so (WI-03).
+      changes.push(...(await this.custom.pruneUncovered(trx, item.id, target.space.id, type.id)));
       await recordHistory(trx, item.id, user.id, changes);
       if (status.id !== item.status_id) await moveItems(trx, [item.id], status, user.id);
 
@@ -348,6 +353,7 @@ export class ItemActionsService {
         changes.push({ field: 'parent', old: row.parent_id ? (keys.get(row.parent_id) ?? null) : null, new: parentId ? (keys.get(parentId) ?? null) : null });
       }
       await trx.updateTable('work_items').set({ type_id: type.id, parent_id: parentId }).where('id', '=', item.id).execute();
+      changes.push(...(await this.custom.pruneUncovered(trx, item.id, item.space_id, type.id)));
       await recordHistory(trx, item.id, user.id, changes);
       if (status.id !== item.status_id) await moveItems(trx, [item.id], status, user.id);
       await this.audit.record({ actorId: user.id, action: 'work_item.convert', entity: 'work_item', entityId: item.id, detail: { key: item.key, to: type.name } }, trx);

@@ -130,6 +130,7 @@ export class BoardCardDto {
   @ApiProperty({ type: Number, nullable: true, description: 'Index into display.swimlaneNames when swimlanes are by queries; null is "Everything else". Set on board data and planning rows.' }) swimlane!: number | null;
   @ApiProperty({ type: Number, nullable: true, description: 'Index into display.colorRules when colouring by queries; null for no match.' }) colorRule!: number | null;
   @ApiProperty({ type: [Number], description: 'Indexes into display.quickFilters that this card matches.' }) quickFilters!: number[];
+  @ApiProperty({ type: 'object', additionalProperties: { type: 'string', nullable: true }, description: 'Custom fields chosen in the card layout (cf:{id}), by field id, as text; and under the key estimate the board\'s custom estimate field when it has one. Fields with no value are left out.' }) custom!: Record<string, string | null>;
 }
 
 export class BoardDataColumnDto {

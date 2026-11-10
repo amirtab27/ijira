@@ -17,12 +17,14 @@ import { TimeSection } from '../time/TimeSection';
 import { Activity, mentionedIds } from './Activity';
 import { Attachments, AttachButton } from './Attachments';
 import { Links } from './Links';
+import { Watchers } from './Watchers';
 import { PageLinks } from './PageLinks';
 import { LogWorkDialog } from '../time/LogWorkDialog';
 import { useCreateDialog } from './CreateDialog';
 import { itemKey, itemUrl, useSpaceMeta, useWorkItem, type UserSummary, type WorkItem } from './data';
 import { LabelsField, PersonField, PrioritySelect, RefMultiSelect } from './fields';
 import { InlineCreate } from './InlineCreate';
+import { ItemPicker } from './ItemPicker';
 import styles from './workItem.module.css';
 
 export type ItemForm = 'page' | 'panel';
@@ -112,9 +114,7 @@ function ItemBody({ item, form, boardId, onClose, onOpenFull }: { item: WorkItem
       <div className={styles.header}>
         <Breadcrumbs items={crumbs} />
         <div className={styles.headerActions}>
-          <Tooltip content={t('item.watchers')}>
-            <Button variant="subtle" size="compact" aria-pressed={item.watching} icon={<Eye size={16} aria-hidden="true" />} onClick={() => void watch()} aria-label={`${item.watching ? t('item.stopWatching') : t('item.watch')}, ${t('item.watchers')} ${item.watcherCount}`}>{item.watcherCount}</Button>
-          </Tooltip>
+          <Watchers item={item} />
           <Button variant="icon" size="compact" label={t('item.share')} icon={<Share2 size={16} aria-hidden="true" />} onClick={copyLink} />
           <ItemMenu item={item} onCopyLink={copyLink} />
           {form === 'panel' && <Button variant="icon" size="compact" label={t('item.openFull')} icon={<Maximize2 size={16} aria-hidden="true" />} onClick={onOpenFull} />}
@@ -435,15 +435,10 @@ function Details({ item, edit }: { item: WorkItem; edit: boolean }) {
       {!isEpic(item) && (
         <EditableRow label={t('item.parent')} readOnly={!edit} empty={!item.parent} display={item.parent ? <Link to={itemUrl(item.parent.key)}>{item.parent.key}</Link> : null}>
           {(close) => (
-            <TextField
-              hideLabel label={t('item.parent')} value={parent} error={parentError} helper={t('item.parentHelp')}
-              onValueChange={(v) => { setParent(v.toUpperCase()); setParentError(undefined); }}
-              onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLElement).blur(); }}
-              onBlur={() => {
-                if (parent === (item.parent?.key ?? '')) { close(); return; }
-                if (!parent && item.workType.level === -1) { setParent(item.parent?.key ?? ''); close(); return; }
-                update({ parentKey: parent || null }).then(close).catch((e) => { setParentError(e instanceof ApiError && e.fieldError('parentKey') ? t('item.parentNotFound') : t('item.saveFailed')); });
-              }}
+            <ItemPicker
+              label={t('item.parent')} hideLabel value={item.parent ? { key: item.parent.key, summary: item.parent.summary } : null} exclude={item.key} error={parentError} clearable={item.workType.level !== -1}
+              filter={item.workType.level === -1 ? 'type != "Sub-task"' : 'type = Epic'}
+              onChange={(p) => { setParentError(undefined); update({ parentKey: p?.key ?? null }).then(close).catch((e) => setParentError(e instanceof ApiError && e.fieldError('parentKey') ? t('item.parentNotFound') : t('item.saveFailed'))); }}
             />
           )}
         </EditableRow>

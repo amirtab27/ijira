@@ -3,10 +3,11 @@ import { X } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, ApiError, unwrap, type ApiSchemas } from '../../api/client';
-import { Avatar, Button, Lozenge, Select, Skeleton, TextField, useToast } from '../../components';
+import { Avatar, Button, Lozenge, Select, Skeleton, useToast } from '../../components';
 import { t } from '../../i18n';
 import { toAvatarUser, WorkTypeTile } from '../spaces/shared';
 import { itemUrl, type WorkItem } from './data';
+import { ItemPicker } from './ItemPicker';
 import styles from './workItem.module.css';
 
 const WORDINGS: Array<ApiSchemas['LinkWording']> = ['blocks', 'is_blocked_by', 'relates_to', 'duplicates', 'is_duplicated_by', 'clones', 'is_cloned_by'];
@@ -80,7 +81,7 @@ export function Links({ item, adding, onAddingChange }: { item: WorkItem; adding
       {adding && edit && (
         <form style={{ display: 'flex', gap: 8, alignItems: 'flex-start', flexWrap: 'wrap' }} noValidate onSubmit={(e) => { e.preventDefault(); void save(); }}>
           <Select label={t('links.wording')} options={options} value={options.find((o) => o.value === wording) ?? null} onChange={(o) => o && setWording(o.value as typeof wording)} />
-          <TextField label={t('links.target')} value={target} error={error} helper={error ? undefined : t('links.targetHelp')} autoFocus onValueChange={(v) => { setTarget(v.toUpperCase()); setError(undefined); }} />
+          <ItemPicker label={t('links.target')} required value={target ? { key: target } : null} exclude={item.key} error={error} onChange={(i) => { setTarget(i?.key ?? ''); setError(undefined); }} />
           <div style={{ display: 'flex', gap: 8, paddingTop: 24 }}>
             <Button type="submit" variant="primary" loading={busy}>{t('links.save')}</Button>
             <Button variant="subtle" onClick={() => { onAddingChange(false); setError(undefined); }}>{t('links.cancel')}</Button>

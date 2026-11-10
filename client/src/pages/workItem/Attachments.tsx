@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { FileText, Paperclip, X } from 'lucide-react';
 import { useRef, useState, type DragEvent } from 'react';
 import { api, unwrap } from '../../api/client';
-import { Avatar, Button, ConfirmDialog, Skeleton, useToast } from '../../components';
+import { Avatar, Button, ConfirmDialog, Modal, Skeleton, useToast } from '../../components';
 import { t } from '../../i18n';
 import { formatDate } from '../../lib/format';
 import { toAvatarUser } from '../spaces/shared';
@@ -61,6 +61,7 @@ export function Attachments({ item }: { item: WorkItem }) {
   const { send } = useUploads(item.key);
   const [over, setOver] = useState(false);
   const [deleting, setDeleting] = useState<{ id: number; filename: string } | null>(null);
+  const [preview, setPreview] = useState<number | null>(null);
   const items = list.data?.items ?? [];
   const canEdit = item.permissions.edit && !item.archived;
   const onDrop = (e: DragEvent) => { e.preventDefault(); setOver(false); if (canEdit) void send([...e.dataTransfer.files]); };
@@ -74,7 +75,7 @@ export function Attachments({ item }: { item: WorkItem }) {
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fill, 160px)', gap: 12 }}>
         {items.map((a) => (
           <li key={a.id} style={{ display: 'flex', flexDirection: 'column', gap: 4, position: 'relative' }}>
-            <a href={a.isImage ? `${a.contentUrl}?inline=true` : a.contentUrl} target={a.isImage ? '_blank' : undefined} rel="noreferrer" aria-label={t('attachments.open', { name: a.filename })} style={{ display: 'block', height: 96, background: 'var(--color-surface-sunken)', borderRadius: 'var(--radius-container)', overflow: 'hidden' }}>
+            <a href={a.isImage ? `${a.contentUrl}?inline=true` : a.contentUrl} onClick={a.isImage ? (e) => { e.preventDefault(); setPreview(a.id); } : undefined} aria-label={a.isImage ? t('attachments.preview', { name: a.filename }) : t('attachments.open', { name: a.filename })} style={{ display: 'block', height: 96, background: 'var(--color-surface-sunken)', borderRadius: 'var(--radius-container)', overflow: 'hidden' }}>
               {a.isImage ? <img src={`${a.contentUrl}?inline=true`} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <span style={{ display: 'flex', height: '100%', alignItems: 'center', justifyContent: 'center' }}><FileText size={32} aria-hidden="true" /></span>}
             </a>
             <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={a.filename}>{a.filename}</span>
@@ -97,6 +98,21 @@ export function Attachments({ item }: { item: WorkItem }) {
           }}
         >{t('attachments.deleteBody')}</ConfirmDialog>
       )}
+      {preview !== null && (() => {
+        const images = items.filter((x) => x.isImage);
+        const index = Math.max(0, images.findIndex((x) => x.id === preview));
+        const current = images[index];
+        if (!current) return null;
+        const go = (d: number) => setPreview(images[(index + d + images.length) % images.length].id);
+        return (
+          <Modal open onOpenChange={(o) => { if (!o) setPreview(null); }} size="large" title={current.filename}
+            footer={<><Button disabled={images.length < 2} onClick={() => go(-1)}>{t('attachments.previous')}</Button><Button disabled={images.length < 2} onClick={() => go(1)}>{t('attachments.next')}</Button><Button variant="primary" onClick={() => setPreview(null)}>{t('attachments.closePreview')}</Button></>}>
+            <div tabIndex={0} onKeyDown={(e) => { if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); } else if (e.key === 'ArrowRight') { e.preventDefault(); go(1); } }}>
+              <img src={`${current.contentUrl}?inline=true`} alt={current.filename} style={{ maxWidth: '100%', maxHeight: '60vh', display: 'block', margin: '0 auto' }} />
+            </div>
+          </Modal>
+        );
+      })()}
       {list.isError && <Skeleton />}
     </section>
   );

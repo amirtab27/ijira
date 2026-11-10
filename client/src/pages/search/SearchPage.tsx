@@ -1,17 +1,21 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { SearchX, Star } from 'lucide-react';
+import { Plus, SearchX, Star, X } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api, ApiError, unwrap, type ApiSchemas } from '../../api/client';
 import { useMe, usePageTitle } from '../../app/session';
-import { Avatar, Button, Checkbox, DropdownMenu, EmptyState, InlineEdit, Lozenge, MessageBanner, Modal, MultiSelect, RadioGroup, Select, Table, TextArea, TextField, useToast, type TableColumn } from '../../components';
+import { Avatar, Button, DatePicker, DropdownMenu, EmptyState, InlineEdit, Lozenge, MessageBanner, Modal, MultiSelect, RadioGroup, Select, Table, TextArea, TextField, useToast, type TableColumn } from '../../components';
 import { t } from '../../i18n';
 import { formatDate, formatRelativeTime, todayDateOnly } from '../../lib/format';
 import { useDebounced } from '../../lib/useDebounced';
+import { useIsTablet } from '../../shell/sidebarPrefs';
+import { WorkItemView } from '../workItem/WorkItemView';
 import { PriorityGlyph, WorkTypeTile } from '../spaces/shared';
 import { itemUrl } from '../workItem/data';
 import { BulkWizard } from './BulkWizard';
+import { AssigneeCell, DueCell, PriorityCell } from './CellEdit';
 import { ColumnsPopover } from './ColumnsPopover';
+import { buildQuery, EMPTY_BASIC, parseBasic, type BasicCriteria, type DateRange } from './basic';
 import { QueryEditor } from './QueryEditor';
 import styles from './search.module.css';
 
@@ -20,25 +24,15 @@ const LOZENGE = { todo: 'todo', in_progress: 'inProgress', done: 'done' } as con
 const PAGE_SIZES = [25, 50, 100];
 const quote = (v: string) => `"${v.replace(/"/g, '\\"')}"`;
 
-export interface BasicCriteria { text: string; spaces: string[]; types: string[]; statuses: string[]; assignees: string[]; mine?: boolean }
-const inList = (field: string, values: string[]) => (values.length === 1 ? `${field} = ${quote(values[0])}` : `${field} IN (${values.map(quote).join(', ')})`);
-
-/** Basic mode builds a query from its controls (SE-02). Assignee values may be "Unassigned" or "Current user". */
-export function buildQuery(c: BasicCriteria): string {
-  const parts: string[] = [];
-  if (c.text.trim()) parts.push(`text ~ ${quote(c.text.trim())}`);
-  if (c.spaces.length) parts.push(inList('space', c.spaces));
-  if (c.types.length) parts.push(inList('type', c.types));
-  if (c.statuses.length) parts.push(inList('status', c.statuses));
-  const people = c.assignees.filter((a) => a !== 'Unassigned' && a !== 'Current user');
-  const assignee: string[] = [];
-  if (people.length) assignee.push(inList('assignee', people));
-  if (c.assignees.includes('Current user') || c.mine) assignee.push('assignee = currentUser()');
-  if (c.assignees.includes('Unassigned')) assignee.push('assignee IS EMPTY');
-  if (assignee.length) parts.push(assignee.length === 1 ? assignee[0] : `(${assignee.join(' OR ')})`);
-  return `${parts.join(' AND ')}${parts.length ? ' ' : ''}ORDER BY updated DESC`;
+function DateCriterion({ label, value, onChange }: { label: string; value: DateRange; onChange: (v: DateRange) => void }) {
+  const options = [{ value: 'any', label: t('searchPage.anyTime') }, { value: '7', label: t('searchPage.last7') }, { value: '30', label: t('searchPage.last30') }, { value: 'custom', label: t('searchPage.customRange') }];
+  return (
+    <div style={{ display: 'flex', gap: 4, alignItems: 'flex-end' }}>
+      <Select label={label} options={options} value={options.find((o) => o.value === value.mode) ?? null} onChange={(o) => o && onChange({ ...value, mode: o.value as DateRange['mode'] })} />
+      {value.mode === 'custom' && <><DatePicker label={t('searchPage.from')} value={value.from} onChange={(v) => onChange({ ...value, from: v })} /><DatePicker label={t('searchPage.to')} value={value.to} onChange={(v) => onChange({ ...value, to: v })} /></>}
+    </div>
+  );
 }
-const EMPTY_BASIC: BasicCriteria = { text: '', spaces: [], types: [], statuses: [], assignees: [] };
 
 /** A multi-select whose options come from the query language's values for one field. */
 function ValuesSelect({ label, field, value, onChange, extra = [] }: { label: string; field: string; value: string[]; onChange: (v: string[]) => void; extra?: string[] }) {
@@ -72,6 +66,12 @@ export function SearchPage() {
   const [bulk, setBulk] = useState(false);
   const [exporting, setExporting] = useState<'current' | 'all' | null>(null);
   const [exportBusy, setExportBusy] = useState(false);
+  const [stale, setStale] = useState<Set<string>>(new Set());
+  const [detailKey, setDetailKey] = useState<string | null>(null);
+  const tablet = useIsTablet();
+  const [layout, setLayout] = useState<'list' | 'detail'>(() => (localStorage.getItem('ijira.search.layout') === 'detail' ? 'detail' : 'list'));
+  const effectiveLayout = tablet ? 'detail' : layout;
+  const setLayoutPersist = (l: 'list' | 'detail') => { setLayout(l); localStorage.setItem('ijira.search.layout', l); };
 
   const debounced = useDebounced(text.trim(), 400);
   const validation = useQuery({ queryKey: ['iql', 'validate', debounced], enabled: mode === 'query' && Boolean(debounced), queryFn: () => unwrap(api.POST('/api/v1/iql/validate', { body: { query: debounced } })), retry: false });
@@ -83,6 +83,19 @@ export function SearchPage() {
   });
   const badQuery = results.error instanceof ApiError && results.error.code === 'INVALID_FILTER' ? results.error.fieldErrors[0]?.message ?? results.error.message : undefined;
 
+  const [cantBasic, setCantBasic] = useState(false);
+  const [extras, setExtras] = useState<Array<'reporters' | 'priorities' | 'labels' | 'fixVersions' | 'components' | 'resolutions' | 'created' | 'updated' | 'due'>>([]);
+  const switchMode = (m: 'basic' | 'query') => {
+    if (m === mode) return;
+    if (m === 'query') { setText(buildQuery(basic)); setCantBasic(false); } else {
+      const parsed = parseBasic(text);
+      if (!parsed) { setCantBasic(true); return; }
+      setBasic(parsed);
+      setExtras(([['reporters', parsed.reporters], ['priorities', parsed.priorities], ['labels', parsed.labels], ['fixVersions', parsed.fixVersions], ['components', parsed.components], ['resolutions', parsed.resolutions]] as const).filter(([, v]) => v.length).map(([k]) => k as (typeof extras)[number]).concat((['created', 'updated', 'due'] as const).filter((k) => parsed[k].mode !== 'any')));
+      setCantBasic(false);
+    }
+    setParams((p) => { const n = new URLSearchParams(p); n.set('mode', m); return n; }, { replace: true });
+  };
   const submit = (e?: FormEvent) => {
     e?.preventDefault();
     const q = mode === 'basic' ? buildQuery(basic) : text.trim();
@@ -144,9 +157,25 @@ export function SearchPage() {
   };
   const total = results.data?.total ?? 0;
   const items = results.data?.items ?? [];
+  // After an inline edit the row is re-checked against the query; one that no longer matches stays, greyed (search.md 1.3).
+  const saveCell = (row: Row) => async (patch: ApiSchemas['UpdateWorkItemDto']) => {
+    try {
+      await unwrap(api.PATCH('/api/v1/work-items/{key}', { params: { path: { key: row.key } }, body: patch }));
+      await queryClient.invalidateQueries({ queryKey: ['item', row.key.toUpperCase()] });
+      const base = run?.filterId ? filter.data?.query : run?.query;
+      if (base) {
+        const q = base.replace(/\s+ORDER\s+BY\s+.*$/i, '').trim();
+        const again = await unwrap(api.POST('/api/v1/work-items/search', { body: { query: `${q ? `(${q}) AND ` : ''}key = ${row.key}`, limit: 1, offset: 0 } }));
+        setStale((s2) => { const n = new Set(s2); if (again.total === 0) n.add(row.key); else n.delete(row.key); return n; });
+      }
+      const one = await unwrap(api.POST('/api/v1/work-items/search', { body: { query: `key = ${row.key}`, limit: 1, offset: 0 } }));
+      const updated = one.items[0];
+      if (updated) queryClient.setQueryData(['search', 'results', run, page], (old: typeof results.data | undefined) => (old ? { ...old, items: old.items.map((r) => (r.key === row.key ? updated : r)) } : old));
+    } catch { toast.show({ type: 'error', message: t('bulk.inlineSaveFailed') }); }
+  };
   const today = todayDateOnly(new Date(), me?.timeZone);
   const allColumns: Array<TableColumn<Row>> = [
-    { id: 'key', header: t('searchPage.colKey'), width: '130px', render: (r) => <span className={styles.key}><WorkTypeTile icon={r.workType.icon as never} color={r.workType.color as never} label={r.workType.name} /><Link to={itemUrl(r.key)} className={r.status.isFinal ? styles.struck : undefined}>{r.key}</Link></span> },
+    { id: 'key', header: t('searchPage.colKey'), width: '130px', render: (r) => <span className={`${styles.key} ${stale.has(r.key) ? styles.stale : ''}`} title={stale.has(r.key) ? t('searchPage.noLongerMatches') : undefined}><WorkTypeTile icon={r.workType.icon as never} color={r.workType.color as never} label={r.workType.name} /><Link to={itemUrl(r.key)} className={r.status.isFinal ? styles.struck : undefined}>{r.key}</Link></span> },
     {
       id: 'summary', header: t('searchPage.colSummary'),
       render: (r) => (r.canEdit
@@ -156,9 +185,9 @@ export function SearchPage() {
     },
     { id: 'space', header: t('searchPage.colSpace'), width: '140px', render: (r) => r.spaceName },
     { id: 'status', header: t('searchPage.colStatus'), width: '140px', render: (r) => <Lozenge category={LOZENGE[r.status.category]}>{r.status.name}</Lozenge> },
-    { id: 'priority', header: t('searchPage.colPriority'), width: '64px', render: (r) => (r.priority ? <PriorityGlyph icon={r.priority.icon as never} label={r.priority.name} /> : '') },
-    { id: 'assignee', header: t('searchPage.colAssignee'), width: '64px', render: (r) => <Avatar user={r.assignee ? { id: String(r.assignee.id), name: r.assignee.displayName, avatarUrl: r.assignee.avatarUrl, initials: r.assignee.initials } : null} size="small" /> },
-    { id: 'due', header: t('searchPage.colDue'), width: '100px', render: (r) => (r.dueDate ? <span className={!r.status.isFinal && r.dueDate <= today ? styles.overdue : undefined}>{formatDate(r.dueDate)}</span> : '–') },
+    { id: 'priority', header: t('searchPage.colPriority'), width: '120px', render: (r) => (r.canEdit ? <PriorityCell row={r} onSave={saveCell(r)} /> : r.priority ? <PriorityGlyph icon={r.priority.icon as never} label={r.priority.name} /> : '') },
+    { id: 'assignee', header: t('searchPage.colAssignee'), width: '150px', render: (r) => (r.canAssign ? <AssigneeCell row={r} onSave={saveCell(r)} /> : <Avatar user={r.assignee ? { id: String(r.assignee.id), name: r.assignee.displayName, avatarUrl: r.assignee.avatarUrl, initials: r.assignee.initials } : null} size="small" />) },
+    { id: 'due', header: t('searchPage.colDue'), width: '130px', render: (r) => { const text = r.dueDate ? <span className={!r.status.isFinal && r.dueDate <= today ? styles.overdue : undefined}>{formatDate(r.dueDate)}</span> : '–'; return r.canEdit ? <DueCell row={r} text={text} onSave={saveCell(r)} /> : text; } },
     { id: 'updated', header: t('searchPage.colUpdated'), width: '110px', render: (r) => formatRelativeTime(r.updatedAt) },
     { id: 'reporter', header: t('bulk.colReporter'), width: '120px', render: (r) => r.reporter?.displayName ?? '' },
     { id: 'resolution', header: t('bulk.colResolution'), width: '110px', render: (r) => r.resolution ?? '' },
@@ -192,9 +221,10 @@ export function SearchPage() {
       </div>
       <div role="group" aria-label={t('searchPage.modeLabel')} className={styles.modes}>
         {(['basic', 'query'] as const).map((m) => (
-          <Button key={m} selected={mode === m} aria-pressed={mode === m} onClick={() => setParams((p) => { const n = new URLSearchParams(p); n.set('mode', m); return n; }, { replace: true })}>{t(m === 'basic' ? 'searchPage.basic' : 'searchPage.query')}</Button>
+          <Button key={m} selected={mode === m} aria-pressed={mode === m} onClick={() => switchMode(m)}>{t(m === 'basic' ? 'searchPage.basic' : 'searchPage.query')}</Button>
         ))}
       </div>
+      {cantBasic && <MessageBanner type="warning">{t('searchPage.cantBasic')}</MessageBanner>}
       <form className={styles.criteria} onSubmit={submit} noValidate>
         {mode === 'basic' ? (
           <>
@@ -203,6 +233,23 @@ export function SearchPage() {
             <ValuesSelect label={t('searchPage.type')} field="type" value={basic.types} onChange={(v) => setBasic({ ...basic, types: v })} />
             <ValuesSelect label={t('searchPage.status')} field="status" value={basic.statuses} onChange={(v) => setBasic({ ...basic, statuses: v })} />
             <ValuesSelect label={t('searchPage.assignee')} field="assignee" value={basic.assignees} onChange={(v) => setBasic({ ...basic, assignees: v })} extra={['Current user', 'Unassigned']} />
+            {extras.map((k) => {
+              const labels: Record<string, string> = { reporters: t('searchPage.reporter'), priorities: t('searchPage.priority'), labels: t('searchPage.label'), fixVersions: t('searchPage.fixVersion'), components: t('searchPage.component'), resolutions: t('searchPage.resolution'), created: t('searchPage.created'), updated: t('searchPage.updated'), due: t('searchPage.dueDate') };
+              const fields: Record<string, string> = { reporters: 'reporter', priorities: 'priority', labels: 'labels', fixVersions: 'fixVersion', components: 'component', resolutions: 'resolution' };
+              const isDate = k === 'created' || k === 'updated' || k === 'due';
+              return (
+                <div key={k} style={{ display: 'flex', gap: 4, alignItems: 'flex-end' }}>
+                  {isDate ? <DateCriterion label={labels[k]} value={basic[k]} onChange={(v) => setBasic({ ...basic, [k]: v })} /> : <ValuesSelect label={labels[k]} field={fields[k]} value={basic[k] as string[]} onChange={(v) => setBasic({ ...basic, [k]: v })} />}
+                  <Button variant="icon" size="compact" label={t('searchPage.removeCriterion', { name: labels[k] })} icon={<X size={16} aria-hidden="true" />} onClick={() => { setExtras(extras.filter((x) => x !== k)); setBasic({ ...basic, [k]: isDate ? { mode: 'any', from: null, to: null } : [] }); }} />
+                </div>
+              );
+            })}
+            <DropdownMenu
+              items={(['reporters', 'priorities', 'labels', 'fixVersions', 'components', 'resolutions', 'created', 'updated', 'due'] as const).filter((k) => !extras.includes(k)).map((k) => ({
+                id: k, label: ({ reporters: t('searchPage.reporter'), priorities: t('searchPage.priority'), labels: t('searchPage.label'), fixVersions: t('searchPage.fixVersion'), components: t('searchPage.component'), resolutions: t('searchPage.resolution'), created: t('searchPage.created'), updated: t('searchPage.updated'), due: t('searchPage.dueDate') })[k], onSelect: () => setExtras([...extras, k]),
+              }))}
+              trigger={<Button icon={<Plus size={16} aria-hidden="true" />}>{t('searchPage.more')}</Button>}
+            />
           </>
         ) : (
           <div className={styles.editor}>
@@ -214,6 +261,12 @@ export function SearchPage() {
       <div className={styles.toolbar}>
         <span aria-live="polite">{results.data ? t('searchPage.count', { count: total }) : ''}</span>
         <ColumnsPopover all={allColumns.map((c) => ({ id: c.id, label: c.header }))} selected={chosen} defaults={DEFAULT_COLUMNS} onChange={updateColumns} />
+        {!tablet && (
+          <div role="group" aria-label={t('searchPage.layout')} style={{ display: 'flex', gap: 4 }}>
+            <Button size="compact" selected={layout === 'list'} aria-pressed={layout === 'list'} onClick={() => setLayoutPersist('list')}>{t('searchPage.listView')}</Button>
+            <Button size="compact" selected={layout === 'detail'} aria-pressed={layout === 'detail'} onClick={() => setLayoutPersist('detail')}>{t('searchPage.detailView')}</Button>
+          </div>
+        )}
         <DropdownMenu align="end" items={[{ id: 'cur', label: t('bulk.exportCurrent'), onSelect: () => startExport('current') }, { id: 'all', label: t('bulk.exportAll'), onSelect: () => startExport('all') }]}
           trigger={<Button disabled={total === 0}>{t('bulk.export')}</Button>} />
       </div>
@@ -229,11 +282,35 @@ export function SearchPage() {
           <Button variant="subtle" onClick={() => { setSelected(new Set()); setSelectAll(false); }}>{t('bulk.clear')}</Button>
         </div>
       )}
+      {effectiveLayout === 'detail' ? (
+        <div className={styles.detail}>
+          <div className={styles.detailList} role="listbox" aria-label={t('searchPage.detailList')}
+            onKeyDown={(e) => {
+              const i = items.findIndex((r) => r.key === (detailKey ?? items[0]?.key));
+              if (e.key === 'ArrowDown' || e.key === 'j') { e.preventDefault(); setDetailKey(items[Math.min(items.length - 1, i + 1)]?.key ?? null); }
+              if (e.key === 'ArrowUp' || e.key === 'k') { e.preventDefault(); setDetailKey(items[Math.max(0, i - 1)]?.key ?? null); }
+            }}>
+            {items.map((r) => (
+              <button key={r.key} type="button" role="option" aria-selected={r.key === (detailKey ?? items[0]?.key)} aria-current={r.key === (detailKey ?? items[0]?.key)} className={styles.detailRow} onClick={() => setDetailKey(r.key)}>
+                <WorkTypeTile icon={r.workType.icon as never} color={r.workType.color as never} label={r.workType.name} />
+                <span className={r.status.isFinal ? styles.struck : undefined}>{r.key}</span>
+                <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.summary}</span>
+                <Lozenge category={LOZENGE[r.status.category]}>{r.status.name}</Lozenge>
+              </button>
+            ))}
+            {items.length === 0 && !results.isPending && <EmptyState variant="compact" icon={SearchX} title={t('searchPage.emptyTitle')} description={t('searchPage.emptyBody')} />}
+          </div>
+          <div className={styles.detailPane}>
+            {(detailKey ?? items[0]?.key) ? <WorkItemView key={detailKey ?? items[0]?.key} itemKey={(detailKey ?? items[0]?.key) as string} form="panel" /> : <p className={styles.small} style={{ padding: 16 }}>{t('searchPage.selectToView')}</p>}
+          </div>
+        </div>
+      ) : (
       <div className={results.isPlaceholderData ? styles.dim : undefined} aria-busy={results.isFetching || undefined}
         onKeyDown={(e) => { if (e.key === 'Escape' && selected.size > 0) { setSelected(new Set()); setSelectAll(false); } }}>
         <Table aria-label={t('searchPage.table')} columns={columns} rows={items} selectedIds={selected} onSelectionChange={(ids) => { setSelected(ids); if (ids.size !== items.length) setSelectAll(false); }} getRowId={(r) => r.key} getRowLabel={(r) => r.key} loading={results.isPending && run !== null}
           empty={<EmptyState variant="compact" icon={SearchX} title={t('searchPage.emptyTitle')} description={t('searchPage.emptyBody')} />} />
       </div>
+      )}
       {total > 0 && (
         <div className={styles.footer}>
           <span>{t('searchPage.range', { from: page.offset + 1, to: Math.min(total, page.offset + page.limit), total })}</span>

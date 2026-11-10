@@ -11,6 +11,30 @@ import { SeedApi } from './seed-api';
 
 export const SEED_PASSWORD = 'ijira-demo-pass1';
 export const SEED_SPACE = 'PTB';
+
+/**
+ * The team's custom fields from spec WI-03 (P-15: field names stay as the spec has them; option values are placeholders).
+ * PLACEHOLDERS: every option below is a made-up stand-in, apart from the Cycle 1 to 3 choices and Work Category's Quality,
+ * Development and Support. The real option lists are loaded later by an admin (P-23, P-25). Nothing here is team process.
+ */
+const PLACEHOLDER_NOTE = 'Placeholder options: the real list is loaded later by an admin.';
+const COUNT = (name: string) => ({ name, type: 'number', scope: 'qa' as const });
+export const TEAM_FIELDS = [
+  { name: 'Delivery Unit', type: 'select', options: ['Unit A', 'Unit B'], description: PLACEHOLDER_NOTE, scope: 'all' as const },
+  { name: 'Customer', type: 'select', options: ['Customer 1', 'Customer 2', 'Customer 3'], description: PLACEHOLDER_NOTE, scope: 'all' as const },
+  { name: 'Customer (Single)', type: 'select', options: ['Customer 1', 'Customer 2', 'Customer 3'], description: PLACEHOLDER_NOTE, scope: 'all' as const },
+  { name: 'Work Category', type: 'select', options: ['Quality', 'Development', 'Support'], description: PLACEHOLDER_NOTE, scope: 'all' as const },
+  { name: 'AI Usage (Dev)', type: 'text', scope: 'all' as const },
+  { name: 'Number of Cycles', type: 'select', options: ['Cycle 1', 'Cycle 2', 'Cycle 3'], scope: 'qa' as const },
+  COUNT('Cycle 1 Pass Test Case Count'),
+  COUNT('Cycle 2 Pass Test Case Count'),
+  COUNT('Cycle 3 Pass Test Case Count'),
+  COUNT('Cycle 1 Fail Test Case Count'),
+  COUNT('Cycle 2 Fail Test Case Count'),
+  COUNT('Cycle 3 Fail Test Case Count'),
+  COUNT('Total Number of Test Cases'),
+  { name: 'Severity', type: 'select', options: ['Critical', 'Major', 'Minor', 'Trivial'], description: PLACEHOLDER_NOTE, scope: 'bugs' as const },
+];
 export const SEED_OTHER_SPACE = 'FIN';
 
 type Person = { username: string; name: string; zone: string; admin?: boolean; capacity?: number };
@@ -115,7 +139,7 @@ export async function seedPhase1(db: Database, baseUrl: string, log: (m: string)
 
   // ---------- Item helpers ----------
   let n = 0;
-  const made: { key: string; by: string }[] = [];
+  const made: { key: string; by: string; type: string }[] = [];
   const make = async (by: string, type: string, extra: Record<string, unknown> = {}) => {
     const api = await as(by);
     const item = await api.post(`/spaces/${SEED_SPACE}/work-items`, {
@@ -125,7 +149,7 @@ export async function seedPhase1(db: Database, baseUrl: string, log: (m: string)
       ...extra,
     });
     n++;
-    made.push({ key: item.key, by });
+    made.push({ key: item.key, by, type });
     return item as { key: string; id: number };
   };
   const move = async (by: string, key: string, to: string) => {
@@ -319,6 +343,46 @@ export async function seedPhase1(db: Database, baseUrl: string, log: (m: string)
   const over = await make('ravi.menon', 'Task', { summary: 'Hotfix: session expiry notice', assigneeId: id('ravi.menon'), originalEstimate: '1h' });
   await (await as('ravi.menon')).post(`/work-items/${over.key}/worklogs`, { timeSpent: '3h', startedAt: when(1, 13), description: '<p>Took longer than planned.</p>' });
   log(`${logged + 1} work logs`);
+
+  // ---------- Custom fields (WI-03): the team's set, filled in, with test cycle counts on QA work ----------
+  const typeIds = await types();
+  const scopes = { all: [] as number[], qa: ['Story', 'Task', 'Bug', 'UAT-Bug', 'PROD-Bug'].map((n) => typeIds[n]), bugs: ['Bug', 'UAT-Bug', 'PROD-Bug'].map((n) => typeIds[n]) };
+  const fields: Record<string, { id: number; options: Record<string, number> }> = {};
+  for (const f of TEAM_FIELDS) {
+    const created = await asha.post('/custom-fields', { name: f.name, type: f.type, description: (f as { description?: string }).description, options: (f as { options?: string[] }).options });
+    await asha.post(`/custom-fields/${created.id}/contexts`, { spaceKey: SEED_SPACE, workTypeIds: scopes[f.scope] });
+    fields[f.name] = { id: created.id, options: Object.fromEntries((created.options as { id: number; name: string }[]).map((o) => [o.name, o.id])) };
+  }
+  const pickOpt = (field: string, i: number) => Object.values(fields[field].options)[i % Object.values(fields[field].options).length];
+  let filled = 0;
+  for (const [i, m] of made.entries()) {
+    if (['Epic', 'Sub-task'].includes(m.type)) continue;
+    const values: Record<string, unknown> = {
+      [fields['Delivery Unit'].id]: pickOpt('Delivery Unit', i),
+      [fields['Customer'].id]: pickOpt('Customer', i + 1),
+      [fields['Work Category'].id]: pickOpt('Work Category', m.type.includes('Bug') ? 0 : i),
+    };
+    if (i % 3 === 0) values[fields['Customer (Single)'].id] = pickOpt('Customer (Single)', i);
+    if (m.type === 'Dev Task') values[fields['AI Usage (Dev)'].id] = i % 2 === 0 ? 'Used for test data only' : 'Not used';
+    if (['Story', 'Task', 'Bug', 'UAT-Bug', 'PROD-Bug'].includes(m.type) && (testers.includes(m.by) || m.type.includes('Bug'))) {
+      // Test cycles: the pass and fail counts per cycle, and their total.
+      const cycles = (i % 3) + 1;
+      let total = 0;
+      for (let c = 1; c <= cycles; c++) {
+        const pass = 8 + ((i + c) % 9);
+        const fail = (i + c) % 4;
+        values[fields[`Cycle ${c} Pass Test Case Count`].id] = pass;
+        values[fields[`Cycle ${c} Fail Test Case Count`].id] = fail;
+        total += pass + fail;
+      }
+      values[fields['Number of Cycles'].id] = pickOpt('Number of Cycles', cycles - 1);
+      values[fields['Total Number of Test Cases'].id] = total;
+    }
+    if (m.type.includes('Bug')) values[fields['Severity'].id] = pickOpt('Severity', i);
+    await (await as(m.by === 'sam.okafor' ? 'priya.nair' : m.by)).patch(`/work-items/${m.key}`, { customFields: values });
+    filled++;
+  }
+  log(`${TEAM_FIELDS.length} custom fields, ${filled} work items filled in`);
 
   // ---------- Finance Operations: a few items nobody else may see ----------
   for (let i = 0; i < 5; i++) {

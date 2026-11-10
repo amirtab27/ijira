@@ -1,6 +1,7 @@
 import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import { sql } from 'kysely';
 import { AuditService } from '../audit/audit.service';
+import { CustomFieldsService } from '../custom-fields/custom-fields.service';
 import type { AuthUser } from '../auth/auth.types';
 import { ApiError } from '../common/api-error';
 import { fieldConflict, isUniqueViolation } from '../common/db-errors';
@@ -38,6 +39,7 @@ export class SpacesService {
     @Inject(DATABASE) private readonly db: Database,
     private readonly audit: AuditService,
     private readonly workflows: WorkflowsService,
+    private readonly customFields: CustomFieldsService,
   ) {}
 
   /** SP-01, SP-02: the space, its roles and permission scheme (A-05), priorities, work types on the default workflow, and a Kanban board. */
@@ -117,6 +119,8 @@ export class SpacesService {
       .insertInto('work_type_fields')
       .values(DEFAULT_FIELDS.map((field, position) => ({ work_type_id: type.id, standard_field: field, position, required: ['summary', 'work_type', 'status'].includes(field) })))
       .execute();
+    // A field set to apply to all work types of the space applies to this one too.
+    await this.customFields.onWorkTypeCreated(trx, spaceId, type.id);
     return type.id;
   }
 

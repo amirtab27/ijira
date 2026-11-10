@@ -160,6 +160,7 @@ export interface CustomFields {
   created_at: Generated<Timestamp>;
   created_by: number | null;
   deleted_at: Timestamp | null;
+  description: string | null;
   id: Generated<number>;
   name: string;
   options: Generated<Json>;

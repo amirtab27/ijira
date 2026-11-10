@@ -9,6 +9,7 @@ export const COLOR_BY = ['none', 'priority', 'work_type', 'assignee', 'epic', 'q
 export const ESTIMATION_STATS = ['original_estimate', 'story_points', 'issue_count', 'custom_field'] as const;
 /** SC-19: at most three extra fields on a card; custom fields join as "cf:{id}" with BE-10. */
 export const LAYOUT_FIELDS = ['labels', 'due_date', 'fix_versions', 'components', 'story_points', 'reporter'] as const;
+export const LAYOUT_PATTERN = new RegExp(`^(${LAYOUT_FIELDS.join('|')}|cf:\\d+)$`);
 const COLOR_TOKEN = /^[a-z][a-zA-Z0-9-]{0,19}$/;
 
 export class SwimlaneQueryDto {
@@ -45,9 +46,9 @@ export class CardColorSettingsDto {
 }
 
 export class CardLayoutDto {
-  @ApiProperty({ type: [String], enum: LAYOUT_FIELDS, description: 'Extra fields on backlog rows, at most 3.' }) backlog!: string[];
-  @ApiProperty({ type: [String], enum: LAYOUT_FIELDS, description: 'Extra fields on Active sprints cards, at most 3.' }) activeSprints!: string[];
-  @ApiProperty({ type: [String], enum: LAYOUT_FIELDS, description: 'Extra fields on a Kanban board\'s cards, at most 3.' }) board!: string[];
+  @ApiProperty({ type: [String], description: 'Extra fields on backlog rows, at most 3: labels, due_date, fix_versions, components, story_points, reporter, or a custom field as cf:{id}.' }) backlog!: string[];
+  @ApiProperty({ type: [String], description: 'Extra fields on Active sprints cards, at most 3 (same choices).' }) activeSprints!: string[];
+  @ApiProperty({ type: [String], description: 'Extra fields on a Kanban board\'s cards, at most 3 (same choices).' }) board!: string[];
 }
 
 export class EstimationSettingsDto {
@@ -105,9 +106,9 @@ export class SaveCardColorsDto {
 }
 
 export class SaveCardLayoutDto {
-  @ApiPropertyOptional({ type: [String], enum: LAYOUT_FIELDS }) @OmitOnly() @IsArray() @ArrayMaxSize(3, { message: 'A card can show up to 3 extra fields.' }) @IsEnum(LAYOUT_FIELDS, { each: true }) backlog?: string[];
-  @ApiPropertyOptional({ type: [String], enum: LAYOUT_FIELDS }) @OmitOnly() @IsArray() @ArrayMaxSize(3, { message: 'A card can show up to 3 extra fields.' }) @IsEnum(LAYOUT_FIELDS, { each: true }) activeSprints?: string[];
-  @ApiPropertyOptional({ type: [String], enum: LAYOUT_FIELDS }) @OmitOnly() @IsArray() @ArrayMaxSize(3, { message: 'A card can show up to 3 extra fields.' }) @IsEnum(LAYOUT_FIELDS, { each: true }) board?: string[];
+  @ApiPropertyOptional({ type: [String], description: 'labels, due_date, fix_versions, components, story_points, reporter, or cf:{id} for a custom field.' }) @OmitOnly() @IsArray() @ArrayMaxSize(3, { message: 'A card can show up to 3 extra fields.' }) @Matches(LAYOUT_PATTERN, { each: true, message: 'unknown field' }) backlog?: string[];
+  @ApiPropertyOptional({ type: [String], description: 'labels, due_date, fix_versions, components, story_points, reporter, or cf:{id} for a custom field.' }) @OmitOnly() @IsArray() @ArrayMaxSize(3, { message: 'A card can show up to 3 extra fields.' }) @Matches(LAYOUT_PATTERN, { each: true, message: 'unknown field' }) activeSprints?: string[];
+  @ApiPropertyOptional({ type: [String], description: 'labels, due_date, fix_versions, components, story_points, reporter, or cf:{id} for a custom field.' }) @OmitOnly() @IsArray() @ArrayMaxSize(3, { message: 'A card can show up to 3 extra fields.' }) @Matches(LAYOUT_PATTERN, { each: true, message: 'unknown field' }) board?: string[];
 }
 
 export class SaveEstimationDto {

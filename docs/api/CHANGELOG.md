@@ -4,6 +4,31 @@ Owned by BE, read by FE (PLAN.md section 6.1). The newest entry comes first. Eve
 
 Each entry ends with the line `Contract: <hash>`, which `npm run openapi` prints. `npm run openapi:check` and `npm test` fail if `openapi.yaml` is out of date or the current contract has no entry.
 
+## 0.13.0 (BE-10, custom fields)
+
+For the Fields admin page, the work type field screen, the create and edit forms, the search columns and board cards. One response shape grows (marked).
+
+Definitions (site admins)
+- `GET/POST /custom-fields`, `GET/PATCH/DELETE /custom-fields/{id}`. Eleven types: text, paragraph, number, date, datetime, select, multiselect, checkbox, user, url, labels. Names are unique ignoring case and cannot be a standard field name, alias or query keyword (409 `NAME_TAKEN`, 400 for reserved names). The type cannot change after creation.
+- Select and multiselect options are an ordered list `{id, name, disabled, itemCount}`; ids are never reused. A disabled option stays on items that hold it but cannot be newly chosen. Removing an option that items hold gives 409 `OPTION_IN_USE` ("In use by n work items. Disable it instead.").
+- Deleting a field used as a board estimate gives 409 `FIELD_IN_USE_AS_ESTIMATE` with `details.boards`. Other deletes hide the values.
+
+Contexts and the Fields page
+- `GET/POST /custom-fields/{id}/contexts`, `PATCH/DELETE /custom-field-contexts/{id}`: a context is a space plus work types (omit work types for all of them), with an optional default value. Overlap gives 409 `CONTEXT_EXISTS`. New work types join all-types contexts.
+- `GET/PUT /spaces/{key}/work-types/{typeId}/custom-fields`: which fields show, which are required and their order (Browse space to read, Administer space to save). A checkbox cannot be required.
+
+Work items (marked: response grows)
+- `WorkItemDto.customFields[]` with `fieldId, name, type, value, display, required, options`. Create and `PATCH` accept `customFields: { "<fieldId>": value }`; null clears. Defaults apply on create; required fields give 400 `REQUIRED_FIELD_MISSING` with a field error per field. Values are validated per type, errors name `customFields.<id>`. Clone copies values; move and convert drop values that no longer apply, with history.
+
+Query, search, export, boards
+- Query language: custom fields are searchable by name for every type, sortable for text, paragraph, number, date, datetime, select and url; metadata, validation and value suggestions include them.
+- `POST /work-items/search` takes `customFieldIds` and rows carry `custom`. CSV export accepts `cf:<id>` columns, and `mode: all` includes every custom field.
+- Scrum estimate by a numeric custom field now sums in planning totals. Card layout accepts `cf:<id>` and cards carry `custom`.
+
+Seed: the team fields from WI-03 with placeholder options (P-15, P-23, P-25).
+
+Contract: 345f15bce4939457
+
 ## 0.12.0 (BE-14, bulk edit, CSV export, linked pages, column warnings)
 
 For FE-13 (search page, bulk change wizard, export, linked pages) and the configure columns dialog. One response shape grows (marked).

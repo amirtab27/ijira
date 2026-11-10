@@ -7,6 +7,7 @@ import { sanitizeRichText } from '../common/sanitize';
 import { parseDuration } from '../common/duration';
 import type { PageQueryDto } from '../common/pagination';
 import { DATABASE, Database } from '../db/database.module';
+import { CustomFieldsService } from '../custom-fields/custom-fields.service';
 import { SettingsService } from '../settings/settings.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { SpaceAccess } from '../spaces/space-access.service';
@@ -43,6 +44,7 @@ export class WorkItemsService {
     private readonly notifications: NotificationsService,
     private readonly comments: CommentsService,
     private readonly settings: SettingsService,
+    private readonly custom: CustomFieldsService,
   ) {}
 
   // ---------- Reading ----------
@@ -141,6 +143,7 @@ export class WorkItemsService {
         throw ApiError.validation([{ field: 'dueDate', message: 'The due date must not be before the start date.' }]);
       }
 
+      const customWrites = await this.custom.prepare(trx, { spaceId, typeId: type.id, input: dto.customFields, itemId: null });
       const initial = await initialStatus(trx, type.workflow_id);
       const taken = await takeNumber(trx, spaceId);
       const rank = await nextRank(trx, spaceId);
@@ -170,6 +173,7 @@ export class WorkItemsService {
         .returning('id')
         .executeTakeFirstOrThrow();
       await this.writeRefs(trx, row.id, refs);
+      await this.custom.write(trx, row.id, customWrites);
       // P-36: the creator watches. The assignee does not, automatically.
       await trx.insertInto('watchers').values({ work_item_id: row.id, user_id: user.id }).onConflict((oc) => oc.doNothing()).execute();
       if (initial.is_final) await moveItems(trx, [row.id], initial, null);
@@ -300,6 +304,10 @@ export class WorkItemsService {
         }
       }
       changes.push(...(await this.updateRefs(trx, item.id, dto, refs, clears)));
+      if (dto.customFields) {
+        const writes = await this.custom.prepare(trx, { spaceId, typeId: item.type_id, input: dto.customFields, itemId: item.id });
+        changes.push(...(await this.custom.write(trx, item.id, writes)));
+      }
 
       await this.checkRequiredCleared(trx, item.type_id, clears);
       if (Object.keys(set).length) await trx.updateTable('work_items').set(set).where('id', '=', item.id).execute();

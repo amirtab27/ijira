@@ -984,7 +984,8 @@
     "restored": "{key} has been restored.",
     "notFoundTitle": "Work item not found",
     "loadFailed": "Couldn't load this work item.",
-    "backToSpace": "Space"
+    "backToSpace": "Space",
+    "searchItems": "Search by key or summary"
   },
   "createItem": {
     "title": "Create work item",
@@ -1606,7 +1607,11 @@
     "uploading": "Uploading {name}…",
     "by": "{name}, {date}",
     "size": "{size}",
-    "open": "Open {name}"
+    "open": "Open {name}",
+    "preview": "Preview {name}",
+    "previous": "Previous image",
+    "next": "Next image",
+    "closePreview": "Close preview"
   },
   "links": {
     "heading": "Linked work items",
@@ -1862,7 +1867,31 @@
     "columnsDone": "Done",
     "keepOne": "Keep at least one column.",
     "moveUp": "Move {name} up",
-    "moveDown": "Move {name} down"
+    "moveDown": "Move {name} down",
+    "listView": "List view",
+    "detailView": "Detail view",
+    "layout": "Layout",
+    "noLongerMatches": "No longer matches the query.",
+    "detailList": "Results",
+    "selectToView": "Select a work item.",
+    "more": "More",
+    "reporter": "Reporter",
+    "priority": "Priority",
+    "label": "Label",
+    "fixVersion": "Fix version",
+    "component": "Component",
+    "resolution": "Resolution",
+    "created": "Created",
+    "updated": "Updated",
+    "dueDate": "Due date",
+    "anyTime": "Any time",
+    "last7": "Last 7 days",
+    "last30": "Last 30 days",
+    "customRange": "Custom range",
+    "from": "From",
+    "to": "To",
+    "removeCriterion": "Remove {name}",
+    "cantBasic": "This query can't be shown in Basic mode. Keep editing it as a query."
   },
   "filters": {
     "page": "Filters",
@@ -1983,5 +2012,15 @@
     "colSpent": "Spent",
     "colPoints": "Points",
     "editSummary": "Summary"
+  },
+  "watch": {
+    "title": "Watchers",
+    "list": "Watchers ({count})",
+    "none": "No one is watching.",
+    "addWatcher": "Add watcher",
+    "remove": "Remove {name}",
+    "failed": "Couldn't update watchers. Try again.",
+    "startWatching": "Watch",
+    "stopWatching": "Stop watching"
   }
 }

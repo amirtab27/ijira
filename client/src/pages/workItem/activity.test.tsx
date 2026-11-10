@@ -95,13 +95,14 @@ describe('links and attachments', () => {
   it('groups links by wording and adds one by key', async () => {
     const user = userEvent.setup();
     const linked = { id: 5, wording: 'blocks', item: { key: 'PTB-9', summary: 'Other', workType: task, status: { id: 1, name: 'To Do', category: 'todo', isFinal: false }, priority: null, assignee: null } };
-    const { calls } = mock({ 'GET /api/v1/work-items/PTB-1/links': () => ({ status: 200, body: { items: [linked] } }), 'POST /api/v1/work-items/PTB-1/links': () => ({ status: 201, body: linked }) });
+    const { calls } = mock({ 'GET /api/v1/work-items/PTB-1/links': () => ({ status: 200, body: { items: [linked] } }), 'POST /api/v1/work-items/PTB-1/links': () => ({ status: 201, body: linked }), 'POST /api/v1/work-items/search': () => ({ status: 200, body: { total: 1, query: '', items: [{ key: 'PTB-2', summary: 'Second', spaceKey: 'PTB', spaceName: 'Portal', workType: task, status: { id: 1, name: 'To Do', category: 'todo', isFinal: false }, priority: null, assignee: null, dueDate: null, updatedAt: '' }] } }) });
     renderApp('/browse/PTB-1');
     const group = await screen.findByRole('group', { name: 'blocks' });
     expect(within(group).getByRole('link', { name: 'PTB-9' })).toHaveAttribute('href', '/browse/PTB-9');
     await user.click(screen.getAllByRole('button', { name: 'Link' })[0]);
     await user.click(await screen.findByRole('menuitem', { name: 'Work item' }));
-    await user.type(await screen.findByLabelText(/Work item key/), 'ptb-2');
+    await user.click(await screen.findByRole('combobox', { name: /Work item key/ }));
+    await user.click(await screen.findByRole('option', { name: /PTB-2 Second/ }));
     await user.click(within(screen.getByRole('region', { name: 'Linked work items' })).getByRole('button', { name: 'Link' }));
     await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path.endsWith('/links'))).toBe(true));
   });
@@ -138,6 +139,33 @@ describe('linked pages', () => {
     await user.type(screen.getByLabelText(/^URL/), 'https://example.com/new');
     await user.click(screen.getByRole('button', { name: 'Add' }));
     await waitFor(() => expect(calls.find((c) => c.method === 'POST' && c.path.endsWith('/page-links'))?.body).toMatchObject({ url: 'https://example.com/new', title: null }));
+  });
+});
+
+describe('watchers and attachment preview', () => {
+  it('the watcher count opens a list with Watch and Add watcher', async () => {
+    const user = userEvent.setup();
+    const { calls } = mock({
+      'GET /api/v1/work-items/PTB-1/watchers': () => ({ status: 200, body: { items: [lead], count: 1, watching: false } }),
+      'POST /api/v1/work-items/PTB-1/watchers': () => ({ status: 200, body: {} }),
+    });
+    renderApp('/browse/PTB-1');
+    await user.click(await screen.findByRole('button', { name: 'Watchers: 0' }));
+    expect((await screen.findAllByText('Asha Rao')).length).toBeGreaterThan(0);
+    await user.click(screen.getByRole('button', { name: 'Watch' }));
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path.endsWith('/watchers'))).toBe(true));
+    expect(screen.getByLabelText(/Add watcher/)).toBeInTheDocument();
+  });
+
+  it('an image attachment opens a preview with previous and next', async () => {
+    const user = userEvent.setup();
+    const att = (id: number, name: string) => ({ id, filename: name, mimeType: 'image/png', sizeBytes: 100, isImage: true, contentUrl: `/api/v1/attachments/${id}/content`, uploadedBy: lead, canDelete: false, createdAt: '2026-10-30T10:00:00.000Z' });
+    mock({ 'GET /api/v1/work-items/PTB-1/attachments': () => ({ status: 200, body: { items: [att(1, 'a.png'), att(2, 'b.png')] } }) });
+    renderApp('/browse/PTB-1');
+    await user.click(await screen.findByRole('link', { name: 'Preview a.png' }));
+    const dialog = await screen.findByRole('dialog', { name: 'a.png' });
+    await user.click(within(dialog).getByRole('button', { name: 'Next image' }));
+    expect(await screen.findByRole('dialog', { name: 'b.png' })).toBeInTheDocument();
   });
 });
 

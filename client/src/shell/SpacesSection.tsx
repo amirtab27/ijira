@@ -26,7 +26,7 @@ export function SpacesSection({ collapsed, isAdmin, expanded, onExpandedChange }
     staleTime: 60_000,
   });
   const nodes: TreeNode[] = useMemo(
-    () => (spaces.data?.items ?? []).map((s) => ({ id: s.key, label: s.name, to: `/spaces/${s.key}`, icon: <SpaceIcon icon={s.icon} />,
+    () => [...(spaces.data?.items ?? [])].sort((a, b) => Number(b.starred) - Number(a.starred) || a.name.localeCompare(b.name)).map((s) => ({ id: s.key, label: s.name, to: `/spaces/${s.key}`, starred: s.starred, icon: <SpaceIcon icon={s.icon} />,
       children: s.boards.length ? s.boards.map((b) => ({ id: `board:${b.id}`, label: b.name, to: `/spaces/${s.key}/boards/${b.id}`, icon: <SquareKanban size={16} aria-hidden="true" /> })) : undefined })),
     [spaces.data],
   );

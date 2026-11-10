@@ -495,6 +495,7 @@ export class BoardsService {
       swimlane: null,
       colorRule: null,
       quickFilters: [],
+      custom: {},
     }));
   }
 

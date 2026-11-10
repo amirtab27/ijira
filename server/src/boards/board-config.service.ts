@@ -142,6 +142,11 @@ export class BoardConfigService {
   async saveCardLayout(id: number, dto: SaveCardLayoutDto, user: AuthUser) {
     const current = readSettings(await this.boards.manage(id, user).then(() => this.db.selectFrom('boards').select(['swimlane_config', 'quick_filters', 'card_colors', 'card_layout']).where('id', '=', id).executeTakeFirstOrThrow())).cardLayout;
     const next = { backlog: dto.backlog ?? current.backlog, activeSprints: dto.activeSprints ?? current.activeSprints, board: dto.board ?? current.board };
+    const customIds = Object.values(next).flat().flatMap((f) => (f.startsWith('cf:') ? [Number(f.slice(3))] : []));
+    if (customIds.length) {
+      const known = await this.db.selectFrom('custom_fields').select('id').where('id', 'in', customIds).where('deleted_at', 'is', null).execute();
+      if (known.length !== new Set(customIds).size) throw ApiError.validation([{ field: 'board', message: 'Choose custom fields that exist.' }]);
+    }
     for (const [tab, fields] of Object.entries(next)) {
       if (new Set(fields).size !== fields.length) throw ApiError.validation([{ field: tab, message: 'Each field can be added once.' }]);
     }

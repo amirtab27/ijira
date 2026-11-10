@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bell, Eye } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, unwrap, type ApiSchemas } from '../api/client';
 import { Avatar, Button, ContentTabs, EmptyState, MessageBanner, SidePanel, Skeleton, Tooltip, useToast } from '../components';
@@ -87,6 +87,17 @@ function List({ tab, onClose }: { tab: Tab; onClose: () => void }) {
       toast.show({ type: 'error', message: t('notifications.failed') });
     }
   };
+  const topId = rows[0]?.id;
+  const seenTop = useRef<number | undefined>(undefined);
+  const [fresh, setFresh] = useState(false);
+  const listRef = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    if (seenTop.current !== undefined && topId !== undefined && topId > seenTop.current) {
+      const scroller = listRef.current?.closest<HTMLElement>('[class*="body"], [class*="panel"]') ?? listRef.current?.parentElement;
+      if ((scroller?.scrollTop ?? 0) > 0) setFresh(true);
+    }
+    if (topId !== undefined) seenTop.current = topId;
+  }, [topId]);
   if (query.isPending) return <div aria-busy="true">{[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} height="64px" />)}</div>;
   if (query.isError) return <div style={{ padding: 16 }}><MessageBanner type="error" action={<Button size="compact" onClick={() => void query.refetch()}>{t('common.retry')}</Button>}>{t('notifications.loadFailed')}</MessageBanner></div>;
   if (rows.length === 0) {
@@ -94,7 +105,8 @@ function List({ tab, onClose }: { tab: Tab; onClose: () => void }) {
   }
   return (
     <>
-      <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+      {fresh && <Button size="compact" onClick={() => { listRef.current?.scrollIntoView({ block: 'start' }); setFresh(false); }}>{t('notifications.newOnes')}</Button>}
+      <ul ref={listRef} style={{ listStyle: 'none', margin: 0, padding: 0 }}>
         {rows.map((n) => (
           <li key={n.id} className={n.read ? styles.notifRead : styles.notifUnread} style={{ display: 'flex', gap: 12, padding: '12px 16px', borderBottom: '1px solid var(--color-border-default)', alignItems: 'flex-start' }}>
             <Avatar user={n.actor ? toAvatarUser(n.actor) : null} size="medium" showTooltip={false} />
@@ -108,7 +120,17 @@ function List({ tab, onClose }: { tab: Tab; onClose: () => void }) {
               {n.excerpt && <span style={{ fontSize: 'var(--font-style-small-size)', color: 'var(--color-text-subtle)' }}>{n.excerpt}</span>}
               <Tooltip content={formatDateTime(n.createdAt)}><span style={{ fontSize: 'var(--font-style-small-size)', color: 'var(--color-text-subtle)' }}>{formatRelativeTime(n.createdAt)}</span></Tooltip>
             </button>
-            {!n.read && <Button variant="icon" size="compact" label={t('notifications.markRead')} icon={<span className={styles.dot} />} onClick={() => void markRead(n)} />}
+            {!n.read && (
+              <Button variant="icon" size="compact" data-mark-read="" label={t('notifications.markRead')} icon={<span className={styles.dot} />}
+                onClick={(e) => {
+                  const li = e.currentTarget.closest('li');
+                  void markRead(n).then(() => {
+                    // Focus moves to the next row's control, or to the active tab when none remain.
+                    const next = li?.nextElementSibling?.querySelector<HTMLElement>('[data-mark-read]');
+                    (next ?? document.querySelector<HTMLElement>('[role="tab"][data-state="active"]'))?.focus();
+                  });
+                }} />
+            )}
           </li>
         ))}
       </ul>

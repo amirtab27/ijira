@@ -3,6 +3,7 @@ import { sql } from 'kysely';
 import type { AuthUser } from '../auth/auth.types';
 import { decodeCursor, encodeCursor } from '../common/pagination';
 import { DATABASE, Database } from '../db/database.module';
+import { CustomFieldsService } from '../custom-fields/custom-fields.service';
 import { formatDuration } from '../common/duration';
 import { SettingsService } from '../settings/settings.service';
 import { FiltersService } from '../filters/filters.service';
@@ -50,6 +51,7 @@ export class SearchService {
     private readonly iql: IqlService,
     private readonly filters: FiltersService,
     private readonly settings: SettingsService,
+    private readonly custom: CustomFieldsService,
   ) {}
 
   private itemBase(user: AuthUser) {
@@ -204,17 +206,21 @@ export class SearchService {
     for (const o of order.length ? order : [sql`i.updated_at DESC`]) q = q.orderBy(o);
     const rows = (await q.orderBy('i.id', 'desc').limit(MAX_EXPORT_ROWS).execute()) as unknown as (ItemRow & { item_id: number; description_text: string })[];
     const time = await this.settings.getTimeSettings();
-    const columns = dto.mode === 'all' ? [...EXPORT_COLUMNS] : (dto.columns?.length ? dto.columns : ['type', 'key', 'summary', 'assignee', 'reporter', 'priority', 'status', 'resolution', 'created', 'updated', 'due']);
+    const allCustom = dto.mode === 'all' ? [...(await this.custom.defs(this.db)).keys()].map((id) => `cf:${id}`) : [];
+    const columns = dto.mode === 'all' ? [...EXPORT_COLUMNS, ...allCustom] : (dto.columns?.length ? dto.columns : ['type', 'key', 'summary', 'assignee', 'reporter', 'priority', 'status', 'resolution', 'created', 'updated', 'due']);
     const HEADERS: Record<string, string> = { type: 'Type', key: 'Key', summary: 'Summary', description: 'Description', space: 'Space', assignee: 'Assignee', reporter: 'Reporter', priority: 'Priority', status: 'Status', resolution: 'Resolution', created: 'Created', updated: 'Updated', resolved: 'Resolved', due: 'Due', start: 'Start date', labels: 'Labels', components: 'Components', fixVersions: 'Fix versions', originalEstimate: 'Original estimate', remainingEstimate: 'Remaining estimate', timeSpent: 'Time spent', storyPoints: 'Story points', sprint: 'Sprint', parent: 'Parent', flagged: 'Flagged' };
     const cell = (v: string): string => {
       // A leading = + - @ or control character would run as a formula in a spreadsheet.
       const safe = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v;
       return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
     };
-    const lines = [columns.map((c) => cell(HEADERS[c])).join(',')];
+    const customIds = columns.flatMap((c) => (c.startsWith('cf:') ? [Number(c.slice(3))] : []));
+    const customDefs = await this.custom.defs(this.db, customIds);
+    const header = (c: string) => (c.startsWith('cf:') ? (customDefs.get(Number(c.slice(3)))?.name ?? c) : HEADERS[c]);
+    const lines = [columns.map((c) => cell(header(c))).join(',')];
     for (let at = 0; at < rows.length; at += 500) {
       const chunk = rows.slice(at, at + 500);
-      const full = await this.searchRows(chunk, user);
+      const full = await this.searchRows(chunk, user, customIds);
       for (const [i, r] of full.entries()) {
         const d = (min: number | null) => (min === null ? '' : formatDuration(min, time));
         const get: Record<string, string> = {
@@ -225,7 +231,7 @@ export class SearchService {
           originalEstimate: d(r.originalEstimateMinutes), remainingEstimate: d(r.remainingEstimateMinutes), timeSpent: d(r.timeSpentMinutes),
           storyPoints: r.storyPoints === null ? '' : String(r.storyPoints), sprint: r.sprint ?? '', parent: r.parentKey ?? '', flagged: r.flagged ? 'Yes' : 'No',
         };
-        lines.push(columns.map((c) => cell(get[c])).join(','));
+        lines.push(columns.map((c) => cell(c.startsWith('cf:') ? (r.custom[c.slice(3)]?.display ?? '') : get[c])).join(','));
       }
     }
     const slug = (filterName ?? dto.name ?? 'search').replace(/[^\p{L}\p{N}._ -]+/gu, '').trim().replace(/\s+/g, '-') || 'search';
@@ -246,14 +252,15 @@ export class SearchService {
     let q = this.itemBase(user).where(condition).select(this.columns()).select('i.id as item_id');
     for (const o of order.length ? order : [sql`i.updated_at DESC`]) q = q.orderBy(o);
     const rows = await q.orderBy('i.id', 'desc').limit(dto.limit).offset(dto.offset).execute();
-    return { total, items: await this.searchRows(rows as unknown as (ItemRow & { item_id: number })[], user), query: text };
+    return { total, items: await this.searchRows(rows as unknown as (ItemRow & { item_id: number })[], user, dto.customFieldIds ?? []), query: text };
   }
 
   /** The search page's rows: every standard column, and per-row rights so inline edit shows only what will work (SE-02). */
-  async searchRows(rows: (ItemRow & { item_id: number })[], user: AuthUser): Promise<SearchRowDto[]> {
+  async searchRows(rows: (ItemRow & { item_id: number })[], user: AuthUser, customFieldIds: number[] = []): Promise<SearchRowDto[]> {
     const base = await this.forYou(rows);
     if (rows.length === 0) return [];
     const ids = rows.map((r) => r.item_id);
+    const cells = await this.custom.cells(this.db, ids, customFieldIds);
     const extra = new Map(
       (
         await this.db
@@ -309,6 +316,7 @@ export class SearchService {
         canAssign: r.assign,
         canTransition: r.transition,
         canDelete: r.delete,
+        custom: cells.get(rows[i].item_id) ?? {},
       };
     });
   }
