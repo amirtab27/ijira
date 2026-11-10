@@ -25,7 +25,9 @@ Query, search, export, boards
 - `POST /work-items/search` takes `customFieldIds` and rows carry `custom`. CSV export accepts `cf:<id>` columns, and `mode: all` includes every custom field.
 - Scrum estimate by a numeric custom field now sums in planning totals. Card layout accepts `cf:<id>` and cards carry `custom`.
 
-Seed: the team fields from WI-03 with placeholder options (P-15, P-23, P-25).
+Seed: the team fields from WI-03 with placeholder options (P-15, P-23, P-25). Customer and Customer (Single) are both plain select fields. Contexts: Delivery Unit, Customer, Customer (Single), Work Category and AI Usage (Dev) apply to all work types; the Cycle 1 to 3 Pass and Fail counts, Number of Cycles and Total Number of Test Cases apply to Story, Task, Bug, UAT-Bug and PROD-Bug; Severity applies to Bug, UAT-Bug and PROD-Bug.
+
+Hardening (BE-15, no contract change): any route may now answer 429 `RATE_LIMITED` (shared error shape, `Retry-After` header) when `RATE_LIMIT_PER_MINUTE` is set or in production (default 600 per client address). `TRUST_PROXY` and `COOKIE_SECURE` are described in `docs/RUN.md`.
 
 Contract: 345f15bce4939457
 

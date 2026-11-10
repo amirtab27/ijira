@@ -23,3 +23,24 @@ export function cookieSecure(): boolean {
 export function port(): number {
   return Number(process.env.PORT ?? 4000);
 }
+
+/**
+ * Express's "trust proxy" setting, from TRUST_PROXY. Unset means the app is reached directly and client IPs come
+ * from the socket. Behind a reverse proxy set it to the number of proxies ("1"), "true", or a list of addresses
+ * or subnets; otherwise every request looks like it came from the proxy, so the sign-in and request limits would
+ * count everyone together and the audit log would record the proxy's address.
+ */
+export function trustProxy(): boolean | number | string | undefined {
+  const value = process.env.TRUST_PROXY?.trim();
+  if (!value) return undefined;
+  if (value === 'true') return true;
+  if (value === 'false') return false;
+  return /^\d+$/.test(value) ? Number(value) : value;
+}
+
+/** Requests allowed per client address per minute; 0 turns the limit off. On by default in production only, so test runs are not throttled. */
+export function rateLimitPerMinute(): number {
+  const value = process.env.RATE_LIMIT_PER_MINUTE;
+  if (value !== undefined && value !== '') return Math.max(0, Number(value) || 0);
+  return process.env.NODE_ENV === 'production' ? 600 : 0;
+}
