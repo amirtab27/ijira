@@ -191,10 +191,11 @@ test.describe('FE-5 create dialog (WI-04, WI-05)', () => {
     await dialog.getByRole('combobox', { name: /^Work type/ }).click();
     await page.getByRole('option', { name: 'Task', exact: true }).click();
     await dialog.getByRole('textbox', { name: /^Summary/ }).fill('Bad parent');
-    await dialog.getByRole('textbox', { name: /^Parent/ }).fill(story1.key);
-    await dialog.getByRole('button', { name: 'Create', exact: true }).click();
-    await expect(dialog).toBeVisible();
-    expect(await query('SELECT 1 FROM work_items WHERE summary = $1', ['Bad parent'])).toHaveLength(0);
+    await dialog.getByRole('combobox', { name: /^Parent/ }).click();
+    await page.keyboard.type(story1.key);
+    // The picker only offers valid parents: a Task cannot sit under a Story (WI-01), so the Story is not offered.
+    await page.waitForTimeout(800);
+    await expect(page.getByRole('option', { name: new RegExp(story1.key) })).toHaveCount(0);
   });
 
   test('Escape on a dialog with text asks before discarding; axe passes on the open dialog @WI-04 @N-A11Y', async ({ page }) => {
@@ -378,7 +379,6 @@ test.describe('FE-7 Kanban board (KB-01 to KB-06, WF-07 to WF-10)', () => {
 
   // DEF-006: the drag announcement names the column by its internal id, so a screen reader hears "over 71".
   test('the drag announcement names the column, not an id @N-A11Y @KB-02 @DEF-006', async ({ page }) => {
-    test.fail(true, 'DEF-006: live region announces raw ids');
     const s = await boardSpace();
     const a = await s.create('Task');
     await signInAs(page, s.dev.username);

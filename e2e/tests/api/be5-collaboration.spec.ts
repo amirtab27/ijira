@@ -332,7 +332,7 @@ test.describe('WI-09 links', () => {
 });
 
 test.describe('NV-03 stars and recents', () => {
-  test('stars: repeatable, only for what the caller can see; the filter kind is not available yet @NV-03 @P-14', async () => {
+  test('stars: repeatable, only for what the caller can see; an unknown kind is refused @NV-03 @P-14', async () => {
     const { key, dev } = await setup();
     const spaceId = ((await (await dev.ctx.get(`/api/v1/spaces/${key}`)).json()) as any);
     const boardId = spaceId.boards[0].id;
@@ -344,8 +344,9 @@ test.describe('NV-03 stars and recents', () => {
     expect(JSON.stringify(stars)).toContain(key);
     const outsider = await person();
     expect((await outsider.ctx.put(`/api/v1/me/stars/space/${spaceId.id}`)).status()).toBe(404);
-    const filter = await outsider.ctx.put('/api/v1/me/stars/filter/1');
-    expect(filter.status()).toBe(400);
+    // Filters can be starred since BE-9, only if visible: a missing or hidden one is 404; an unknown kind is 400.
+    expect((await outsider.ctx.put('/api/v1/me/stars/filter/999999')).status()).toBe(404);
+    expect((await outsider.ctx.put('/api/v1/me/stars/sparkle/1')).status()).toBe(400);
     expect((await dev.ctx.delete(`/api/v1/me/stars/space/${spaceId.id}`)).status()).toBeLessThan(300);
     expect(JSON.stringify(await (await dev.ctx.get('/api/v1/me/stars')).json())).not.toContain(`"key":"${key}"`);
   });

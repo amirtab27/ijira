@@ -313,7 +313,8 @@ test.describe('NV-01, NV-02, BR-01, BR-02 shell', () => {
     await expect(nav.getByRole('link', { name: 'For you' })).toHaveAttribute('aria-current', 'page');
     // shell.md section 2 lists Customize sidebar with FE-1, but with no optional items yet the build omits it (DEF-002).
     await expect(page.getByRole('button', { name: 'Collapse sidebar' })).toBeVisible();
-    await expect(nav.getByText('Filters')).toHaveCount(0);
+    // Filters arrived with Phase 2 (FE-13) and shows now; Dashboards and Plans never do (P-02).
+    await expect(nav.getByText(/Dashboards|Plans/)).toHaveCount(0);
   });
 
   test('collapse and resize work, and survive a reload in the same browser @NV-02', async ({ page }) => {

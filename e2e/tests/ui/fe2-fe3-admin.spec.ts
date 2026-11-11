@@ -363,10 +363,10 @@ test.describe('FE-3 space settings (U-SET, SP-03, P-39)', () => {
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await page.getByRole('button', { name: /Add people|Add/ }).first().click();
     const dialog = page.getByRole('dialog');
-    await dialog.getByRole('combobox').first().click();
-    await page.keyboard.type(user.username.slice(-6));
-    await page.getByRole('option').first().click();
-    await dialog.getByRole('button', { name: /Add/ }).last().click();
+    await dialog.getByRole('combobox', { name: 'People' }).click();
+    await page.keyboard.type(user.username);
+    await page.getByRole('option', { name: new RegExp(user.username) }).first().click();
+    await dialog.getByRole('button', { name: 'Add', exact: true }).click();
     await expect(page.getByText(user.username)).toBeVisible({ timeout: 8000 });
     const members = ((await (await (await admin()).get(`/api/v1/spaces/${key}/members`)).json()).items as any[]).map((m) => m.user.id);
     expect(members, 'the person chosen in the picker was added').toContain(user.id);

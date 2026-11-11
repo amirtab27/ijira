@@ -160,7 +160,6 @@ test.describe('FE-8 global search (SE-01, P-14, P-45)', () => {
 
   // DEF-007: Enter pressed straight after typing (before the results arrive) does nothing; global-search.md says it jumps.
   test('Enter straight after typing an existing key jumps to it, without waiting for the list (SE-01) @SE-01 @DEF-007', async ({ page }) => {
-    test.fail(true, 'DEF-007: Enter before the results load is ignored');
     const s = await boardSpace();
     const item = await s.create('Task');
     await signInAs(page, s.dev.username);

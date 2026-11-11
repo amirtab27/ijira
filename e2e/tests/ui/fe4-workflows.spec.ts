@@ -60,9 +60,8 @@ test.describe('FE-4 access and accessibility', () => {
     await expect(page.getByRole('heading', { name: "You don't have access" })).toBeVisible();
   });
 
-  // DEF-005: /settings/statuses answers an ordinary User with "Something went wrong" instead of the no-access page.
+  // DEF-005 (statuses part): fixed, retested 2026-11-09.
   test('the status list is for site admins: an ordinary User sees the no-access page @US-05 @DEF-005', async ({ page }) => {
-    test.fail(true, 'DEF-005: shows Something went wrong instead of the permission-denied page');
     await plainUser(page);
     await page.goto('/settings/statuses');
     await expect(page.getByRole('heading', { name: "You don't have access" })).toBeVisible();

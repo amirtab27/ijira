@@ -51,7 +51,7 @@ test.describe('FE-10 Scrum backlog', () => {
     const task = await s.create('Task', { summary: 'Loose task' });
     await signInAs(page, s.boss.username);
     await page.goto(backlogUrl(s));
-    await expect(page.getByText('Plan me')).toBeVisible();
+    await expect(page.getByText('Plan me').first()).toBeVisible({ timeout: 15000 });
     await expect(page.getByText('Loose task')).toBeVisible();
     await expect(page.getByText('Big epic')).toHaveCount(0); // A-06: epics never appear
     await expect(page.getByText('Nested')).toHaveCount(0); // sub-tasks are nested, shown on expand

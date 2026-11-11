@@ -29,11 +29,13 @@ const menu = (dialog: ReturnType<Page['getByRole']>, name: string) => dialog.get
  * Chooses an item of the open column menu. A pointer click cannot reach the items while the Configure columns
  * dialog is open: the menu sits under the dialog overlay (DEF-008), so the keyboard is the only way in until that is fixed.
  */
+async function confirmIfAsked(page: Page) {
+  // Deleting a column that holds work items now warns first (P-63); the warning allows it.
+  const confirm = page.getByRole('dialog').filter({ hasText: /leave the board|Delete/ }).last().getByRole('button', { name: /^Delete/ });
+  if (await confirm.isVisible({ timeout: 1500 }).catch(() => false)) await confirm.click();
+}
 async function choose(page: Page, item: RegExp) {
-  // Pointer events cannot reach the item (DEF-008) and keyboard focus is unreliable (DEF-010), so the click is dispatched on the element.
-  const target = page.getByRole('menuitem', { name: item });
-  await expect(target).toBeVisible();
-  await target.evaluate((el) => (el as HTMLElement).click());
+  await page.getByRole('menuitem', { name: item }).click(); // a real pointer click works since DEF-008 was fixed
 }
 
 test.describe('Scrum board: who sees Configure columns', () => {
@@ -56,7 +58,6 @@ test.describe('Scrum board: who sees Configure columns', () => {
 test.describe('Scrum board: opening Configure columns by URL', () => {
   // DEF-009: the dialog opens for a plain Member who types ?dialog=columns; the API still refuses their changes (403).
   test('a plain Member cannot open the Configure columns dialog by URL @WF-08 @US-07 @DEF-009', async ({ page }) => {
-    test.fail(true, 'DEF-009: the dialog is shown to people who may not configure columns');
     const s = await boardSpace('scrum');
     await signInAs(page, s.dev.username);
     await page.goto(`${boardUrl(s)}?dialog=columns`);
@@ -68,7 +69,6 @@ test.describe('Scrum board: opening Configure columns by URL', () => {
 test.describe('Scrum board: customise the columns on screen', () => {
   // DEF-008: the column "More actions" menu opens under the dialog overlay, so a mouse cannot pick Move left, Move right or Delete.
   test('the column menu items can be clicked with a pointer @WF-08 @DEF-008', async ({ page }) => {
-    test.fail(true, 'DEF-008: the menu (z-index 300) is under the dialog overlay (z-index 400)');
     const s = await boardSpace('scrum');
     await signInAs(page, s.boss.username);
     const dialog = await openConfigure(page, s);
@@ -113,6 +113,7 @@ test.describe('Scrum board: customise the columns on screen', () => {
     const dialog = await openConfigure(page, s);
     await menu(dialog, 'In Progress').click();
     await choose(page, /Delete/);
+    await confirmIfAsked(page);
     await expect.poll(() => apiColumns(s), { timeout: 10000 }).toEqual(['To Do', 'Done']);
     const hidden = dialog.getByRole('region', { name: 'Hidden statuses' });
     await expect(hidden).toContainText('In Progress');
@@ -122,24 +123,29 @@ test.describe('Scrum board: customise the columns on screen', () => {
     await dialog.getByRole('button', { name: 'Close' }).last().click();
   });
 
-  test('add a column: it starts empty and takes a status from Hidden through the chip menu; Delete is absent on the last remaining column @WF-08', async ({ page }) => {
+  test('add a column: the dialog asks for a name and a category and says a status is created (P-62); the column holds it and Done stops being last @WF-08 @P-62', async ({ page }) => {
     const s = await boardSpace('scrum');
-    const a = await s.create('Task');
-    await moveItem(s.dev.ctx, a.key, 'In Progress');
+    const before = ((await (await s.boss.ctx.get('/api/v1/statuses', { params: { limit: 200 } })).json()).items as any[]).length;
     await signInAs(page, s.boss.username);
     const dialog = await openConfigure(page, s);
-    await menu(dialog, 'In Progress').click();
-    await choose(page, /Delete/);
-    await expect.poll(() => apiColumns(s), { timeout: 10000 }).toEqual(['To Do', 'Done']);
     await dialog.getByRole('button', { name: 'Add column' }).click();
-    await expect.poll(async () => (await apiColumns(s)).length, { timeout: 10000 }).toBe(3);
-    const created = dialog.getByRole('region', { name: 'Column 3' });
-    await expect(created).toContainText('Nothing can count as complete until this column has a status.');
-    // Give it the hidden status: the chip in Hidden has a Move to menu.
-    const hiddenChip = dialog.getByRole('region', { name: 'Hidden statuses' }).getByRole('button', { name: /Move In Progress to/ });
-    await hiddenChip.click();
-    await choose(page, /Column 3/);
-    await expect.poll(async () => ((await (await s.boss.ctx.get(`/api/v1/boards/${s.boardId}`)).json()).columns as any[]).at(-1).statuses.length, { timeout: 10000 }).toBe(1);
+    const add = page.getByRole('dialog', { name: 'Add column' });
+    await expect(add).toContainText('A new status with this name is created and placed in the column.');
+    await add.getByRole('textbox', { name: 'Column name' }).fill('Review');
+    await add.getByRole('button', { name: 'Add', exact: true }).click();
+    await expect.poll(() => apiColumns(s), { timeout: 10000 }).toEqual(['To Do', 'In Progress', 'Done', 'Review']);
+    const board = (await (await s.boss.ctx.get(`/api/v1/boards/${s.boardId}`)).json()) as any;
+    const review = board.columns.at(-1);
+    expect([review.statuses[0].name, review.statuses[0].category, review.statuses[0].isFinal]).toEqual(['Review', 'in_progress', false]);
+    expect(((await (await s.boss.ctx.get('/api/v1/statuses', { params: { limit: 200 } })).json()).items as any[]).length).toBe(before + 1);
+    // A name already used by another column is refused on the field (STATUS_NAME_TAKEN).
+    const again = page.getByRole('dialog', { name: 'Configure columns' });
+    await again.getByRole('button', { name: 'Add column' }).click();
+    const second = page.getByRole('dialog', { name: 'Add column' });
+    await second.getByRole('textbox', { name: 'Column name' }).fill('in progress');
+    await second.getByRole('button', { name: 'Add', exact: true }).click();
+    await expect(page.getByText(/already|in use|taken/i).first()).toBeVisible();
+    expect(await apiColumns(s)).toEqual(['To Do', 'In Progress', 'Done', 'Review']);
   });
 
   test('WIP limits: Max and Min save per column; a breach turns the header red on the board and the move still works @WF-10 @SC-11', async ({ page }) => {

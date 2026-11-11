@@ -139,3 +139,17 @@ export async function boardSpace(template: 'kanban' | 'scrum' = 'kanban') {
     (await (await who.ctx.get(`/api/v1/boards/${id}/data`, { params: params as any })).json()) as any;
   return { key, boardId, boss, dev, viewer, create, data };
 }
+
+export async function runQuery(ctx: APIRequestContext, query: string, extra: Record<string, unknown> = {}) {
+  return ctx.post('/api/v1/work-items/search', { data: { query, ...extra } });
+}
+export async function keysFor(ctx: APIRequestContext, query: string): Promise<string[]> {
+  const res = await runQuery(ctx, query, { limit: 100 });
+  expect(res.status(), `${query}: ${await res.text()}`).toBe(200);
+  return ((await res.json()).items as any[]).map((i) => i.key);
+}
+export async function validate(ctx: APIRequestContext, query: string) {
+  const r = await ctx.post('/api/v1/iql/validate', { data: { query } });
+  expect(r.status()).toBe(200);
+  return r.json() as Promise<{ valid: boolean; errors: { line: number; column: number; message: string; text?: string }[] }>;
+}
