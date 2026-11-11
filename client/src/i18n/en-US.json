@@ -27,7 +27,13 @@
     "noSpaces": "No spaces yet.",
     "filtersEmpty": "No starred filters.",
     "viewAllFilters": "View all filters",
-    "filtersFailed": "Couldn't load this list."
+    "filtersFailed": "Couldn't load this list.",
+    "recentEmpty": "Nothing viewed yet.",
+    "starredEmpty": "Nothing starred yet. Star a space or board to find it here.",
+    "viewAll": "View all",
+    "groupSpaces": "Spaces",
+    "groupBoards": "Boards",
+    "groupFilters": "Filters"
   },
   "common": {
     "save": "Save",

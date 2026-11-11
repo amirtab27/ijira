@@ -3,7 +3,7 @@ import { MoreHorizontal } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, ApiError, unwrap, type ApiSchemas } from '../../api/client';
-import { usePageTitle } from '../../app/session';
+import { useMe, usePageTitle } from '../../app/session';
 import {
   Breadcrumbs, Button, Checkbox, ConfirmDialog, DropdownMenu, InlineEdit, MessageBanner, Modal, MultiSelect, RadioGroup, Select, Skeleton, Table, Tag, TextField, useToast,
   type SelectOption, type TableColumn,
@@ -56,6 +56,7 @@ export function validateDefinition(statuses: WfStatus[], transitions: Transition
 export function WorkflowEditor() {
   const { id: rawId } = useParams();
   const id = Number(rawId);
+  const meUser = useMe().data;
   const queryClient = useQueryClient();
   const toast = useToast();
   const navigate = useNavigate();
@@ -96,6 +97,7 @@ export function WorkflowEditor() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wf, id]);
 
+  if (meUser && meUser.siteRole !== 'admin') return <PageState kind="denied" site />;
   if (!Number.isFinite(id)) return <PageState kind="notFound" />;
   if (query.isPending) return <div className={styles.page} aria-busy="true"><Skeleton width="240px" height="var(--space-300)" /><Skeleton height="200px" /></div>;
   if (query.error) return <PageState kind={pageStateFor(query.error)} site onRetry={() => void query.refetch()} />;

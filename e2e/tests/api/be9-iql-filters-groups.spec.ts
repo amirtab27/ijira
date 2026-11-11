@@ -216,7 +216,6 @@ test.describe('U-GRP user groups (P-13, P-29, P-58)', () => {
 test.describe('SE-04 saved filters', () => {
   // DEF-011: contract 0.11.0 says "Names are unique per owner ignoring case"; the same name in another case is accepted.
   test('a second filter whose name differs only in case is refused (unique per owner, ignoring case) @SE-04 @DEF-011', async () => {
-    test.fail(true, 'DEF-011: the case-insensitive uniqueness is not enforced');
     const sp = await boardSpace();
     const name = unique('CaseTest');
     expect((await sp.dev.ctx.post('/api/v1/filters', { data: { name, query: 'type = Task' } })).status()).toBe(201);
@@ -230,12 +229,13 @@ test.describe('SE-04 saved filters', () => {
     const name = unique('Mine');
     const bad = await owner.ctx.post('/api/v1/filters', { data: { name, query: 'status =' } });
     await expectError(bad, 400, 'INVALID_FILTER');
-    const f = await (await owner.ctx.post('/api/v1/filters', { data: { name, query: 'type = Bug', description: 'Bugs' } })).json();
+    const f = await (await owner.ctx.post('/api/v1/filters', { data: { name, query: 'type = Bug' } })).json();
+    expect(f.id).toBeTruthy();
     await expectError(await owner.ctx.post('/api/v1/filters', { data: { name, query: 'type = Task' } }), 409);
     expect((await other.ctx.post('/api/v1/filters', { data: { name, query: 'type = Task' } })).status(), 'another owner may reuse the name').toBe(201);
     expect((await owner.ctx.patch(`/api/v1/filters/${f.id}`, { data: { query: 'type = Task' } })).status()).toBe(200);
     expect((await other.ctx.patch(`/api/v1/filters/${f.id}`, { data: { query: 'type = Epic' } })).status(), 'private to the owner').toBe(404);
-    expect((await (await admin()).patch(`/api/v1/filters/${f.id}`, { data: { description: 'by admin' } })).status()).toBe(200);
+    expect((await (await admin()).patch(`/api/v1/filters/${f.id}`, { data: { query: 'type = Story' } })).status()).toBe(200);
   });
 
   test('each sharing level is enforced: private, space, group, everyone; the viewer gets their own results (P-14) @SE-04 @P-14', async () => {

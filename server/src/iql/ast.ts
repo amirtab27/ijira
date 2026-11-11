@@ -19,9 +19,12 @@ export type Value =
   | { kind: 'string'; text: string; pos: Pos }
   | { kind: 'func'; name: string; args: string[]; pos: Pos };
 
-export type Operator = '=' | '!=' | '~' | '!~' | '>' | '>=' | '<' | '<=' | 'in' | 'not in' | 'is empty' | 'is not empty';
+export type Operator = '=' | '!=' | '~' | '!~' | '>' | '>=' | '<' | '<=' | 'in' | 'not in' | 'is empty' | 'is not empty' | 'was' | 'was not' | 'was in' | 'was not in' | 'changed';
 
-export type Condition = { type: 'cond'; field: string; fieldPos: Pos; op: Operator; opPos: Pos; values: Value[] };
+/** The words that narrow WAS and CHANGED (SE-03): who, when, and for CHANGED the old and new value. */
+export type HistoryFilter = { from?: Value[]; to?: Value[]; by?: Value[]; after?: Value; before?: Value; on?: Value; during?: [Value, Value] };
+
+export type Condition = { type: 'cond'; field: string; fieldPos: Pos; op: Operator; opPos: Pos; values: Value[]; history?: HistoryFilter };
 export type Node = Condition | { type: 'and' | 'or'; left: Node; right: Node } | { type: 'not'; expr: Node };
 export type OrderItem = { field: string; pos: Pos; dir: 'asc' | 'desc' };
 export type Query = { where: Node | null; order: OrderItem[] };

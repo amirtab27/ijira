@@ -1,4 +1,4 @@
-import { IqlError, Node, Operator, OrderItem, Pos, Query, Value } from './ast';
+import { HistoryFilter, IqlError, Node, Operator, OrderItem, Pos, Query, Value } from './ast';
 
 type Token = { kind: 'word' | 'string' | 'punct'; text: string; pos: Pos };
 
@@ -116,6 +116,61 @@ export function parseIql(source: string): Query {
       if (!isWord(peek(), 'empty') && !isWord(peek(), 'null')) return fail(peek(), 'expected EMPTY.');
       p++;
       return { type: 'cond', field: f.text, fieldPos: f.pos, op: not ? 'is not empty' : 'is empty', opPos: o!.pos, values: [] };
+    }
+    if (isWord(o, 'was') || isWord(o, 'changed')) {
+      const was = isWord(o, 'was');
+      p++;
+      let op: Operator = 'changed';
+      let values: Value[] = [];
+      if (was) {
+        const negate = isWord(peek(), 'not');
+        if (negate) p++;
+        if (isWord(peek(), 'in')) {
+          p++;
+          if (!isPunct(peek(), '(')) return fail(peek(), 'expected ( after IN.');
+          p++;
+          values = [value()];
+          while (isPunct(peek(), ',')) {
+            p++;
+            values.push(value());
+          }
+          if (!isPunct(peek(), ')')) return fail(peek(), 'expected ) or a comma.');
+          p++;
+          op = negate ? 'was not in' : 'was in';
+        } else {
+          values = [value()];
+          op = negate ? 'was not' : 'was';
+        }
+      }
+      const history: HistoryFilter = {};
+      for (;;) {
+        const w = peek();
+        const word = w?.kind === 'word' ? w.text.toLowerCase() : '';
+        if (!['from', 'to', 'by', 'after', 'before', 'on', 'during'].includes(word)) break;
+        if (was && (word === 'from' || word === 'to')) return fail(w, 'FROM and TO go with CHANGED. Use WAS value to ask what it used to be.');
+        p++;
+        if (word === 'during') {
+          if (!isPunct(peek(), '(')) return fail(peek(), 'expected ( after DURING.');
+          p++;
+          const a = value();
+          if (!isPunct(peek(), ',')) return fail(peek(), 'expected a comma between the two dates.');
+          p++;
+          const b = value();
+          if (!isPunct(peek(), ')')) return fail(peek(), 'expected ).');
+          p++;
+          if (history.during) return fail(w, 'DURING can be used once.');
+          history.during = [a, b];
+        } else if (word === 'from' || word === 'to' || word === 'by') {
+          const key = word as 'from' | 'to' | 'by';
+          if (history[key]) return fail(w, `${word.toUpperCase()} can be used once.`);
+          history[key] = [value()];
+        } else {
+          const key = word as 'after' | 'before' | 'on';
+          if (history[key]) return fail(w, `${word.toUpperCase()} can be used once.`);
+          history[key] = value();
+        }
+      }
+      return { type: 'cond', field: f.text, fieldPos: f.pos, op, opPos: o!.pos, values, history };
     }
     if (o && o.kind === 'punct' && OPERATORS.has(o.text)) {
       p++;

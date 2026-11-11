@@ -80,6 +80,8 @@ The Product Owner (PO) makes all product decisions. The project manager records 
 | P-63 | 2026-11-05 | **Deleting a column holding tickets in an active sprint warns, then allows.** | Refines WF-08. |
 | P-64 | 2026-11-05 | **An empty last column, or changing the last column during a running sprint, warns and allows.** | Refines WF-08, SC-08. |
 | P-65 | 2026-11-05 | **Agent models: Haiku for the project-manager agent, Sonnet for the others** (cost). | Ways of working. |
+| P-66 | 2026-11-10 | **Create space offers Scrum or Kanban.** The template choice is on the create dialog. | Refines SP-01. |
+| P-67 | 2026-11-10 | **Dropdown lists in dialogs stay inside the dialog** and keep a minimum scrollable height. | Refines the component rules. |
 | P-G | 2026-11-01 | **Local git approved, no remote.** The orchestrator commits per work package. Agents run sequentially where they touch the same files. | |
 
 ### Reference only: status categories from P-06
@@ -94,7 +96,7 @@ The Product Owner (PO) makes all product decisions. The project manager records 
 
 ## Pending PO decisions
 
-None. P-01 to P-65 are closed and all are reflected in PLAN.md.
+None. P-01 to P-67 are closed and all are reflected in PLAN.md.
 
 ## Outstanding inputs and actions (not decisions)
 - **A named reviewer for the side-by-side review.** With no reference (P-01), the review rests on that person's knowledge of Jira. Needed by QA-2.

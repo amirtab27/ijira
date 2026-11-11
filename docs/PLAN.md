@@ -1,6 +1,6 @@
 # iJIRA build plan: Phases 1 and 2
 
-Date: 2026-11-01. Owner: project manager. Status: **baseline**, with the PO's answers to P-01 to P-65 applied (P-37 to P-65 on 2026-11-02). No PO decisions are pending.
+Date: 2026-11-01. Owner: project manager. Status: **built, in final fix pass** (2026-11-10). BE-0 to BE-15, FE-0 to FE-14 (first pass), DS-0 to DS-10, QA-0 and QA-1 are committed. Gate 1 and Gate 2 sign-off by QA and the PO are pending. The PO's answers P-01 to P-67 are applied. No PO decisions are pending.
 
 Roles: **BE** backend, **FE** frontend, **DS** UI/UX designer, **QA** tester, **PM** project manager, **PO** product owner.
 
@@ -188,7 +188,7 @@ Spec IDs are as printed. **U- IDs are issued by the PM** for section-level requi
 ### 4.3 Spaces
 | ID | Requirement | Ph | Owner | Sequence | Depends on | Acceptance check |
 |----|-------------|----|-------|----------|------------|------------------|
-| SP-01 | Create from template | 1; Scrum 2 | BE, FE | BE-2, FE-3, BE-11 | | Key validated (2–10 uppercase, unique). Scrum template available from Phase 2 |
+| SP-01 | Create from template | 1; Scrum 2 | BE, FE | BE-2, FE-3, BE-11 | | Key validated (2–10 uppercase, unique). The create dialog offers Scrum or Kanban (P-66) |
 | SP-02 | Creation defaults | 1 | BE | BE-2, BE-3, BE-6 | WF-03 | New space has a board, default workflow, work types, permission scheme |
 | SP-03 | Archive, restore, trash | 1 | BE, FE | BE-2, FE-3 | | Only site admins archive or delete spaces; others refused. Archived spaces are hidden from members. Archive and restore work; deleted space restorable for 60 days, purged after (P-39) |
 | SP-04 | Multiple boards with filters | 1; full 2 | BE, FE | BE-6, BE-9, BE-11 | P-03 | Two boards in one space show different items by filter. From Phase 2, one space holds a Scrum and a Kanban board |

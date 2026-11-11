@@ -1,6 +1,6 @@
 import * as RM from '@radix-ui/react-dropdown-menu';
 import { Check, ChevronRight } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { t } from '../i18n';
 import { cx } from '../lib/cx';
 import styles from './DropdownMenu.module.css';
@@ -36,6 +36,19 @@ export interface DropdownMenuProps {
   align?: 'start' | 'center' | 'end';
   /** Non-interactive content above the items, such as the signed-in user. */
   header?: ReactNode;
+}
+
+/** The first item takes focus on open, however the menu was opened (components.md, DEF-010). */
+function FocusFirstItem() {
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const menu = ref.current?.closest<HTMLElement>('[role="menu"]');
+      menu?.querySelector<HTMLElement>('[role^="menuitem"]:not([data-disabled])')?.focus();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, []);
+  return <span ref={ref} hidden />;
 }
 
 function Entries({ items }: { items: MenuEntry[] }) {
@@ -102,7 +115,9 @@ export function DropdownMenu({ trigger, items, loading, emptyLabel, open, onOpen
     <RM.Root open={open} onOpenChange={onOpenChange}>
       <RM.Trigger asChild>{trigger}</RM.Trigger>
       <RM.Portal container={container}>
-        <RM.Content className={styles.menu} align={align} sideOffset={4} collisionBoundary={container ?? undefined} collisionPadding={8} aria-busy={loading || undefined}>
+        <RM.Content className={styles.menu} align={align} sideOffset={4} collisionBoundary={container ?? undefined} collisionPadding={8} aria-busy={loading || undefined}
+        >
+          <FocusFirstItem />
           {header && <RM.Label className={styles.header}>{header}</RM.Label>}
           {loading ? (
             <div className={styles.loading}>

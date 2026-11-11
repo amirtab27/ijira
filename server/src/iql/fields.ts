@@ -39,7 +39,24 @@ export const FUNCTION_LIST = Object.entries(FUNCTIONS).map(([key, f]) => ({
   ...f,
 }));
 
-const std = (name: string, aliases: string[], kind: FieldKind, operators: Operator[], sortable: boolean, functions: string[] = []): FieldDef => ({ name, aliases, kind, operators, sortable, functions });
+/** The history entry a field's changes are recorded under, how its values are written there, and its current value for items never changed. */
+const HISTORY: Record<string, { field: string; user?: boolean; current: RawBuilder<unknown> | null }> = {
+  status: { field: 'status', current: sql`(SELECT s.name FROM statuses s WHERE s.id = i.status_id)` },
+  resolution: { field: 'resolution', current: sql`(SELECT r.name FROM resolutions r WHERE r.id = i.resolution_id)` },
+  priority: { field: 'priority', current: sql`(SELECT p.name FROM priorities p WHERE p.id = i.priority_id)` },
+  assignee: { field: 'assignee', user: true, current: sql`i.assignee_id::text` },
+  reporter: { field: 'reporter', user: true, current: sql`i.reporter_id::text` },
+  summary: { field: 'summary', current: sql`i.summary` },
+  sprint: { field: 'sprint', current: null },
+  due: { field: 'due_date', current: sql`i.due_date::text` },
+  start: { field: 'start_date', current: sql`i.start_date::text` },
+  storyPoints: { field: 'story_points', current: sql`i.story_points::text` },
+};
+const HISTORY_OPS: Operator[] = ['was', 'was not', 'was in', 'was not in', 'changed'];
+const withHistory = (def: FieldDef, ops: Operator[]): Operator[] => (HISTORY[def.name] ? [...ops, ...HISTORY_OPS] : ops);
+const DATE_WORDS = ['now', 'startOfDay', 'endOfDay', 'startOfWeek', 'endOfWeek', 'startOfMonth', 'endOfMonth'];
+
+const std = (name: string, aliases: string[], kind: FieldKind, operators: Operator[], sortable: boolean, functions: string[] = []): FieldDef => ({ name, aliases, kind, operators: withHistory({ name } as FieldDef, operators), sortable, functions });
 
 export const STANDARD_FIELDS: FieldDef[] = [
   std('key', ['issuekey', 'id'], 'key', SET_OPS, true),
@@ -271,7 +288,73 @@ const COLUMNS: Record<string, string> = {
   storyPoints: 'i.story_points', originalEstimate: 'i.original_estimate_min', remainingEstimate: 'i.remaining_estimate_min', timeSpent: 'i.time_spent_min',
 };
 
+// ---------- WAS and CHANGED (SE-03) ----------
+
+/** A history value, as the person typed it, matched against a column of recorded values. */
+function recordedMatch(col: RawBuilder<unknown>, values: Value[], def: FieldDef, ctx: Ctx): RawBuilder<boolean> {
+  const h = HISTORY[def.name];
+  const parts: RawBuilder<boolean>[] = [];
+  const named = values.filter((v) => !isEmptyWord(v) && !(h.user && v.kind === 'func'));
+  if (values.some(isEmptyWord)) parts.push(sql<boolean>`${col} IS NULL`);
+  if (h.user) {
+    const rest = values.filter((v) => !isEmptyWord(v));
+    if (rest.length) parts.push(sql<boolean>`(${col} ~ '^[0-9]+$' AND ${col}::int IN ${userIds(rest, def, ctx)})`);
+  } else if (named.length) {
+    for (const v of named) if (v.kind === 'func') throw IqlError.at(v.pos, `The function ${v.name}() can't be used with ${def.name}.`);
+    parts.push(sql<boolean>`lower(${col}) = ANY(${lowerAll(named.map(text))}::text[])`);
+  }
+  return parts.length ? sql<boolean>`(${sql.join(parts, sql` OR `)})` : sql<boolean>`false`;
+}
+
+function historyCondition(c: Condition, def: FieldDef, ctx: Ctx): RawBuilder<boolean> {
+  const h = HISTORY[def.name];
+  if (!h) throw IqlError.at(c.opPos, `WAS and CHANGED can't be used with ${def.name}. Use them with ${Object.keys(HISTORY).join(', ')}.`);
+  const dateField = findField('created', c.fieldPos);
+  const when = (v: Value) => instant(v, { ...dateField, functions: DATE_WORDS }, ctx);
+  const f = c.history ?? {};
+  const people = (vs: Value[]) => userIds(vs, findField('assignee', c.fieldPos), ctx);
+
+  if (c.op === 'changed') {
+    const t: RawBuilder<boolean>[] = [sql<boolean>`hh.work_item_id = i.id`, sql<boolean>`hh.field = ${h.field}`];
+    if (f.from) t.push(recordedMatch(sql`hh.old_value`, f.from, def, ctx));
+    if (f.to) t.push(recordedMatch(sql`hh.new_value`, f.to, def, ctx));
+    if (f.by) t.push(sql<boolean>`hh.user_id IN ${people(f.by)}`);
+    const at = sql`hh.changed_at`;
+    if (f.after) t.push(compareTimestamp(at, '>', when(f.after)));
+    if (f.before) t.push(compareTimestamp(at, '<', when(f.before)));
+    if (f.on) t.push(compareTimestamp(at, '=', when(f.on)));
+    if (f.during) {
+      t.push(compareTimestamp(at, '>=', when(f.during[0])));
+      t.push(compareTimestamp(at, '<=', when(f.during[1])));
+    }
+    return sql<boolean>`EXISTS (SELECT 1 FROM history hh WHERE ${sql.join(t, sql` AND `)})`;
+  }
+
+  // WAS: every period the field held a value. The first runs from creation to the first change, each later one to the next change.
+  const periods = sql`(
+    (SELECT x.old_value AS v, i.created_at AS s, x.changed_at AS e, i.created_by AS u FROM history x WHERE x.work_item_id = i.id AND x.field = ${h.field} ORDER BY x.changed_at, x.id LIMIT 1)
+    UNION ALL
+    (SELECT y.new_value, y.changed_at, lead(y.changed_at) OVER (ORDER BY y.changed_at, y.id), y.user_id FROM history y WHERE y.work_item_id = i.id AND y.field = ${h.field}))`;
+  const t: RawBuilder<boolean>[] = [recordedMatch(sql`p.v`, c.values, def, ctx)];
+  if (f.by) t.push(sql<boolean>`p.u IN ${people(f.by)}`);
+  if (f.after) t.push(sql<boolean>`(p.e IS NULL OR ${compareTimestamp(sql`p.e`, '>', when(f.after))})`);
+  if (f.before) t.push(compareTimestamp(sql`p.s`, '<', when(f.before)));
+  if (f.on) t.push(sql<boolean>`(${compareTimestamp(sql`p.s`, '<=', when(f.on))} AND (p.e IS NULL OR ${compareTimestamp(sql`p.e`, '>=', when(f.on))}))`);
+  if (f.during) t.push(sql<boolean>`(${compareTimestamp(sql`p.s`, '<=', when(f.during[1]))} AND (p.e IS NULL OR ${compareTimestamp(sql`p.e`, '>=', when(f.during[0]))}))`);
+  const everHad = sql<boolean>`EXISTS (SELECT 1 FROM ${periods} p WHERE ${sql.join(t, sql` AND `)})`;
+  // Never changed: it has held its current value since creation, so time and person filters use that period.
+  const untouched = h.current
+    ? sql<boolean>`(NOT EXISTS (SELECT 1 FROM history z WHERE z.work_item_id = i.id AND z.field = ${h.field}) AND EXISTS (SELECT 1 FROM (SELECT ${h.current} AS v, i.created_at AS s, NULL::timestamptz AS e, i.created_by AS u) p WHERE ${sql.join(t, sql` AND `)}))`
+    : sql<boolean>`false`;
+  const had = sql<boolean>`(${everHad} OR ${untouched})`;
+  return c.op === 'was not' || c.op === 'was not in' ? sql<boolean>`NOT ${had}` : had;
+}
+
 function compileCondition(c: Condition, def: FieldDef, ctx: Ctx): RawBuilder<boolean> {
+  if (HISTORY_OPS.includes(c.op)) {
+    if (def.custom) throw IqlError.at(c.opPos, `WAS and CHANGED can't be used with ${def.name}.`);
+    return historyCondition(c, def, ctx);
+  }
   if (!def.operators.includes(c.op)) {
     const names: Record<string, string> = { 'is empty': 'IS EMPTY', 'is not empty': 'IS NOT EMPTY', in: 'IN', 'not in': 'NOT IN' };
     const op = names[c.op] ?? c.op;
