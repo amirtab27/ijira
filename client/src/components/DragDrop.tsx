@@ -24,12 +24,39 @@ export interface DragDropProps extends Omit<DndContextProps, 'accessibility' | '
  * Shared drag and drop (components.md). Space lifts, arrows move, Space drops, Esc cancels;
  * each step is announced. Enter is left free, as it opens a focused card. Touch: long press.
  */
+/**
+ * Arrow keys jump to the nearest drop target in that direction (the next column, the next row)
+ * rather than nudging by pixels, so a keyboard user can move an item between lists.
+ */
+export const directionalCoordinates: KeyboardCoordinateGetter = (event, { context: { active, droppableRects, droppableContainers, collisionRect } }) => {
+  const dir = ({ ArrowRight: 'right', ArrowLeft: 'left', ArrowDown: 'down', ArrowUp: 'up' } as Record<string, string>)[event.code];
+  if (!dir || !active || !collisionRect) return undefined;
+  event.preventDefault();
+  const cx = collisionRect.left + collisionRect.width / 2;
+  const cy = collisionRect.top + collisionRect.height / 2;
+  let best: { left: number; top: number; width: number; height: number } | undefined;
+  let bestScore = Infinity;
+  for (const container of droppableContainers.getEnabled()) {
+    if (container.id === active.id) continue;
+    const r = droppableRects.get(container.id);
+    if (!r) continue;
+    const dx = r.left + r.width / 2 - cx;
+    const dy = r.top + r.height / 2 - cy;
+    const ahead = dir === 'right' ? dx > 8 : dir === 'left' ? dx < -8 : dir === 'down' ? dy > 8 : dy < -8;
+    if (!ahead) continue;
+    const score = dir === 'left' || dir === 'right' ? Math.abs(dx) + 2 * Math.abs(dy) : Math.abs(dy) + 2 * Math.abs(dx);
+    if (score < bestScore) { best = r; bestScore = score; }
+  }
+  if (!best) return undefined;
+  return { x: best.left + (best.width - collisionRect.width) / 2, y: best.top + Math.min(24, (best.height - collisionRect.height) / 2) };
+};
+
 export function DragDrop({ describe, renderOverlay, activeId, keyboardCoordinateGetter, children, ...rest }: DragDropProps) {
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: LONG_PRESS_MS, tolerance: 8 } }),
     useSensor(KeyboardSensor, {
-      coordinateGetter: keyboardCoordinateGetter,
+      coordinateGetter: keyboardCoordinateGetter ?? directionalCoordinates,
       keyboardCodes: {
         start: [KeyboardCode.Space],
         cancel: [KeyboardCode.Esc],

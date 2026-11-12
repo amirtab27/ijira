@@ -1080,7 +1080,8 @@
     "createdIn": "{key} was created in {status}.",
     "notFoundTitle": "Board not found",
     "starBoard": "Star board",
-    "unstarBoard": "Remove star"
+    "unstarBoard": "Remove star",
+    "cardInColumn": "{key} in {column}"
   },
   "boardAdmin": {
     "menu": "More actions",

@@ -233,7 +233,8 @@ Owned by the tester. Format and rules are in PLAN.md section 6.3. Add new defect
 - Severity: S4
 - Owner: FE
 - Found: 2026-11-12, 8e6134f
-- Status: Open
+- Status: Ready to retest
+- FE 2026-11-12: board dialogs used form and group-label styles their stylesheet did not define; added. A scan of every stylesheet import found no other missing class.
 
 ### Audit notes (not defects)
 - DEF-005: coordinator decided ordinary users see the workflows list read-only; close after retest.

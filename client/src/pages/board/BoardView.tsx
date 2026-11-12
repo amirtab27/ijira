@@ -222,7 +222,12 @@ export function BoardView({ board, data }: { board: Board; data: BoardData }) {
   const describe = (id: string | number) => {
     const text = String(id);
     if (text.startsWith('col:')) return data.columns.find((c) => c.id === Number(text.split(':')[1]))?.name ?? text;
-    return text.replace(/^card:/, '');
+    if (text.startsWith('card:')) {
+      const key = text.slice(5);
+      const column = data.columns.find((c) => c.cards.some((x) => x.key === key));
+      return column && key !== activeKey ? t('board.cardInColumn', { key, column: column.name }) : key;
+    }
+    return text;
   };
   const activeCard = activeKey ? allCards.find((c) => c.key === activeKey) : null;
 
