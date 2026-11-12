@@ -253,3 +253,34 @@ Owned by the tester. Format and rules are in PLAN.md section 6.3. Add new defect
 - DEF-015 (stale seed dates): still Open until the relative-date seed lands (Sprint 3 still shows 26 to 30 Oct).
 - DEF-020 (Start sprint label spacing): still Open (S4): the Duration, Start date and End date labels still sit against the field above (seen at 1024x500).
 - At 1280x720 the forced password change, Summary, timesheet and profile photo upload all work.
+
+## Demo script run-through, 2026-11-13 on 651a8a9 (fresh seed, 1440x900, real Chrome)
+Retests: DEF-015 Closed (Sprint 3 shows 9 to 13 Nov, Sprint 4 16 to 20 Nov, the dates follow today). DEF-020 Closed (labels in Start sprint no longer touch). Complete sprint on Sprint 3 works ("43 done, 45 moved to PTB Sprint 4"); Start sprint on Sprint 4 works (16 to 20 Nov); preferences no longer 404. Nothing in the app was broken by the demo path; the items below are places where docs/DEMO.md does not match what the presenter sees (docs fix, not code, except where marked).
+
+### DEF-021: docs/DEMO.md does not match the app in these steps
+- Severity: S3 (docs)
+- Owner: PM
+- Mismatches:
+  1. Step 1: "Open Spaces": Spaces in the sidebar is a section heading, not a link. Use the Patient Tracking Board entry or "More spaces".
+  2. Step 2: "Sprint 3 (26 to 30 Oct, active, 87 items)": now 9 to 13 Nov (relative dates), still 87 items; Sprint 4 is 16 to 20 Nov with 6 items; the backlog has 30 items.
+  3. Step 2: "keyboard alternative (arrow buttons)": there are no arrow buttons. The row "..." menu has Move to, Move to top, Move to bottom, Add flag, Copy link. Drag works from the small grip at the left of the row (a drop on the Sprint 4 header area worked; one drop landed in Sprint 3, so aim at the Sprint 4 rows).
+  4. Step 3: "Board tab (Active sprints)": the tab is named "Active sprints"; there is no "Board" tab. ravi.menon (member) has no board "..." menu, so the swimlanes via Board menu, Board settings must be shown as priya.nair or asha.rao.
+  5. Step 3: the "cost-savings" label is on only two seed items and is not visible on the first cards of the board; find it first or drop it from the script.
+  6. Step 4: "the child table and progress bar (the epic reads 21 of 27 done)" is on PTB-1 (reach it with the Parent link on a sprint item such as PTB-17), not on an item opened from the sprint. After step 3's drags the epic can read 22 of 27 if the dragged card is one of its children. The custom fields Customer, Delivery Unit and Work Category are under "More fields" (collapsed by default).
+  7. Step 4: after clicking "Add a comment...", the caret is not in the editor: click inside the editor before typing the @mention (see DEF-022).
+  8. Step 5: "an entry over its estimate": the timesheet shows no over-estimate marker; the item's Time tracking panel shows logged versus remaining. Menu path is correct (avatar menu: Profile, My timesheet, Sign out).
+  9. Step 6: "Releases tab: show how released items leave the board ... Release": the Release action is in the Kanban board "..." menu (Release, Configure columns, Board settings, Create board, Delete board); the Releases tab lists versions (2.4 unreleased with 3 items, 2.3 released with 5). The Filter popover offers Type, Label, Epic, Priority, Fix version.
+  10. Step 7: "Save it as a filter, and show it in the sidebar": the sidebar does not list saved filters; it only has the Filters link. Show the saved filter on the Filters page. Export CSV is labelled "CSV (current fields)" and "CSV (all fields)". Bulk change operations are Change status, assignee, sprint, labels, priority and Delete.
+  11. Step 8: as ines.costa, a search for space = PTB shows the error "Value 'PTB' doesn't exist for space." instead of an empty list; PTB is absent from Spaces and the sidebar as scripted. As grace.liu the item shows no edit pencil, Log work or comment box, but the top bar still shows Create (its dialog says "You can't create work items yet").
+  12. Before the demo: the sessions line names asha.rao and ravi.menon, but steps 2, 6 and 7 name priya.nair; asha.rao is now also a PTB Administrator and can run them.
+  13. Known limitations: DEF-005, DEF-010 and DEF-011 are closed and DEF-012 to DEF-020 are fixed (DEF-017 has two S4 console items open). The "do not start or complete a sprint" note is out of date: Sprint 3 now completes and Sprint 4 starts, but both change what later steps show, so reset after.
+- Status: Open
+
+### DEF-022: Comment editor does not take focus after "Add a comment..."
+- Severity: S4
+- Owner: FE
+- Found: 2026-11-13, 651a8a9
+- Steps: 1. Open PTB-17 as ravi.menon, Comments tab. 2. Click "Add a comment...". 3. Type.
+- Expected: The caret is in the editor.
+- Actual: The editor opens but the typed text goes nowhere until the editor is clicked (a first attempt also produced the error toast "Couldn't save the comment. Try again." when Save was then pressed with no text).
+- Status: Open
