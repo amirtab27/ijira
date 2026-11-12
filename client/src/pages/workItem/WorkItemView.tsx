@@ -199,7 +199,7 @@ function Description({ item, edit }: { item: WorkItem; edit: boolean }) {
       </div>
       {editing ? (
         <RichTextEditor
-          label={t('item.description')} html={item.description} saving={saving} autoFocus
+          label={t('item.description')} html={item.description} saving={saving} autoFocus allowEmptySave
           searchMentions={(q) => lookupUsers(q, item.spaceKey).then((l) => l.map(toAvatarUser))}
           onCancel={stop}
           onSave={(_json, html) => {

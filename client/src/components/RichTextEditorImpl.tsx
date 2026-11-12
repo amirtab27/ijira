@@ -53,6 +53,8 @@ export interface RichTextEditorProps {
   /** Returns the people matching what follows `@`. Omit to turn off mentions. */
   searchMentions?: (query: string) => Promise<MentionUser[]>;
   autoFocus?: boolean;
+  /** Save stays enabled with no content, for a field that may be cleared. Off by default so an empty comment can't be saved. */
+  allowEmptySave?: boolean;
 }
 
 const SAFE_PROTOCOLS = /^(https?:|mailto:|\/(?!\/))/i;
@@ -255,9 +257,11 @@ function MentionList({ state, listId }: { state: MentionState; listId: string })
 }
 
 export default function RichTextEditorImpl({
-  value, html, onChange, label, variant = 'full', readOnly, collapsedPlaceholder, placeholder, onSave, onCancel, saving, uploadImage, searchMentions, autoFocus,
+  value, html, onChange, label, variant = 'full', readOnly, collapsedPlaceholder, placeholder, onSave, onCancel, saving, uploadImage, searchMentions, autoFocus, allowEmptySave,
 }: RichTextEditorProps) {
   const [expanded, setExpanded] = useState(!collapsedPlaceholder);
+  const [isEmpty, setIsEmpty] = useState(!(value ?? html));
+  const focusOnOpen = useRef(false);
   const [upload, setUpload] = useState<'idle' | 'busy' | 'failed'>('idle');
   const [mention, setMention] = useState<MentionState | null>(null);
   const mentionRef = useRef<MentionState | null>(null);
@@ -282,7 +286,7 @@ export default function RichTextEditorImpl({
         ...(readOnly ? {} : { role: 'textbox', 'aria-multiline': 'true', 'aria-label': name }),
       },
     },
-    onUpdate: ({ editor: ed }) => changeRef.current?.(ed.getJSON(), ed.getHTML()),
+    onUpdate: ({ editor: ed }) => { setIsEmpty(ed.isEmpty); changeRef.current?.(ed.getJSON(), ed.getHTML()); },
     extensions: [
       StarterKit,
       LinkExtension.configure({ openOnClick: Boolean(readOnly), autolink: true, isAllowedUri: (url) => isSafeHref(url ?? ''), HTMLAttributes: { rel: 'noopener noreferrer nofollow' } }),
@@ -365,11 +369,16 @@ export default function RichTextEditorImpl({
     }
   }, [editor, mention, listId, readOnly]);
 
+  // Opening the collapsed editor puts the caret in it (the editor is created before it is shown, so its own autofocus is lost).
+  useEffect(() => {
+    if (expanded && focusOnOpen.current && editor) { focusOnOpen.current = false; editor.commands.focus('end'); }
+  }, [expanded, editor]);
+
   if (readOnly) return <EditorContent editor={editor} className={styles.readOnly} />;
 
   if (!expanded) {
     return (
-      <button type="button" className={styles.collapsed} onClick={() => setExpanded(true)}>
+      <button type="button" className={styles.collapsed} onClick={() => { focusOnOpen.current = true; setExpanded(true); }}>
         {collapsedPlaceholder}
       </button>
     );
@@ -402,7 +411,7 @@ export default function RichTextEditorImpl({
       {(onSave || onCancel) && (
         <div className={styles.actions}>
           {onSave && (
-            <Button variant="primary" size="compact" loading={saving} onClick={() => editor && onSave(editor.getJSON(), editor.getHTML())}>
+            <Button variant="primary" size="compact" loading={saving} disabled={isEmpty && !allowEmptySave} onClick={() => editor && onSave(editor.getJSON(), editor.getHTML())}>
               {t('common.save')}
             </Button>
           )}
