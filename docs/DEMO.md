@@ -35,7 +35,7 @@ Shows: committed dates, overdue icons, daily workflow.
 **4. Work item and custom fields (3 min), ravi.menon.** Open PTB-17, then its Parent link to reach the epic PTB-1.
 - On PTB-1 show the child table and progress bar (21 of 27 done, or 22 if you moved one of its cards).
 - On a task, open "More fields" (collapsed by default) to show Customer, Delivery Unit and Work Category. Say the options are placeholders (P-25).
-- Comments tab: click "Add a comment...", then click inside the editor before typing the @mention (known focus bug, DEF-022). If the save toast errors, retype and save again.
+- Comments tab: click "Add a comment...", type, and use @ to mention someone (the caret lands in the editor; Save is disabled while it is empty).
 Shows: the JIP field set.
 
 **5. Work logs and timesheet (2 min), ravi.menon.** On the item, Log work (for example 2h 30m); the Time tracking panel shows logged against remaining, which is where an over-estimate shows. Then avatar menu, My timesheet, for the week grid and daily totals. The timesheet itself has no over-estimate marker.
@@ -70,6 +70,6 @@ Settings, Users (add a person with a role); Statuses and Workflows (final flag, 
 
 ## Known limitations
 - Gate 1 and Gate 2 sign-off by the tester is pending; say "built, in final testing".
-- Open defects: see docs/DEFECTS.md. At the last check DEF-005, DEF-010 and DEF-011 are closed and DEF-012 to DEF-020 fixed; DEF-017 has two minor console items, DEF-022 (comment focus) is open, and DEF-001 (accessibility finding on the sidebar tree item) was open, so do not run an accessibility tool live.
+- Open defects: see docs/DEFECTS.md. At the last check DEF-005, DEF-010 and DEF-011 are closed and DEF-012 to DEF-020 fixed; DEF-017 has two minor console items, DEF-022 (comment focus) is fixed, and DEF-001 (accessibility finding on the sidebar tree item) was open, so do not run an accessibility tool live.
 - Keep Configure columns to simple mouse actions.
 - Reset the data after every rehearsal.
