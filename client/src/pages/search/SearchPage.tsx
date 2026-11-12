@@ -6,14 +6,14 @@ import { api, ApiError, unwrap, type ApiSchemas } from '../../api/client';
 import { useMe, usePageTitle } from '../../app/session';
 import { Avatar, Button, DatePicker, DropdownMenu, EmptyState, InlineEdit, Lozenge, MessageBanner, Modal, MultiSelect, RadioGroup, Select, Table, TextArea, TextField, useToast, type TableColumn } from '../../components';
 import { t } from '../../i18n';
-import { formatDate, formatRelativeTime, todayDateOnly } from '../../lib/format';
+import { formatDate, formatDuration, formatRelativeTime, todayDateOnly } from '../../lib/format';
 import { useDebounced } from '../../lib/useDebounced';
 import { useIsTablet } from '../../shell/sidebarPrefs';
 import { WorkItemView } from '../workItem/WorkItemView';
 import { PriorityGlyph, WorkTypeTile } from '../spaces/shared';
 import { itemUrl } from '../workItem/data';
 import { BulkWizard } from './BulkWizard';
-import { AssigneeCell, DueCell, PriorityCell } from './CellEdit';
+import { AssigneeCell, CELL_EDITABLE, CustomCell, DueCell, EstimateCell, LabelsCell, PriorityCell, RefCell, StatusCell } from './CellEdit';
 import { ValueDisplay } from '../customFields/values';
 import { ColumnsPopover } from './ColumnsPopover';
 import { buildQuery, EMPTY_BASIC, parseBasic, type BasicCriteria, type DateRange } from './basic';
@@ -167,19 +167,28 @@ export function SearchPage() {
   const total = results.data?.total ?? 0;
   const items = results.data?.items ?? [];
   // After an inline edit the row is re-checked against the query; one that no longer matches stays, greyed (search.md 1.3).
+  const refreshRow = async (row: Row) => {
+    await queryClient.invalidateQueries({ queryKey: ['item', row.key.toUpperCase()] });
+    const base = run?.filterId ? filter.data?.query : run?.query;
+    if (base) {
+      const q = base.replace(/\s+ORDER\s+BY\s+.*$/i, '').trim();
+      const again = await unwrap(api.POST('/api/v1/work-items/search', { body: { query: `${q ? `(${q}) AND ` : ''}key = ${row.key}`, limit: 1, offset: 0 } }));
+      setStale((s2) => { const n = new Set(s2); if (again.total === 0) n.add(row.key); else n.delete(row.key); return n; });
+    }
+    const one = await unwrap(api.POST('/api/v1/work-items/search', { body: { query: `key = ${row.key}`, limit: 1, offset: 0, ...(customIds.length ? { customFieldIds: customIds } : {}) } }));
+    const updated = one.items[0];
+    if (updated) queryClient.setQueriesData<typeof results.data>({ queryKey: ['search', 'results'] }, (old) => (old ? { ...old, items: old.items.map((r) => (r.key === row.key ? updated : r)) } : old));
+  };
   const saveCell = (row: Row) => async (patch: ApiSchemas['UpdateWorkItemDto']) => {
     try {
       await unwrap(api.PATCH('/api/v1/work-items/{key}', { params: { path: { key: row.key } }, body: patch }));
-      await queryClient.invalidateQueries({ queryKey: ['item', row.key.toUpperCase()] });
-      const base = run?.filterId ? filter.data?.query : run?.query;
-      if (base) {
-        const q = base.replace(/\s+ORDER\s+BY\s+.*$/i, '').trim();
-        const again = await unwrap(api.POST('/api/v1/work-items/search', { body: { query: `${q ? `(${q}) AND ` : ''}key = ${row.key}`, limit: 1, offset: 0 } }));
-        setStale((s2) => { const n = new Set(s2); if (again.total === 0) n.add(row.key); else n.delete(row.key); return n; });
-      }
-      const one = await unwrap(api.POST('/api/v1/work-items/search', { body: { query: `key = ${row.key}`, limit: 1, offset: 0 } }));
-      const updated = one.items[0];
-      if (updated) queryClient.setQueryData(['search', 'results', run, page], (old: typeof results.data | undefined) => (old ? { ...old, items: old.items.map((r) => (r.key === row.key ? updated : r)) } : old));
+      await refreshRow(row);
+    } catch { toast.show({ type: 'error', message: t('bulk.inlineSaveFailed') }); }
+  };
+  const transitionCell = (row: Row) => async (transitionId: number) => {
+    try {
+      await unwrap(api.POST('/api/v1/work-items/{key}/transitions', { params: { path: { key: row.key } }, body: { transitionId } }));
+      await refreshRow(row);
     } catch { toast.show({ type: 'error', message: t('bulk.inlineSaveFailed') }); }
   };
   const today = todayDateOnly(new Date(), me?.timeZone);
@@ -193,7 +202,7 @@ export function SearchPage() {
         : <Link to={itemUrl(r.key)} className={styles.link}>{r.summary}</Link>),
     },
     { id: 'space', header: t('searchPage.colSpace'), width: '140px', render: (r) => r.spaceName },
-    { id: 'status', header: t('searchPage.colStatus'), width: '140px', render: (r) => <Lozenge category={LOZENGE[r.status.category]}>{r.status.name}</Lozenge> },
+    { id: 'status', header: t('searchPage.colStatus'), width: '140px', render: (r) => (r.canTransition ? <StatusCell row={r} onTransition={transitionCell(r)} /> : <Lozenge category={LOZENGE[r.status.category]}>{r.status.name}</Lozenge>) },
     { id: 'priority', header: t('searchPage.colPriority'), width: '120px', render: (r) => (r.canEdit ? <PriorityCell row={r} onSave={saveCell(r)} /> : r.priority ? <PriorityGlyph icon={r.priority.icon as never} label={r.priority.name} /> : '') },
     { id: 'assignee', header: t('searchPage.colAssignee'), width: '150px', render: (r) => (r.canAssign ? <AssigneeCell row={r} onSave={saveCell(r)} /> : <Avatar user={r.assignee ? { id: String(r.assignee.id), name: r.assignee.displayName, avatarUrl: r.assignee.avatarUrl, initials: r.assignee.initials } : null} size="small" />) },
     { id: 'due', header: t('searchPage.colDue'), width: '130px', render: (r) => { const text = r.dueDate ? <span className={!r.status.isFinal && r.dueDate <= today ? styles.overdue : undefined}>{formatDate(r.dueDate)}</span> : '–'; return r.canEdit ? <DueCell row={r} text={text} onSave={saveCell(r)} /> : text; } },
@@ -202,10 +211,13 @@ export function SearchPage() {
     { id: 'resolution', header: t('bulk.colResolution'), width: '110px', render: (r) => r.resolution ?? '' },
     { id: 'created', header: t('bulk.colCreated'), width: '110px', render: (r) => formatDate(r.createdAt) },
     { id: 'resolved', header: t('bulk.colResolved'), width: '110px', render: (r) => (r.resolvedAt ? formatDate(r.resolvedAt) : '') },
-    { id: 'labels', header: t('bulk.colLabels'), width: '140px', render: (r) => r.labels.join(', ') },
+    { id: 'labels', header: t('bulk.colLabels'), width: '140px', render: (r) => (r.canEdit ? <LabelsCell row={r} onSave={saveCell(r)} /> : r.labels.join(', ')) },
+    { id: 'components', header: t('searchPage.component'), width: '140px', render: (r) => (r.canEdit ? <RefCell kind="components" row={r} onSave={saveCell(r)} /> : r.components.join(', ')) },
+    { id: 'fixVersions', header: t('searchPage.fixVersion'), width: '140px', render: (r) => (r.canEdit ? <RefCell kind="fixVersions" row={r} onSave={saveCell(r)} /> : r.fixVersions.join(', ')) },
+    { id: 'originalEstimate', header: t('item.originalEstimate'), width: '120px', render: (r) => (r.canEdit ? <EstimateCell row={r} onSave={saveCell(r)} /> : r.originalEstimateMinutes === null ? '' : formatDuration(r.originalEstimateMinutes)) },
     { id: 'sprint', header: t('bulk.colSprint'), width: '120px', render: (r) => r.sprint ?? '' },
     { id: 'parent', header: t('bulk.colParent'), width: '100px', render: (r) => r.parentKey ?? '' },
-    ...customCols.map((f): TableColumn<Row> => ({ id: `cf:${f.id}`, header: f.name, width: '140px', render: (r) => <ValueDisplay type={f.type} value={r.custom?.[String(f.id)]?.value} display={r.custom?.[String(f.id)]?.display ?? null} /> })),
+    ...customCols.map((f): TableColumn<Row> => ({ id: `cf:${f.id}`, header: f.name, width: '140px', render: (r) => (r.canEdit && CELL_EDITABLE.includes(f.type) ? <CustomCell row={r} field={f} onSave={saveCell(r)} /> : <ValueDisplay type={f.type} value={r.custom?.[String(f.id)]?.value} display={r.custom?.[String(f.id)]?.display ?? null} />) })),
   ];
   const columns = chosen.map((id) => allColumns.find((c) => c.id === id)).filter((c): c is TableColumn<Row> => Boolean(c));
   const updateColumns = (ids: string[]) => { setChosen(ids); localStorage.setItem('ijira.search.columns', JSON.stringify(ids)); };

@@ -9661,7 +9661,7 @@ info:
 
     - Durations: whole minutes. Where a person types the value, the request may carry the text form, such as 2w 4d 6h
     45m.
-  version: 0.14.0
+  version: 0.15.0
   contact: {}
 tags: []
 servers: []

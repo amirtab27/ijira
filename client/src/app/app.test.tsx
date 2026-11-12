@@ -338,11 +338,24 @@ describe('shell (NV-01, NV-02)', () => {
     expect(screen.getByRole('link', { name: 'For you' })).toHaveAttribute('aria-current', 'page');
   });
 
+  it('has Recent, Starred and Filters flyouts and a Customize sidebar that hides them (shell.md 4.3, 4.4; DEF-002)', async () => {
+    const user = userEvent.setup();
+    signedInApi();
+    renderApp('/for-you');
+    await screen.findByRole('heading', { name: 'For you' });
+    const nav = screen.getByRole('navigation', { name: 'Main' });
+    expect(within(nav).getAllByRole('button').map((b) => b.textContent).slice(0, 3)).toEqual(['Recent', 'Starred', 'Filters']);
+    await user.click(screen.getByRole('button', { name: 'Customize sidebar' }));
+    await user.click(await screen.findByRole('checkbox', { name: 'Starred' }));
+    await waitFor(() => expect(within(nav).queryByRole('button', { name: 'Starred' })).not.toBeInTheDocument());
+    expect(within(nav).getByRole('button', { name: 'Recent' })).toBeInTheDocument();
+  });
+
   it('ships no controls for later packages (shell.md section 2)', async () => {
     signedInApi();
     renderApp('/for-you');
     await screen.findByRole('heading', { name: 'For you' });
-    for (const name of [/search/i, /^settings$/i, /help/i, /dashboards/i, /plans/i, /recent$/i, /starred$/i, /^spaces$/i, /customize/i]) {
+    for (const name of [/search/i, /^settings$/i, /help/i, /dashboards/i, /plans/i, /^spaces$/i]) {
       expect(within(screen.getByRole('banner')).queryByRole('button', { name })).not.toBeInTheDocument();
       expect(within(screen.getByRole('navigation', { name: 'Main' })).queryByRole('link', { name })).not.toBeInTheDocument();
       expect(within(screen.getByRole('navigation', { name: 'Main' })).queryByRole('button', { name })).not.toBeInTheDocument();

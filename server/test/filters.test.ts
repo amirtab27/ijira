@@ -94,6 +94,14 @@ describe('user groups, saved filters and boards that follow them (BE-9, U-GRP, S
       expect(f).toMatchObject({ name: 'My open work', query: 'status != Done ORDER BY updated DESC', sharing: { level: 'private' }, boardCount: 0, starred: false, canEdit: true, owner: { id: a.id } });
       expect((await save(a, { name: 'MY OPEN WORK', query: '' }).expect(409)).body.fieldErrors[0].message).toBe('You already have a filter with this name.');
       await save(b, { name: 'My open work', query: '' }).expect(201);
+      // DEF-011: case never makes a name different, on create or rename, but an owner may re-case their own.
+      expect((await save(a, { name: 'CaseTest1', query: '' }).expect(201)).body.name).toBe('CaseTest1');
+      await save(a, { name: 'CASETEST1', query: '' }).expect(409);
+      const second = (await save(a, { name: 'Second one', query: '' }).expect(201)).body;
+      await a.agent.patch(`/api/v1/filters/${second.id}`).send({ name: 'caseTEST1' }).expect(409);
+      const recased = (await a.agent.patch(`/api/v1/filters/${f.id}`).send({ name: 'my OPEN work' }).expect(200)).body;
+      expect(recased.name).toBe('my OPEN work');
+      await a.agent.patch(`/api/v1/filters/${f.id}`).send({ name: 'My open work' }).expect(200);
       const bad = await save(a, { name: 'Broken', query: 'status = Blocked' }).expect(400);
       expect(bad.body.code).toBe('INVALID_FILTER');
       await save(a, { name: 'Broken', query: 'status =' }).expect(400);

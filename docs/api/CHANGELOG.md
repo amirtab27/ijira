@@ -4,6 +4,17 @@ Owned by BE, read by FE (PLAN.md section 6.1). The newest entry comes first. Eve
 
 Each entry ends with the line `Contract: <hash>`, which `npm run openapi` prints. `npm run openapi:check` and `npm test` fail if `openapi.yaml` is out of date or the current contract has no entry.
 
+## 0.15.0 (SE-03, WAS and CHANGED)
+
+Additive. Query language only; no new endpoint or field.
+
+- `GET /iql/metadata`: `status`, `resolution`, `priority`, `assignee`, `reporter`, `summary`, `sprint`, `due`, `start` and `storyPoints` now list the operators `WAS`, `WAS NOT`, `WAS IN`, `WAS NOT IN` and `CHANGED`. Other fields refuse them with a positioned 400.
+- Syntax: `status WAS "In Progress"`, `status WAS NOT IN (Done, Closed)`, `status CHANGED`, `status CHANGED FROM "To Do" TO Done`. Narrow with `BY user`, `AFTER date`, `BEFORE date`, `ON date` and `DURING (from, to)`; `FROM` and `TO` go with CHANGED only. Dates are dates, relative offsets or functions such as `startOfDay("-7d")`; `ON` means the whole day. People are names, usernames, `currentUser()` or `membersOf()`.
+- WAS includes the current value. For WAS, the time words ask whether the value was held at some moment in that time (a value still held counts as held until now); `BY` is the person who set the value. For CHANGED they apply to the moment of the change. Items never changed have held their current value since creation.
+- Saved filters can use them like any other condition.
+
+Contract: cd157a23cc198ed8
+
 ## 0.14.0 (BE-10 follow-up for FE-9, pickers and card fields)
 
 Additive only; no existing field changes.

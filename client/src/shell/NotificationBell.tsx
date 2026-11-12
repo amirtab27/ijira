@@ -111,7 +111,7 @@ function List({ tab, onClose }: { tab: Tab; onClose: () => void }) {
           <li key={n.id} className={n.read ? styles.notifRead : styles.notifUnread} style={{ display: 'flex', gap: 12, padding: '12px 16px', borderBottom: '1px solid var(--color-border-default)', alignItems: 'flex-start' }}>
             <Avatar user={n.actor ? toAvatarUser(n.actor) : null} size="medium" showTooltip={false} />
             <button
-              type="button" style={{ all: 'unset', cursor: 'pointer', flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}
+              type="button" className={styles.notifButton}
               onClick={() => { void markRead(n); onClose(); if (n.workItem) navigate(`${itemUrl(n.workItem.key)}${n.commentId ? `#comment-${n.commentId}` : ''}`); }}
             >
               {!n.read && <span className="sr-only">{t('notifications.unread')}. </span>}

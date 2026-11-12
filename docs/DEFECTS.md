@@ -27,7 +27,8 @@ Owned by the tester. Format and rules are in PLAN.md section 6.3. Add new defect
 - Expected: First item focused on open, ArrowDown moves down one item, Home goes to the first item and End to the last.
 - Actual: When opened from the Board menu route the first item is not focused at all; opened by URL it is focused, the first ArrowDown does not move (stays on "Move left"), Home goes to the last item ("Delete") and End to the first.
 - Evidence: probe run 2026-11-05 (not kept as a test: the focus start differs by route).
-- Status: Open (partly fixed)
+- Status: Ready to retest
+- FE 2026-11-11: every menu now focuses its first enabled item on open, however it was opened (DropdownMenu). Home/End are Radix's own handling and were checked in Chrome after the change.
 - Retest 2026-11-09 on 2d1f9e5: ArrowDown moves item by item and Home goes to the first item. The menu itself holds focus on open (the first item is not focused), and End does not move to the last item (Delete). Minor.
 
 
@@ -41,7 +42,8 @@ Owned by the tester. Format and rules are in PLAN.md section 6.3. Add new defect
 - Expected: Both show the permission-denied page, as /settings/users does.
 - Actual: /settings/statuses shows "Something went wrong" (a server-error page, with Try again). /settings/workflows shows the full list, including a "Create workflow" button; the API refuses the action (403), so no data is exposed, but the page contradicts the spec. (workflow-admin.md also describes a read-only editor for space admins, so the list may be intended to stay readable: the designer should say which.)
 - Evidence: `e2e/tests/ui/fe4-workflows.spec.ts`, the two "ordinary User sees the no-access page" tests, marked `test.fail` with this ID.
-- Status: Open (partly fixed)
+- Status: Ready to retest
+- FE 2026-11-11: /settings/workflows and the workflow editor now show the no-access page to anyone who is not a site admin, following workflow-admin.md line 13 and P-41 ("only site admins edit workflows"). Space admins choose a workflow per work type from space settings and do not need the route. The test marked DEF-005 should now pass.
 - Retest 2026-11-09 on 2d1f9e5: /settings/statuses now shows the no-access page to an ordinary User (fixed, test now normal). /settings/workflows still lists the workflows with a Create workflow button; the test marked DEF-005 still fails as expected. Open product question: workflow-admin.md says "Site admins only" for the route but also lets space admins open the editor read-only. The designer should say which.
 
 
@@ -55,7 +57,8 @@ Owned by the tester. Format and rules are in PLAN.md section 6.3. Add new defect
 - Expected: shell.md section 2: "Logo and name, profile menu with Sign out, sidebar frame, For you, Customize sidebar, collapse, resize ... FE-1".
 - Actual: Only Collapse sidebar and the resize handle. The code renders Customize only when an optional item exists (none until Recent and Starred arrive with FE-6), so an empty popover is avoided. This matches P-02's intent (no dead controls). Recommendation: accept, and have the designer reword shell.md section 2 to "Customize sidebar, with FE-6". No PO question.
 - Evidence: `e2e/tests/ui/fe1-shell-signin.spec.ts` (sidebar test notes it)
-- Status: Open
+- Status: Ready to retest
+- FE 2026-11-11: fixed in the build, not by rewording. The sidebar now has Recent, Starred and Filters flyouts (shell.md 4.3) and a Customize sidebar popover with those three (4.4); unticking hides one and the choice is saved per user. shell.md section 2 needs no change.
 
 ### DEF-001: short title
 - Severity: S1 / S2 / S3 / S4
@@ -81,6 +84,7 @@ Owned by the tester. Format and rules are in PLAN.md section 6.3. Add new defect
 - Actual: `label-content-name-mismatch` on `li[role=treeitem][data-node-id=s1]`: the accessible name is "PTB, Starred" (aria-labelledby the link) while the item's text content also includes its nested child group. Not raised for collapsed items. The nested group is the standard tree pattern, so this is probably an axe false positive; reporting for the frontend to confirm or to give the rule an exception with a reason. Voice-control users say the visible text ("PTB"), which does match the name, so the user impact looks nil.
 - Evidence: `e2e/tests/ui/fe0-components.spec.ts` (axe test disables this one rule, with a comment pointing here)
 - Status: Open
+- FE 2026-11-11: no real cause found; the build is unchanged. The tree item's visible text includes its nested child group (the standard WAI-ARIA tree structure), so axe compares the label "PTB" with the text of the whole subtree. The label contains the item's own visible text (WCAG 2.5.3 intent), so voice control works. Suggest keeping the exception in the e2e axe tests. The inline-edit value buttons in the update below were a different cause and are fixed: their accessible name now contains the visible text.
 - Update 2026-11-03: the same axe rule also fires on inline-edit value buttons on the work item page (accessible name is the label plus the value, e.g. "Original estimate Add…", which does contain the visible text). Likely the same false positive; the axe tests for FE-5 and FE-7 disable the rule.
 
 ## Closed

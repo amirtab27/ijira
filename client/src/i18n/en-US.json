@@ -2026,7 +2026,9 @@
     "colEstimate": "Original",
     "colSpent": "Spent",
     "colPoints": "Points",
-    "editSummary": "Summary"
+    "editSummary": "Summary",
+    "needsItem": "Needs more details: open the work item",
+    "noTransitions": "No status changes available"
   },
   "watch": {
     "title": "Watchers",
@@ -2153,6 +2155,7 @@
     "checkboxNeverEmpty": "A checkbox always has a value.",
     "colOrder": "Order",
     "spaceTable": "Custom fields for this work type",
-    "openLink": "Open {name} in a new tab"
+    "openLink": "Open {name} in a new tab",
+    "dragOption": "Drag {name} to reorder"
   }
 }

@@ -304,7 +304,7 @@ describe('query language (BE-9, SE-03)', () => {
     it('lists fields, operators and functions', async () => {
       const meta = (await me.agent.get('/api/v1/iql/metadata').expect(200)).body;
       const status = meta.fields.find((f: { name: string }) => f.name === 'status');
-      expect(status).toMatchObject({ kind: 'reference', operators: ['=', '!=', 'IN', 'NOT IN'], sortable: true, custom: false });
+      expect(status).toMatchObject({ kind: 'reference', operators: ['=', '!=', 'IN', 'NOT IN', 'WAS', 'WAS NOT', 'WAS IN', 'WAS NOT IN', 'CHANGED'], sortable: true, custom: false });
       expect(meta.fields.find((f: { name: string }) => f.name === 'summary').operators).toContain('~');
       expect(meta.functions.map((f: { name: string }) => f.name)).toEqual(expect.arrayContaining(['currentUser', 'membersOf', 'now', 'startOfDay', 'startOfWeek', 'endOfWeek', 'openSprints']));
       expect(meta.keywords).toContain('ORDER BY');

@@ -189,6 +189,23 @@ describe('notifications', () => {
     await waitFor(() => expect(calls.some((c) => c.path.endsWith('/read-all'))).toBe(true));
   });
 
+  it('after Mark as read focus moves to the next row, then to the active tab', async () => {
+    const user = userEvent.setup();
+    mock({
+      'GET /api/v1/notifications': () => ({ status: 200, body: { nextCursor: null, items: [notification({ id: 2 }), notification({ id: 1 })] } }),
+      'POST /api/v1/notifications/1/read': () => ({ status: 204 }),
+      'POST /api/v1/notifications/2/read': () => ({ status: 204 }),
+    });
+    renderApp('/for-you');
+    await user.click(await screen.findByRole('button', { name: /^Notifications/ }));
+    const panel = await screen.findByRole('dialog');
+    const buttons = await within(panel).findAllByRole('button', { name: 'Mark as read' });
+    await user.click(buttons[0]);
+    await waitFor(() => expect(document.activeElement).toBe(buttons[1]));
+    await user.click(buttons[1]);
+    await waitFor(() => expect(document.activeElement).toBe(within(panel).getByRole('tab', { selected: true })));
+  });
+
   it('has an empty state per tab', async () => {
     const user = userEvent.setup();
     mock({ 'GET /api/v1/notifications': () => ({ status: 200, body: { nextCursor: null, items: [] } }) });

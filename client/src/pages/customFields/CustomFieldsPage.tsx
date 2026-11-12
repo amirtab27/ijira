@@ -1,11 +1,12 @@
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowDown, ArrowUp, MoreHorizontal, SlidersHorizontal } from 'lucide-react';
+import type { DragEndEvent } from '@dnd-kit/core';
+import { ArrowDown, ArrowUp, GripVertical, MoreHorizontal, SlidersHorizontal } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api, ApiError, unwrap, type ApiSchemas } from '../../api/client';
 import { useMe, usePageTitle } from '../../app/session';
 import {
-  Button, ConfirmDialog, DropdownMenu, EmptyState, MessageBanner, Modal, MultiSelect, Select, SidePanel, Table, Tag, TextField, Tooltip, useToast, type SelectOption, type TableColumn,
+  Button, ConfirmDialog, DragDrop, DragHandleItem, DropdownMenu, DropZone, EmptyState, MessageBanner, Modal, MultiSelect, Select, SidePanel, Table, Tag, TextField, Tooltip, useToast, type SelectOption, type TableColumn,
 } from '../../components';
 import { t } from '../../i18n';
 import { useDebounced } from '../../lib/useDebounced';
@@ -140,6 +141,12 @@ function FieldDialog({ field, onClose, onSaved }: { field: Field | null; onClose
   const hasOptions = type !== null && isSelectType(type);
   const setOption = (key: number, change: Partial<OptionDraft>) => setOptions((list) => list.map((o) => (o.key === key ? { ...o, ...change } : o)));
   const move = (i: number, d: number) => setOptions((list) => { const n = [...list]; const [x] = n.splice(i, 1); n.splice(i + d, 0, x); return n; });
+  const onDragEnd = (e: DragEndEvent) => {
+    const from = options.findIndex((o) => `opt:${o.key}` === String(e.active.id));
+    const to = e.over ? options.findIndex((o) => `opt:${o.key}` === String(e.over?.id)) : -1;
+    if (from >= 0 && to >= 0 && from !== to) move(from, to - from);
+  };
+  const describeOption = (id: string | number) => options.find((o) => `opt:${o.key}` === String(id))?.name || t('customFields.optionN', { n: options.findIndex((o) => `opt:${o.key}` === String(id)) + 1 });
   const addAfter = (i: number, names: string[] = ['']) => {
     const added = names.map((n) => newDraft(n));
     focusKey.current = added[added.length - 1].key;
@@ -204,9 +211,15 @@ function FieldDialog({ field, onClose, onSaved }: { field: Field | null; onClose
         {hasOptions && (
           <div>
             <div className={styles.groupLabel} id="cf-options-label">{t('customFields.optionsLabel')} *</div>
+            <DragDrop describe={describeOption} onDragEnd={onDragEnd}>
             <ul className={styles.options} aria-labelledby="cf-options-label">
               {options.map((o, i) => (
-                <li key={o.key} className={styles.option}>
+                <li key={o.key}>
+                <DropZone id={`opt:${o.key}`}>
+                <DragHandleItem id={`opt:${o.key}`}>
+                {({ handleRef, handleProps }) => (
+                <div className={styles.option}>
+                  <button type="button" ref={handleRef as never} className={styles.dragHandle} aria-label={t('customFields.dragOption', { name: o.name || t('customFields.optionN', { n: i + 1 }) })} {...handleProps}><GripVertical size={16} aria-hidden="true" /></button>
                   <div className={styles.optionName}>
                     <TextField
                       id={`option-${o.key}`} hideLabel label={t('customFields.optionN', { n: i + 1 })} value={o.name} maxLength={80} error={optionErrors[o.key]}
@@ -229,9 +242,14 @@ function FieldDialog({ field, onClose, onSaved }: { field: Field | null; onClose
                     ]}
                     trigger={<Button variant="icon" size="compact" label={t('customFields.optionMenu', { name: o.name || t('customFields.optionN', { n: i + 1 }) })} icon={<MoreHorizontal size={16} aria-hidden="true" />} />}
                   />
+                </div>
+                )}
+                </DragHandleItem>
+                </DropZone>
                 </li>
               ))}
             </ul>
+            </DragDrop>
             {errors.options && <div className={styles.fieldError}>{errors.options}</div>}
             <Button className={styles.search} onClick={() => addAfter(options.length - 1)}>{t('customFields.addOption')}</Button>
           </div>

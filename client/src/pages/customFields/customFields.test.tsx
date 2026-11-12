@@ -75,6 +75,19 @@ describe('custom fields admin (/settings/custom-fields)', () => {
     await waitFor(() => expect(calls.find((c) => c.method === 'PATCH')?.body).toMatchObject({ options: [{ id: 1, name: 'Red', disabled: true }, { id: 2, name: 'Blue', disabled: false }] }));
   });
 
+  it('options have a drag handle and Move up/down buttons, and moving saves the new order', async () => {
+    const user = userEvent.setup();
+    const { calls } = mock(admin, { 'PATCH /api/v1/custom-fields/12': () => ({ status: 200, body: field() }) });
+    renderApp('/settings/custom-fields');
+    await user.click(await screen.findByRole('button', { name: 'Actions for Team' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Edit field' });
+    expect(within(dialog).getByRole('button', { name: 'Drag Red to reorder' })).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Move Red down' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect((calls.find((c) => c.method === 'PATCH')?.body as { options: Array<{ id: number }> }).options.map((o) => o.id)).toEqual([2, 1]));
+  });
+
   it('contexts: lists where a field applies and adds one for chosen work types', async () => {
     const user = userEvent.setup();
     const { calls } = mock(admin, {

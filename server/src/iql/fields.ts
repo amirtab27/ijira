@@ -312,6 +312,8 @@ function historyCondition(c: Condition, def: FieldDef, ctx: Ctx): RawBuilder<boo
   const dateField = findField('created', c.fieldPos);
   const when = (v: Value) => instant(v, { ...dateField, functions: DATE_WORDS }, ctx);
   const f = c.history ?? {};
+  /** ON means the whole day, whether it is given as a date or a function such as startOfDay(). */
+  const onDay = (v: Value) => ({ ...when(v), day: true });
   const people = (vs: Value[]) => userIds(vs, findField('assignee', c.fieldPos), ctx);
 
   if (c.op === 'changed') {
@@ -322,7 +324,7 @@ function historyCondition(c: Condition, def: FieldDef, ctx: Ctx): RawBuilder<boo
     const at = sql`hh.changed_at`;
     if (f.after) t.push(compareTimestamp(at, '>', when(f.after)));
     if (f.before) t.push(compareTimestamp(at, '<', when(f.before)));
-    if (f.on) t.push(compareTimestamp(at, '=', when(f.on)));
+    if (f.on) t.push(compareTimestamp(at, '=', onDay(f.on)));
     if (f.during) {
       t.push(compareTimestamp(at, '>=', when(f.during[0])));
       t.push(compareTimestamp(at, '<=', when(f.during[1])));
@@ -339,7 +341,7 @@ function historyCondition(c: Condition, def: FieldDef, ctx: Ctx): RawBuilder<boo
   if (f.by) t.push(sql<boolean>`p.u IN ${people(f.by)}`);
   if (f.after) t.push(sql<boolean>`(p.e IS NULL OR ${compareTimestamp(sql`p.e`, '>', when(f.after))})`);
   if (f.before) t.push(compareTimestamp(sql`p.s`, '<', when(f.before)));
-  if (f.on) t.push(sql<boolean>`(${compareTimestamp(sql`p.s`, '<=', when(f.on))} AND (p.e IS NULL OR ${compareTimestamp(sql`p.e`, '>=', when(f.on))}))`);
+  if (f.on) t.push(sql<boolean>`(${compareTimestamp(sql`p.s`, '<=', onDay(f.on))} AND (p.e IS NULL OR ${compareTimestamp(sql`p.e`, '>=', onDay(f.on))}))`);
   if (f.during) t.push(sql<boolean>`(${compareTimestamp(sql`p.s`, '<=', when(f.during[1]))} AND (p.e IS NULL OR ${compareTimestamp(sql`p.e`, '>=', when(f.during[0]))}))`);
   const everHad = sql<boolean>`EXISTS (SELECT 1 FROM ${periods} p WHERE ${sql.join(t, sql` AND `)})`;
   // Never changed: it has held its current value since creation, so time and person filters use that period.

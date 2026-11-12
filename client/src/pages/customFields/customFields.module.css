@@ -22,3 +22,5 @@
 .panelBody { display: flex; flex-direction: column; gap: var(--space-200); padding: var(--space-200); }
 .fieldsTable { width: 100%; }
 @media (max-width: 1023px) { .hideNarrow { display: none; } }
+.dragHandle { background: none; border: 0; padding: var(--space-050); margin-top: var(--space-050); cursor: grab; color: var(--color-text-subtle); border-radius: var(--radius-control); display: inline-flex; align-self: flex-start; }
+.dragHandle:hover { background: var(--color-surface-hovered); }
