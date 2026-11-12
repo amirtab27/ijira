@@ -66,6 +66,20 @@ describe('Activity', () => {
     await waitFor(() => expect(calls.find((c) => c.method === 'POST' && c.path.endsWith('/comments'))?.body).toMatchObject({ body: '<p>Thanks</p>', mentionedUserIds: [] }));
   });
 
+  it('DEF-022: opening the comment editor puts the caret in it, and Save waits for some text', async () => {
+    const user = userEvent.setup();
+    mock();
+    renderApp('/browse/PTB-1');
+    await user.click(await screen.findByRole('tab', { name: 'Comments' }));
+    await user.click(await screen.findByText('Add a comment…'));
+    const box = await screen.findByRole('textbox', { name: 'Comment' });
+    await waitFor(() => expect(box).toHaveFocus());
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    await user.keyboard('Typed straight away');
+    expect(box).toHaveTextContent('Typed straight away');
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
+  });
+
   it('shows edited comments with Edit and Delete, deleting after confirming', async () => {
     const user = userEvent.setup();
     const { calls } = mock({ 'DELETE /api/v1/comments/11': () => ({ status: 204 }) });
