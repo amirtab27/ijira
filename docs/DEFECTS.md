@@ -241,3 +241,15 @@ Owned by the tester. Format and rules are in PLAN.md section 6.3. Add new defect
 - DEF-013 repeats at 1280x720 (Create, bell and avatar missing from the top bar on a 4-column Kanban).
 - CSV export works (menu: "CSV (current fields)" and "CSV (all fields)"; 145 lines for PTB). The earlier "two Export buttons" was my selector matching a result row ("Update invoice export").
 - Forced password change, profile photo upload, timesheet (add item, enter 2h), Summary tab, page-link dialog, scrum board settings pages, start sprint (Sprint 4) all work at 1440x900.
+
+## Retest 2026-11-12 on e8afe2e (demo stack, real Chrome, 1440x900, 1280x720, 1024x500)
+- DEF-012 (Create work item dialog overflow): Closed. Header and footer stay fixed, the body scrolls, Create is visible at all three sizes (measured: dialog inside the viewport, Create button on screen).
+- DEF-019 (footer overlaps fields at 1280x720): Closed. Footer no longer overlaps; fields scroll under a clean footer.
+- DEF-013 (Kanban page scrolls sideways): Closed. With 4 and with 7 columns the page does not scroll sideways, the bell and avatar stay in the top bar, the board scrolls inside its own area (checked at 1440, 1280, 1024).
+- DEF-014 (Add column clipped): Closed. Add column and the Configure columns dialog fit and scroll at 1024x500.
+- DEF-016 (description opens in edit mode): Closed. No toolbar on load (PTB-17).
+- DEF-017 (console noise): the sidebar preferences 404, React ref warning and radio spacing are gone. Still open as S4: (a) a duplicate React key warning when opening the Lead dropdown in Create space (the list shows "Assign to me" and "Asha Rao" as two selected rows); (b) after Complete sprint, a 409 GET /api/v1/sprints/{id}/complete-preview shows in the console (the preview is requested again after the sprint closed).
+- DEF-018 (Complete sprint): dialog part Closed (compact at all sizes). The "14 open sub-tasks" block seen earlier was caused by my own earlier test actions moving cards in the demo database, not by the seed: on a fresh seed Sprint 3 completes ("42 done, 45 moved to PTB Sprint 4").
+- DEF-015 (stale seed dates): still Open until the relative-date seed lands (Sprint 3 still shows 26 to 30 Oct).
+- DEF-020 (Start sprint label spacing): still Open (S4): the Duration, Start date and End date labels still sit against the field above (seen at 1024x500).
+- At 1280x720 the forced password change, Summary, timesheet and profile photo upload all work.

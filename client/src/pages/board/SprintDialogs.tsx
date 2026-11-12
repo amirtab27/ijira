@@ -125,9 +125,13 @@ export function DeleteSprintDialog({ boardId, sprint, onClose }: { boardId: numb
 /** Complete sprint (SC-15, SC-16), including the blocked case (P-19). */
 export function CompleteSprintDialog({ board, sprint, onClose }: { board: { id: number; spaceKey: string }; sprint: { id: number; name: string; ownerBoardId?: number }; onClose: () => void }) {
   const toast = useToast();
+  const queryClient = useQueryClient();
   const invalidate = useInvalidate(board.id);
+  const [completed, setCompleted] = useState(false);
   const preview = useQuery({
     queryKey: ['board', board.id, 'complete-preview', sprint.id],
+    // After completing, the preview answers 409; it must not be refetched while the dialog closes.
+    enabled: !completed,
     queryFn: () => unwrap(api.GET('/api/v1/sprints/{id}/complete-preview', { params: { path: { id: sprint.id } } })),
     retry: false, gcTime: 0,
   });
@@ -155,6 +159,8 @@ export function CompleteSprintDialog({ board, sprint, onClose }: { board: { id: 
       const destination: ApiSchemas['CompleteDestinationDto'] | undefined = p.open === 0 || !chosen ? undefined
         : chosen.value === 'backlog' ? { type: 'backlog' } : chosen.value === 'new' ? { type: 'new' } : { type: 'sprint', sprintId: Number(chosen.value.split(':')[1]) };
       await unwrap(api.POST('/api/v1/sprints/{id}/complete', { params: { path: { id: sprint.id } }, body: { boardId: board.id, destination } }));
+      queryClient.removeQueries({ queryKey: ['board', board.id, 'complete-preview', sprint.id] });
+      setCompleted(true);
       await invalidate();
       toast.show({ type: 'success', message: p.open === 0 ? t('scrum.completedToastNone', { sprint: sprint.name, done: p.completed }) : t('scrum.completedToast', { sprint: sprint.name, done: p.completed, open: p.open, destination: chosen?.label ?? '' }) });
       onClose();

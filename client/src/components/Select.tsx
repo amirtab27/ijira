@@ -83,7 +83,9 @@ function Combobox({
     const source = loadOptions
       ? asyncState.options
       : (options ?? []).filter((o) => !q || o.label.toLowerCase().includes(q));
-    return [...(pinned ?? []), ...source];
+    // A pinned row ("Assign to me") and the same person in the list must not both appear: option values are the row keys.
+    const seen = new Set((pinned ?? []).map((o) => o.value));
+    return [...(pinned ?? []), ...source.filter((o) => !seen.has(o.value) && seen.add(o.value))];
   }, [query, loadOptions, asyncState.options, options, pinned]);
 
   const isSelected = (o: SelectOption) => selected.some((s) => s.value === o.value);
