@@ -442,9 +442,9 @@ describe('sign-in, sessions and users', () => {
       expect(replaced.body.value).toEqual({ width: 300 });
       expect((await one.get('/api/v1/me/preferences')).body.items.map((p: { key: string }) => p.key)).toEqual(['sidebar', 'tabs:PTB']);
       expect((await two.get('/api/v1/me/preferences')).body.items).toEqual([]);
-      await two.get('/api/v1/me/preferences/sidebar').expect(404);
+      expect((await two.get('/api/v1/me/preferences/sidebar').expect(200)).body).toEqual({ key: 'sidebar', value: null, updatedAt: null });
       await one.delete('/api/v1/me/preferences/sidebar').expect(204);
-      await one.get('/api/v1/me/preferences/sidebar').expect(404);
+      expect((await one.get('/api/v1/me/preferences/sidebar').expect(200)).body.value).toBeNull();
     });
 
     it('refuses bad keys, non-objects and oversized values', async () => {

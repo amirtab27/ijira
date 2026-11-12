@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Archive, ChevronDown, Clock, Copy, Eye, Flag, ListPlus, Maximize2, MoreHorizontal, Printer, Share2, Trash2, TriangleAlert, X, Link as LinkIcon } from 'lucide-react';
+import { Archive, ChevronDown, Pencil, Clock, Copy, Eye, Flag, ListPlus, Maximize2, MoreHorizontal, Printer, Share2, Trash2, TriangleAlert, X, Link as LinkIcon } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api, ApiError, unwrap, type ApiSchemas } from '../../api/client';
@@ -183,18 +183,40 @@ function Description({ item, edit }: { item: WorkItem; edit: boolean }) {
   const update = useUpdate(item);
   const toast = useToast();
   const [saving, setSaving] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const editButton = useRef<HTMLButtonElement>(null);
+  const restore = useRef(false);
+  useEffect(() => { if (!editing && restore.current) { restore.current = false; editButton.current?.focus(); } }, [editing]);
   if (!edit && !item.description) return null;
+  const stop = () => { restore.current = true; setEditing(false); };
   return (
     <section className={styles.section} aria-labelledby="item-desc">
-      <h2 id="item-desc" className={styles.sectionTitle}>{t('item.description')}</h2>
-      <RichTextEditor
-        key={item.updatedAt} label={t('item.description')} html={item.description} readOnly={!edit} saving={saving} searchMentions={edit ? (q) => lookupUsers(q, item.spaceKey).then((l) => l.map(toAvatarUser)) : undefined}
-        collapsedPlaceholder={edit && !item.description ? t('item.descriptionPlaceholder') : undefined}
-        onSave={(_json, html) => {
-          setSaving(true);
-          update({ description: html, descriptionMentionedUserIds: mentionedIds(html) }).then(() => toast.show({ type: 'success', message: t('item.descriptionSave') })).catch(() => {}).finally(() => setSaving(false));
-        }}
-      />
+      <div className={styles.descHeader}>
+        <h2 id="item-desc" className={styles.sectionTitle}>{t('item.description')}</h2>
+        {edit && !editing && !item.archived && item.description && (
+          <Button ref={editButton} variant="icon" size="compact" label={t('item.editDescription')} icon={<Pencil size={16} aria-hidden="true" />} onClick={() => setEditing(true)} />
+        )}
+      </div>
+      {editing ? (
+        <RichTextEditor
+          label={t('item.description')} html={item.description} saving={saving} autoFocus
+          searchMentions={(q) => lookupUsers(q, item.spaceKey).then((l) => l.map(toAvatarUser))}
+          onCancel={stop}
+          onSave={(_json, html) => {
+            setSaving(true);
+            update({ description: html, descriptionMentionedUserIds: mentionedIds(html) })
+              .then(() => { toast.show({ type: 'success', message: t('item.descriptionSave') }); stop(); })
+              .catch(() => {}).finally(() => setSaving(false));
+          }}
+        />
+      ) : item.description ? (
+        // Read mode: the text reads as text; a click anywhere on it (not on a link) edits, and the pencil does so from the keyboard.
+        <div className={edit && !item.archived ? styles.descRead : undefined} onClick={(e) => { if (edit && !item.archived && !(e.target as HTMLElement).closest('a')) setEditing(true); }}>
+          <RichTextEditor key={item.updatedAt} label={t('item.description')} html={item.description} readOnly />
+        </div>
+      ) : (
+        <button type="button" className={styles.descEmpty} onClick={() => setEditing(true)}>{t('item.descriptionPlaceholder')}</button>
+      )}
     </section>
   );
 }
@@ -268,7 +290,7 @@ function StatusButton({ item }: { item: WorkItem }) {
   };
 
   const lozenge = <Lozenge category={LOZENGE[item.status.category]}>{item.status.name}</Lozenge>;
-  if (!item.permissions.transition || item.archived || list.length === 0) return lozenge;
+  if (!item.permissions.transition || item.archived || list.length === 0) return <span style={{ display: 'inline-flex', alignSelf: 'flex-start' }}>{lozenge}</span>;
   const entries: MenuEntry[] = list.map((tr) => ({ id: String(tr.transitionId), label: `${tr.name} → ${tr.toStatusName}`, onSelect: () => choose(tr) }));
   return (
     <>

@@ -26,3 +26,4 @@
 .addRow { display: flex; align-items: flex-end; gap: var(--space-100); max-width: 480px; }
 .dayLogs { display: flex; flex-direction: column; gap: var(--space-100); min-width: 240px; }
 .logRow { display: flex; flex-direction: column; gap: var(--space-050); }
+.addField { width: min(380px, 100%); }

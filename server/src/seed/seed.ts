@@ -63,6 +63,16 @@ const THINGS = [
 ];
 const title = (i: number) => `${VERBS[i % VERBS.length]} ${THINGS[(i * 7 + Math.floor(i / VERBS.length)) % THINGS.length]}`;
 const TEMPLATE = '<p>Description</p><p></p><h3>Expected outcome</h3><p></p>';
+/**
+ * Monday of the working week that holds today (the coming week on a weekend), so the demo's active sprint is always
+ * running when it is seeded. weekDay(0, 0) is that Monday, weekDay(-1, 4) the Friday before it.
+ */
+export function weekDay(weeks: number, dayOfWeek: number, now: Date = new Date()): string {
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  const dow = new Date(today).getUTCDay();
+  const toMonday = dow === 0 ? 1 : dow === 6 ? 2 : 1 - dow;
+  return new Date(today + (toMonday + weeks * 7 + dayOfWeek) * 86_400_000).toISOString().slice(0, 10);
+}
 const iso = (offsetDays: number) => new Date(Date.now() + offsetDays * 86_400_000).toISOString().slice(0, 10);
 
 export type SeedSummary = { users: number; spaces: string[]; items: number; sprints: string[]; password: string; admin: string };
@@ -106,6 +116,14 @@ export async function seedPhase1(db: Database, baseUrl: string, log: (m: string)
   }
   await addMembers(SEED_SPACE, 'Member', ['ravi.menon', 'meera.iyer', 'kabir.shah', 'lena.fischer', 'tomas.berg', 'nadia.haddad', 'omar.farouk', 'sam.okafor']);
   await addMembers(SEED_SPACE, 'Viewer', ['grace.liu']);
+  // The site admin is a member of PTB too, so she can be mentioned, assigned and notified in the demo.
+  await addMembers(SEED_SPACE, 'Administrator', ['asha.rao']);
+
+  // ---------- User groups (U-GRP, P-13) ----------
+  const qaGroup = (await asha.post('/groups', { name: 'QA team' })).id;
+  await asha.post(`/groups/${qaGroup}/members`, { userIds: ['tomas.berg', 'nadia.haddad'].map(id) });
+  const devGroup = (await asha.post('/groups', { name: 'Developers' })).id;
+  await asha.post(`/groups/${devGroup}/members`, { userIds: ['ravi.menon', 'meera.iyer', 'kabir.shah', 'lena.fischer'].map(id) });
 
   // A second space for permission isolation: Priya and the others are not in it (P-14).
   await asha.post('/spaces', { template: 'kanban', name: 'Finance Operations', key: SEED_OTHER_SPACE, leadId: id('ines.costa'), category: 'Finance' });
@@ -182,7 +200,7 @@ export async function seedPhase1(db: Database, baseUrl: string, log: (m: string)
   const done14 = epicKids.slice(0, 14);
   const rollover = epicKids.slice(14, 16);
   await plan(s2.id, [...done14, ...rollover].map((k) => k.key));
-  await priya.post(`/sprints/${s2.id}/start`, { startDate: '2026-10-19', endDate: '2026-10-23', goal: 'Portal sign-up and billing pages' });
+  await priya.post(`/sprints/${s2.id}/start`, { startDate: weekDay(-1, 0), endDate: weekDay(-1, 4), goal: 'Portal sign-up and billing pages' });
   for (const k of done14) {
     await move(k.owner, k.key, 'In Progress');
     await move(k.owner, k.key, 'Done');
@@ -191,7 +209,7 @@ export async function seedPhase1(db: Database, baseUrl: string, log: (m: string)
   await priya.post(`/sprints/${s2.id}/complete`, { destination: { type: 'sprint', sprintId: s3.id } });
   log('sprint 2 closed');
 
-  // Sprint 3, active, 26 to 30 Oct: 60 items and 27 sub-tasks make 87.
+  // Sprint 3, active, this working week: 60 items and 27 sub-tasks make 87.
   const done7 = epicKids.slice(16, 23);
   const doing3 = epicKids.slice(23, 26);
   const todo1 = epicKids.slice(26);
@@ -219,14 +237,14 @@ export async function seedPhase1(db: Database, baseUrl: string, log: (m: string)
   await plan(s3.id, s3Keys);
   // 27 sub-tasks under 12 parents of the sprint.
   const parents = [...done7, ...doing3, ...s3Items.slice(0, 8)].slice(0, 12);
-  const subtasks: { key: string; owner: string }[] = [];
+  const subtasks: { key: string; owner: string; parentKey: string }[] = [];
   for (let i = 0; i < 27; i++) {
     const parent = parents[i % parents.length];
     const owner = 'owner' in parent ? parent.owner : crew[i % crew.length];
     const sub = await make(owner, 'Sub-task', { parentKey: parent.key, assigneeId: id(owner), originalEstimate: pick(['1h', '2h', '30m', '3h'], i) });
-    subtasks.push({ key: sub.key, owner });
+    subtasks.push({ key: sub.key, owner, parentKey: parent.key });
   }
-  await priya.post(`/sprints/${s3.id}/start`, { startDate: '2026-10-26', endDate: '2026-10-30', goal: 'Finish the portal revamp and clear review feedback' });
+  await priya.post(`/sprints/${s3.id}/start`, { startDate: weekDay(0, 0), endDate: weekDay(0, 4), goal: 'Finish the portal revamp and clear review feedback' });
   // Statuses spread across the three defaults.
   for (const k of done7) {
     await move(k.owner, k.key, 'In Progress');
@@ -240,7 +258,15 @@ export async function seedPhase1(db: Database, baseUrl: string, log: (m: string)
       await move(it.owner, it.key, 'Done');
     }
   }
+  // A sub-task is open until it is in the last column, and a sprint cannot complete with an open sub-task under a Done parent
+  // (P-09, P-19). So sub-tasks of Done parents are Done; the rest keep a mix, which gives the Complete sprint dialog real open items.
+  const doneParents = new Set([...done7.map((k) => k.key), ...s3Items.filter((_, i) => i % 4 === 1).map((k) => k.key)]);
   for (const [i, sub] of subtasks.entries()) {
+    if (doneParents.has(sub.parentKey)) {
+      await move(sub.owner, sub.key, 'In Progress');
+      await move(sub.owner, sub.key, 'Done');
+      continue;
+    }
     if (i % 3 === 0) await move(sub.owner, sub.key, 'In Progress');
     if (i % 3 === 1) {
       await move(sub.owner, sub.key, 'In Progress');
@@ -257,7 +283,7 @@ export async function seedPhase1(db: Database, baseUrl: string, log: (m: string)
     hotItems.push(it.key);
   }
   await plan(hot.id, hotItems);
-  await priya.post(`/sprints/${hot.id}/start`, { startDate: '2026-10-28', endDate: '2026-11-03', goal: 'Production fixes before the 2.4 cut' });
+  await priya.post(`/sprints/${hot.id}/start`, { startDate: weekDay(0, 1), endDate: weekDay(1, 0), goal: 'Production fixes before the 2.4 cut' });
   await move('ravi.menon', hotItems[0], 'In Progress');
   // Scenario 3: a bug found in UAT, linked to the story it tests.
   await (await as(testers[0])).post(`/work-items/${hotItems[2]}/links`, { wording: 'relates_to', targetKey: done7[0].key });
@@ -270,7 +296,7 @@ export async function seedPhase1(db: Database, baseUrl: string, log: (m: string)
     futureKeys.push((await make(owner, pick(['Story', 'Task'], i), { assigneeId: id(owner), originalEstimate: pick(estimates, i + 2), dueDate: iso(10 + i) })).key);
   }
   await plan(s4.id, futureKeys);
-  await priya.patch(`/sprints/${s4.id}`, { startDate: '2026-11-09', endDate: '2026-11-13' });
+  await priya.patch(`/sprints/${s4.id}`, { startDate: weekDay(1, 0), endDate: weekDay(1, 4) });
 
   // ---------- Backlog: undated, blocked or low priority; a due date alone brings nothing in (D-04) ----------
   const backlogKeys: string[] = [];
@@ -299,6 +325,13 @@ export async function seedPhase1(db: Database, baseUrl: string, log: (m: string)
     }
   }
   log('kanban quick requests');
+
+  // The Quick requests board: In Progress holds 4 of its 5 allowed, so the WIP limit is close (WF-10).
+  const kb = await priya.get(`/boards/${kanban.id}/data`);
+  await priya.put(`/boards/${kanban.id}/columns`, {
+    columns: kb.columns.map((c: { id: number; name: string; statuses: { id: number }[] }) => ({ id: c.id, name: c.name, statusIds: c.statuses.map((x) => x.id), ...(c.name === 'In Progress' ? { maxItems: 5 } : {}) })),
+  });
+  log('kanban WIP limit');
 
   // ---------- Releases: 2.3 shipped with a few finished stories; 2.4 is planned ----------
   for (const k of done14.slice(0, 5)) await (await as(k.owner)).patch(`/work-items/${k.key}`, { fixVersionIds: [v23] });
@@ -397,6 +430,37 @@ export async function seedPhase1(db: Database, baseUrl: string, log: (m: string)
   await move('sam.okafor', samItem.key, 'In Progress');
   await move('sam.okafor', samItem.key, 'Done');
   await asha.post(`/users/${id('sam.okafor')}/deactivate`);
+
+  // ---------- Saved filters: private, shared with the space, with a group, starred ----------
+  const myOpen = await priya.post('/filters', { name: 'My open work', query: 'assignee = currentUser() AND status != Done ORDER BY priority DESC' });
+  await priya.post('/filters', { name: 'Open bugs', query: `space = ${SEED_SPACE} AND type IN (Bug, UAT-Bug, PROD-Bug) AND status != Done ORDER BY priority DESC`, sharing: { level: 'space', spaceKey: SEED_SPACE } });
+  const qaQueue = await priya.post('/filters', { name: 'QA queue', query: `space = ${SEED_SPACE} AND status = "In Progress" AND type IN (Story, Task)`, sharing: { level: 'group', groupId: qaGroup } });
+  await priya.post('/filters', { name: 'Reopened work', query: `space = ${SEED_SPACE} AND status CHANGED FROM Done`, sharing: { level: 'everyone' } });
+  const bulkable = await priya.post('/filters', { name: 'Backlog to tidy up (bulk edit)', query: `space = ${SEED_SPACE} AND status = "To Do" AND sprint IS EMPTY ORDER BY rank`, sharing: { level: 'space', spaceKey: SEED_SPACE } });
+  for (const f of [myOpen, qaQueue, bulkable]) await priya.put(`/me/stars/filter/${f.id}`, {});
+  await asha.post('/filters', { name: 'Everything updated this week', query: 'updated >= startOfWeek() ORDER BY updated DESC' });
+  log('groups and saved filters');
+
+  // ---------- Attachments on three items ----------
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+  await (await as(done7[0].owner)).upload(`/work-items/${done7[0].key}/attachments`, 'screenshot.png', png, 'image/png');
+  await (await as(testers[0])).upload(`/work-items/${doing3[0].key}/attachments`, 'test-notes.txt', Buffer.from('Cycle 1: all 14 cases ran. Two failures logged against the checkout form.\n'), 'text/plain');
+  await (await as('priya.nair')).upload(`/work-items/${epic.key}/attachments`, 'portal-wireframe.png', png, 'image/png');
+
+  // ---------- Notifications for the two people who demo (NT-01): mentions, an assignment, watched activity ----------
+  const demoTalk = [...done7, ...doing3].slice(0, 3);
+  for (const [i, k] of demoTalk.entries()) {
+    const author = pick(testers, i);
+    await (await as(author)).post(`/work-items/${k.key}/comments`, {
+      body: `<p>Heads up <span data-user-id="${id('priya.nair')}">@Priya Nair</span> and <span data-user-id="${id('asha.rao')}">@Asha Rao</span>: this needs your sign-off before the release.</p>`,
+      mentionedUserIds: [id('priya.nair'), id('asha.rao')],
+    });
+  }
+  await asha.post(`/work-items/${epic.key}/watchers`, {});
+  await (await as('ravi.menon')).post(`/work-items/${epic.key}/comments`, { body: '<p>Epic scope is unchanged; the two rolled-over stories are on track.</p>' });
+  const forPriya = (await (await as('priya.nair')).get(`/search?q=${encodeURIComponent('Quick request')}`)).items?.[0];
+  if (forPriya) await (await as('ravi.menon')).patch(`/work-items/${forPriya.key}`, { assigneeId: id('priya.nair') });
+  log('attachments and notifications');
 
   // Everyone starts with a few notifications read, so the bell is not empty or overwhelming.
   const items = await db.selectFrom('work_items').select((eb) => eb.fn.countAll<number>().as('n')).executeTakeFirstOrThrow();

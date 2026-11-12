@@ -360,7 +360,7 @@ export class UsersService {
 
   async preference(userId: number, key: string): Promise<PreferenceDto> {
     const row = await this.db.selectFrom('user_preferences').selectAll().where('user_id', '=', userId).where('key', '=', key).executeTakeFirst();
-    if (!row) throw ApiError.notFound();
+    if (!row) return { key, value: null, updatedAt: null };
     return { key: row.key, value: row.value as Record<string, unknown>, updatedAt: (row.updated_at as Date).toISOString() };
   }
 

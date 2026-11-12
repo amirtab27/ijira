@@ -159,7 +159,7 @@ export function ConfigureColumns({ boardId, onClose }: { boardId: number; onClos
           <p className={styles.meta}>{t('boardAdmin.lastNote')}</p>
           <WarningList warnings={warnings} />
           <div role="status" className="sr-only">{announce}</div>
-          <div style={{ display: 'flex', gap: 8, overflowX: 'auto', alignItems: 'flex-start' }}>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'flex-start' }}>
             {cols.map((c, i) => {
               const isLast = i === cols.length - 1;
               const last = isLast ? c.statusIds.map((id) => all.get(id)).filter((s): s is Status => Boolean(s)) : [];
@@ -197,7 +197,7 @@ export function ConfigureColumns({ boardId, onClose }: { boardId: number; onClos
                 </section>
               );
             })}
-            <Button onClick={() => setAdding(true)}>{t('boardAdmin.addColumn')}</Button>
+            <Button className="no-shrink" onClick={() => setAdding(true)}>{t('boardAdmin.addColumn')}</Button>
           </div>
           <section aria-label={t('boardAdmin.hiddenHeading')}>
             <h3 className={styles.groupLabel}>{hiddenItems > 0 ? t('boardAdmin.hiddenHeadingCount', { count: hiddenItems }) : t('boardAdmin.hiddenHeading')}</h3>

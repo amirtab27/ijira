@@ -1,6 +1,8 @@
 .frame {
   display: grid;
   grid-template-rows: var(--layout-top-bar-height) 1fr;
+  /* The column must not grow with wide content (a board's columns): that content scrolls inside its own region. */
+  grid-template-columns: minmax(0, 1fr);
   height: 100vh;
   min-width: var(--layout-tablet-min-width);
   overflow: hidden;
@@ -18,6 +20,7 @@
 }
 .skipLink:focus { transform: none; }
 .topBar {
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: var(--space-100);
@@ -54,7 +57,7 @@
   font-weight: var(--font-weight-regular);
   color: var(--color-text-subtle);
 }
-.body { position: relative; display: flex; min-height: 0; }
+.body { position: relative; display: flex; min-height: 0; min-width: 0; }
 .sidebar {
   position: relative;
   display: flex;

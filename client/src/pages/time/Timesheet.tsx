@@ -122,7 +122,7 @@ export function Timesheet() {
           </div>
           {data.rows.length === 0 && extra.length === 0 && <p className={styles.empty}><Clock size={16} aria-hidden="true" /> {t('timesheet.empty')}</p>}
           <form className={styles.addRow} onSubmit={(e) => { e.preventDefault(); const k = addKey.trim().toUpperCase(); if (k) { setExtra([...extra, k]); setAddKey(''); } }}>
-            <TextField label={t('timesheet.addItem')} placeholder={t('timesheet.addItemPlaceholder')} value={addKey} onValueChange={setAddKey} />
+            <TextField label={t('timesheet.addItem')} placeholder={t('timesheet.addItemPlaceholder')} value={addKey} onValueChange={setAddKey} className={styles.addField} />
             <Button type="submit" disabled={!addKey.trim()}>{t('timesheet.add')}</Button>
           </form>
         </>

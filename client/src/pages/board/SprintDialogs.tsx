@@ -181,7 +181,7 @@ export function CompleteSprintDialog({ board, sprint, onClose }: { board: { id: 
         <div className={styles.form}>
           <MessageBanner type="error">{t('scrum.blockedBanner', { sprint: sprint.name, count: blockedCount, column: p.lastColumnName })}</MessageBanner>
           <p>{t('scrum.blockedHelp', { column: p.lastColumnName })}</p>
-          <ul style={{ margin: 0, padding: 0, listStyle: 'none' }}>
+          <ul style={{ margin: 0, padding: 0, listStyle: 'none', maxHeight: '35vh', overflowY: 'auto' }} tabIndex={0} aria-label={t('scrum.blockedList')}>
             {blocked.slice(0, 50).map((s) => (
               <li key={s.key} style={{ display: 'flex', gap: 8, alignItems: 'center', minHeight: 40 }}>
                 <a href={`/browse/${s.key}`} target="_blank" rel="noreferrer">{s.key}</a><span style={{ flex: 1 }}>{s.summary}</span>
@@ -207,7 +207,7 @@ export function CompleteSprintDialog({ board, sprint, onClose }: { board: { id: 
               <div>
                 <Button variant="subtle" size="compact" aria-expanded={showOpen} onClick={() => setShowOpen((s) => !s)}>{t(showOpen ? 'scrum.hideOpen' : 'scrum.showOpen')}</Button>
                 {showOpen && (
-                  <ul style={{ margin: 0, padding: 0, listStyle: 'none' }}>
+                  <ul style={{ margin: 0, padding: 0, listStyle: 'none', maxHeight: '30vh', overflowY: 'auto' }} tabIndex={0} aria-label={t('scrum.openList')}>
                     {p.openItems.slice(0, 50).map((i) => (
                       <li key={i.key} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                         <WorkTypeTile icon={i.workType.icon as never} color={i.workType.color as never} label={i.workType.name} />{i.key}<span style={{ flex: 1 }}>{i.summary}</span><Lozenge category={LOZENGE[i.status.category]}>{i.status.name}</Lozenge>

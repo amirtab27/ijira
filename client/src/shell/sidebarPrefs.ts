@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { api, unwrap } from '../api/client';
+import { api, ApiError, unwrap } from '../api/client';
 
 const PREFERENCE_KEY = 'sidebar';
+const NONE_TTL_MS = 10 * 60_000;
 
 export interface SidebarPrefs {
   width: number;
@@ -40,19 +41,25 @@ export function useSidebarPrefs(userId: number | undefined) {
     if (userId === undefined) return undefined;
     let current = true;
     dirty.current = false;
+    // A user with nothing saved gets a 404 the browser logs as an error; remember "none" for a while so page loads don't repeat it.
+    const noneKey = `ijira.sidebar.${userId}.none`;
+    const none = Number(localStorage.getItem(noneKey) ?? 0);
+    if (Date.now() - none < NONE_TTL_MS) return undefined;
     unwrap(api.GET('/api/v1/me/preferences/{key}', { params: { path: { key: PREFERENCE_KEY } } }))
       .then((saved) => {
+        localStorage.removeItem(noneKey);
         if (!current || dirty.current) return;
         const next = { ...DEFAULTS, ...(saved.value as Partial<SidebarPrefs>) };
         setPrefs(next);
         if (key) localStorage.setItem(key, JSON.stringify(next));
       })
-      .catch(() => {});
+      .catch((e: unknown) => { if (e instanceof ApiError && e.status === 404) localStorage.setItem(noneKey, String(Date.now())); });
     return () => { current = false; };
   }, [userId, key]);
 
   const update = useCallback((change: Partial<SidebarPrefs>) => {
     dirty.current = true;
+    if (userId !== undefined) localStorage.removeItem(`ijira.sidebar.${userId}.none`);
     setPrefs((currentPrefs) => {
       const next = { ...currentPrefs, ...change };
       if (key) localStorage.setItem(key, JSON.stringify(next));
@@ -62,7 +69,7 @@ export function useSidebarPrefs(userId: number | undefined) {
       }, 400);
       return next;
     });
-  }, [key]);
+  }, [key, userId]);
   return [prefs, update] as const;
 }
 

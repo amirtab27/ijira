@@ -186,8 +186,8 @@ export const PREFERENCE_MAX_BYTES = 16 * 1024;
 
 export class PreferenceDto {
   @ApiProperty({ type: String, example: 'tabs:PTB' }) key!: string;
-  @ApiProperty({ type: 'object', additionalProperties: true, description: 'Whatever the client stores.' }) value!: Record<string, unknown>;
-  @ApiProperty({ type: String, format: 'date-time' }) updatedAt!: string;
+  @ApiProperty({ type: 'object', additionalProperties: true, nullable: true, description: 'Whatever the client stores. null when the preference has never been set (GET of one key only).' }) value!: Record<string, unknown> | null;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true, description: 'null when the preference has never been set.' }) updatedAt!: string | null;
 }
 
 export class PreferenceListDto {

@@ -13,7 +13,7 @@ npm run db:migrate          # applies server/migrations
 
 Then choose one:
 
-- **Demo data:** `npm run db:seed`. Loads the fictional team (space PTB with a Scrum board and a Kanban board, space FIN for permission checks), sprints, 14 team custom fields with placeholder options, work logs and comments. It refuses to run twice and refuses in production without `--force`. To start again: `npm run db:reset` (drops everything and re-migrates), then `npm run db:seed`.
+- **Demo data:** `npm run db:seed` (from the repo root; `npm run seed` inside `server/`). Needs a migrated, empty database. Loads the fictional team: space PTB with a Scrum board (a closed sprint, an active sprint of 87 items, a parallel hotfix sprint, a future sprint and a populated backlog; dates are relative to the day you seed) and a Kanban board "Quick requests" (cards in every column, In Progress at 4 of its 5 WIP limit), a released version 2.3, space FIN for permission checks, user groups, saved filters, 14 team custom fields with placeholder options, work logs, comments with mentions, attachments and notifications for asha.rao and priya.nair. It refuses to run twice and refuses in production without `--force`. To start again: `npm run db:reset` (drops everything and re-migrates), then `npm run db:seed`.
 - **Empty system with one admin:** `IJIRA_ADMIN_PASSWORD='a-long-password' npm run admin:bootstrap -w server -- --username admin --name "Site Admin" --email admin@example.test`. The password is read from the environment so it stays out of shell history. It refuses once an active admin exists.
 
 ## Run
@@ -32,7 +32,7 @@ Password for everyone: `ijira-demo-pass1`. Seed data is fictional (P-15).
 
 | Username | Role |
 |----------|------|
-| asha.rao | Site admin |
+| asha.rao | Site admin, also an Administrator member of PTB |
 | priya.nair | PTB space administrator (lead) |
 | ravi.menon, meera.iyer, kabir.shah, lena.fischer | PTB members, developers in the data |
 | tomas.berg, nadia.haddad | PTB members, testers in the data |

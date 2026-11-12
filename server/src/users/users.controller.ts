@@ -69,9 +69,9 @@ export class MeController {
   }
 
   @Get('preferences/:key')
-  @ApiOperation({ operationId: 'getMyPreference', summary: 'One saved preference' })
+  @ApiOperation({ operationId: 'getMyPreference', summary: 'One saved preference; 200 with value null and updatedAt null when it has never been set', description: 'Unset is not an error, so a page load that asks for a default does not log a 404.' })
   @ApiOkResponse({ type: PreferenceDto })
-  @ApiErrors(401, 403, 404)
+  @ApiErrors(401, 403)
   preference(@Param('key') key: string, @CurrentUser() user: AuthUser): Promise<PreferenceDto> {
     return this.users.preference(user.id, key);
   }

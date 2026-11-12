@@ -27,7 +27,6 @@ export function WorkflowList() {
     getNextPageParam: (last) => last.nextCursor ?? undefined,
     retry: false,
   });
-  if (meUser && meUser.siteRole !== 'admin') return <PageState kind="denied" site />;
   if (query.error instanceof ApiError && query.error.status === 403) return <PageState kind="denied" site />;
   const rows = query.data?.pages.flatMap((p) => p.items) ?? [];
   const refresh = () => void queryClient.invalidateQueries({ queryKey: ['workflows'] });

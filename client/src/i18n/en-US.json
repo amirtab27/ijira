@@ -996,7 +996,8 @@
     "notFoundTitle": "Work item not found",
     "loadFailed": "Couldn't load this work item.",
     "backToSpace": "Space",
-    "searchItems": "Search by key or summary"
+    "searchItems": "Search by key or summary",
+    "editDescription": "Edit description"
   },
   "createItem": {
     "title": "Create work item",
@@ -1320,7 +1321,9 @@
     "goBacklog": "Go to Backlog",
     "sprintSelect": "Sprint",
     "dragHandle": "Drag {key}",
-    "dragMoved": "{key} moved."
+    "dragMoved": "{key} moved.",
+    "blockedList": "Open sub-tasks of finished parents",
+    "openList": "Open work items"
   },
   "releases": {
     "tab": "Releases",

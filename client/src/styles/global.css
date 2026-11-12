@@ -42,3 +42,4 @@ button, input, textarea, select { font: inherit; color: inherit; }
     --motion-medium: 0ms;
   }
 }
+.no-shrink { flex: none; white-space: nowrap; }

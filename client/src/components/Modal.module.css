@@ -5,7 +5,7 @@
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  padding: var(--space-600) var(--space-200);
+  padding: var(--space-300) var(--space-200);
   overflow: auto;
   background: var(--color-surface-overlay);
 }
@@ -14,7 +14,9 @@
   display: flex;
   flex-direction: column;
   width: 100%;
-  max-height: calc(100vh - 2 * var(--space-600));
+  max-height: calc(100vh - 2 * var(--space-300));
+  max-height: calc(100dvh - 2 * var(--space-300));
+  min-height: 0;
   background: var(--color-surface-default);
   border-radius: var(--radius-container);
   box-shadow: var(--shadow-overlay);
@@ -23,6 +25,7 @@
 .medium { max-width: var(--size-dialog-medium); }
 .large { max-width: var(--size-dialog-large); }
 .header {
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -36,18 +39,23 @@
   font-weight: var(--font-style-dialog-title-weight);
 }
 .body {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  gap: var(--space-200);
+  flex: 1 1 auto;
   min-width: 0;
   min-height: 0;
-  margin: 0;
   padding: var(--space-050) var(--space-300) var(--space-200);
-  border: 0;
   overflow: auto;
 }
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-200);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
 .footer {
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;

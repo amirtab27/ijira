@@ -46,6 +46,22 @@ describe('work item page (/browse/KEY)', () => {
     expect(await axeViolations()).toEqual([]);
   });
 
+  it('DEF-016: the description reads as text until clicked, then edits with Save and Cancel', async () => {
+    const user = userEvent.setup();
+    const { calls } = mock({ 'PATCH /api/v1/work-items/PTB-1': () => ({ status: 200, body: item({ description: '<p>Changed</p>' }) }) });
+    renderApp('/browse/PTB-1');
+    await screen.findByText('Broken');
+    expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Description' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Edit description' }));
+    expect(await screen.findByRole('textbox', { name: 'Description' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
+    await user.click(screen.getByText('Broken'));
+    await user.click(await screen.findByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true));
+  });
+
   it('a viewer sees plain values: no status chevron, no action row', async () => {
     mock({ 'GET /api/v1/work-items/PTB-1': () => ({ status: 200, body: item({ permissions: { ...perms, edit: false, assign: false, transition: false, create: false } }) }) });
     renderApp('/browse/PTB-1');

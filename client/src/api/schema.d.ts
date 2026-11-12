@@ -442,7 +442,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** One saved preference */
+        /**
+         * One saved preference; 200 with value null and updatedAt null when it has never been set
+         * @description Unset is not an error, so a page load that asks for a default does not log a 404.
+         */
         get: operations["getMyPreference"];
         /**
          * Save a preference, replacing any earlier value
@@ -3231,12 +3234,15 @@ export interface components {
         PreferenceDto: {
             /** @example tabs:PTB */
             key: string;
-            /** @description Whatever the client stores. */
+            /** @description Whatever the client stores. null when the preference has never been set (GET of one key only). */
             value: {
                 [key: string]: unknown;
-            };
-            /** Format: date-time */
-            updatedAt: string;
+            } | null;
+            /**
+             * Format: date-time
+             * @description null when the preference has never been set.
+             */
+            updatedAt: string | null;
         };
         PreferenceListDto: {
             items: components["schemas"]["PreferenceDto"][];
@@ -6799,15 +6805,6 @@ export interface operations {
             };
             /** @description Signed in but not permitted */
             403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-            /** @description Not found, or not visible to this user */
-            404: {
                 headers: {
                     [name: string]: unknown;
                 };

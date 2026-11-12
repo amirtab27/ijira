@@ -167,13 +167,13 @@ describe('workflow list and editor', () => {
     await waitFor(() => expect(calls.find((c) => c.path.endsWith('/publish'))?.body).toEqual({ mappings: [{ fromStatusId: 9, workTypeId: 4, toStatusId: 2, itemCount: 6 }] }));
   });
 
-  it('DEF-005: ordinary users get the no-access page for statuses and for workflows (P-41)', async () => {
+  it('DEF-005: ordinary users get the no-access page for statuses, and a read-only workflow list with no Create (PO accepted)', async () => {
     mock({ ...userFixture, passwordChangeRequired: null }, { 'GET /api/v1/workflows': () => ({ status: 200, body: { nextCursor: null, items: [{ ...workflow(), id: 1, name: 'Default workflow', isTemplate: true }] } }) });
     const first = renderApp('/settings/statuses');
     expect(await screen.findByText(/Ask a site admin for access/)).toBeInTheDocument();
     first.unmount();
     renderApp('/settings/workflows');
-    expect(await screen.findByText(/Ask a site admin for access/)).toBeInTheDocument();
+    expect(await screen.findByRole('table', { name: 'Workflows' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Create workflow' })).not.toBeInTheDocument();
   });
 });

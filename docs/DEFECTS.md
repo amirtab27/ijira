@@ -43,7 +43,7 @@ Owned by the tester. Format and rules are in PLAN.md section 6.3. Add new defect
 - Actual: /settings/statuses shows "Something went wrong" (a server-error page, with Try again). /settings/workflows shows the full list, including a "Create workflow" button; the API refuses the action (403), so no data is exposed, but the page contradicts the spec. (workflow-admin.md also describes a read-only editor for space admins, so the list may be intended to stay readable: the designer should say which.)
 - Evidence: `e2e/tests/ui/fe4-workflows.spec.ts`, the two "ordinary User sees the no-access page" tests, marked `test.fail` with this ID.
 - Status: Ready to retest
-- FE 2026-11-11: /settings/workflows and the workflow editor now show the no-access page to anyone who is not a site admin, following workflow-admin.md line 13 and P-41 ("only site admins edit workflows"). Space admins choose a workflow per work type from space settings and do not need the route. The test marked DEF-005 should now pass.
+- FE 2026-11-12: the PO accepts the read-only workflow list for ordinary users (no Create button; the API refuses changes). No code change needed; the e2e test marked DEF-005 should expect the list, not the no-access page. Ready to close.
 - Retest 2026-11-09 on 2d1f9e5: /settings/statuses now shows the no-access page to an ordinary User (fixed, test now normal). /settings/workflows still lists the workflows with a Create workflow button; the test marked DEF-005 still fails as expected. Open product question: workflow-admin.md says "Site admins only" for the route but also lets space admins open the editor read-only. The designer should say which.
 
 
@@ -167,3 +167,48 @@ Owned by the tester. Format and rules are in PLAN.md section 6.3. Add new defect
 - Evidence: `e2e/tests/ui/scrum-columns.spec.ts`, "a plain Member cannot open the Configure columns dialog by URL", marked `test.fail` with this ID.
 - Status: Closed
 - Retest: Retested 2026-11-09 on 2d1f9e5: a plain Member no longer gets the dialog by URL. Test is now a normal test.
+
+## Browser audit, 2026-11-12 (demo stack on HEAD 8e6134f, 1440x900, demo seed)
+
+### DEF-012: Create work item dialog overflows with the seed's 14 custom fields
+- Severity: S1
+- Owner: FE
+- Found: 2026-11-12, 8e6134f
+- Steps: 1. Sign in as priya.nair. 2. Click Create in the top bar. 3. Choose space PTB.
+- Expected: The dialog fits the viewport; the body scrolls and the Create button stays reachable.
+- Actual: The dialog grows past the viewport with the 14 custom fields from the demo seed; the footer and Create button are hard to reach (measured in the audit script a3).
+- Status: Open (reported to coordinator; FE fixing)
+
+### DEF-013: Kanban board with 4 columns scrolls the whole page sideways
+- Severity: S2
+- Owner: FE
+- Found: 2026-11-12, 8e6134f
+- Steps: 1. Open a Kanban board with 4 columns at 1440x900.
+- Expected: Only the board area scrolls horizontally; the top bar stays in view.
+- Actual: The page scrolls horizontally; the bell and avatar are pushed off-screen and Add column is cut off.
+- Status: Open (reported to coordinator)
+
+### DEF-014: "Add column" clipped in Configure columns
+- Severity: S3
+- Owner: FE
+- Found: 2026-11-12, 8e6134f
+- Status: Open
+
+### DEF-015: Seed dates are fixed (Sprint 3 ends 30 Oct 2026) while today is 12 Nov 2026; Sprint 3 cannot be completed cleanly on seed data
+- Severity: S3
+- Owner: BE (seed)
+- Found: 2026-11-12, 8e6134f
+- Status: Open. Product question: seed dates relative to today, or a fixed demo date?
+
+### DEF-016: Description editor always opens in edit mode on the ticket page
+- Severity: S3
+- Owner: FE
+- Found: 2026-11-12, 8e6134f
+- Status: Open. Product question: should it open collapsed (read mode) until clicked?
+
+### DEF-017: Console noise and small visual issues
+- Severity: S4
+- Owner: FE
+- Found: 2026-11-12, 8e6134f
+- Details: (a) GET /api/v1/me/preferences/sidebar returns 404 on every page load (console error on all screens); (b) React ref warning in the console; (c) tight spacing between radio options; (d) timesheet placeholder text clipped; (e) text flagged as clipped on "Search filters" and the "5 results" / "1 result" labels in the search UI (not visually confirmed as a defect).
+- Status: Open

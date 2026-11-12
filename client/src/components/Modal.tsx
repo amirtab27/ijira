@@ -81,10 +81,13 @@ export function Modal({ open, onOpenChange, title, size = 'medium', children, fo
                   <Button variant="icon" label={t('common.close')} disabled={submitting} icon={<X size={20} aria-hidden="true" />} />
                 </RD.Close>
               </div>
-              <fieldset className={styles.body} disabled={submitting}>
-                {error && <MessageBanner type="error">{error}</MessageBanner>}
-                {children}
-              </fieldset>
+              {/* A fieldset can't be a shrinking flex child, so the scroller is a div around it. */}
+              <div className={styles.body} data-modal-body="">
+                <fieldset className={styles.fields} disabled={submitting}>
+                  {error && <MessageBanner type="error">{error}</MessageBanner>}
+                  {children}
+                </fieldset>
+              </div>
               {(footer || footerLeft) && (
                 <footer className={styles.footer}>
                   <div className={styles.footerLeft}>{footerLeft}</div>

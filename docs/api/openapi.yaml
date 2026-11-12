@@ -826,6 +826,7 @@ paths:
         - me
   /api/v1/me/preferences/{key}:
     get:
+      description: Unset is not an error, so a page load that asks for a default does not log a 404.
       operationId: getMyPreference
       parameters:
         - name: key
@@ -852,13 +853,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponseDto'
-        '404':
-          description: Not found, or not visible to this user
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponseDto'
-      summary: One saved preference
+      summary: One saved preference; 200 with value null and updatedAt null when it has never been set
       tags:
         - me
     put:
@@ -9661,7 +9656,7 @@ info:
 
     - Durations: whole minutes. Where a person types the value, the request may carry the text form, such as 2w 4d 6h
     45m.
-  version: 0.15.0
+  version: 0.16.0
   contact: {}
 tags: []
 servers: []
@@ -10521,12 +10516,17 @@ components:
           type: string
           example: tabs:PTB
         value:
-          type: object
+          type:
+            - object
+            - 'null'
           additionalProperties: true
-          description: Whatever the client stores.
+          description: Whatever the client stores. null when the preference has never been set (GET of one key only).
         updatedAt:
-          type: string
+          type:
+            - string
+            - 'null'
           format: date-time
+          description: null when the preference has never been set.
       required:
         - key
         - value

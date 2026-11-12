@@ -6,7 +6,7 @@ import type { Database } from '../src/db/database.module';
 import { migrate } from '../src/db/migrator';
 import { createPool } from '../src/db/pool';
 import { SeedApi } from '../src/seed/seed-api';
-import { SEED_OTHER_SPACE, SEED_PASSWORD, SEED_SPACE, seedPhase1 } from '../src/seed/seed';
+import { SEED_OTHER_SPACE, SEED_PASSWORD, SEED_SPACE, seedPhase1, weekDay } from '../src/seed/seed';
 
 const name = `ijira_seed_${process.pid}_test`;
 const baseUrl = new URL(process.env.DATABASE_URL as string);
@@ -79,13 +79,34 @@ describe('Phase 1 seed (BE-8)', () => {
     expect(values.length).toBeGreaterThan(50);
   });
 
+  it('is demo-ready: groups, saved filters, attachments, notifications, a WIP limit near its edge, a released version', async () => {
+    const asha = await as('asha.rao');
+    const priya = await as('priya.nair');
+    expect((await asha.get('/groups')).items.map((g: { name: string }) => g.name).sort()).toEqual(['Developers', 'QA team']);
+    const filters = (await priya.get('/filters')).items as { name: string; sharing: { level: string }; starred: boolean }[];
+    expect(filters.map((f) => f.sharing.level)).toEqual(expect.arrayContaining(['private', 'space', 'group', 'everyone']));
+    expect(filters.filter((f) => f.starred).length).toBeGreaterThanOrEqual(3);
+    expect((await db.selectFrom('attachments').select('id').execute()).length).toBeGreaterThanOrEqual(3);
+    for (const user of [asha, priya]) {
+      const unread = await user.get('/notifications/unread-counts');
+      expect(unread.direct + unread.watching, 'notifications').toBeGreaterThan(0);
+    }
+    const kanban = await db.selectFrom('boards').select('id').where('name', '=', 'Quick requests').executeTakeFirstOrThrow();
+    const data = await priya.get(`/boards/${kanban.id}/data`);
+    const progress = data.columns.find((c: { name: string }) => c.name === 'In Progress');
+    expect(data.columns.every((c: { cards: unknown[] }) => c.cards.length > 0)).toBe(true);
+    expect(progress.maxItems).toBe(5);
+    expect(progress.cards.length).toBe(4);
+    expect((await db.selectFrom('versions').select('name').where('status', '=', 'released').execute()).map((v: { name: string }) => v.name)).toContain('2.3');
+  });
+
   it('shows the epic at 21 of 27 done and the active sprint with 87 items', async () => {
     const priya = await as('priya.nair');
     const space = await priya.get(`/spaces/${SEED_SPACE}`);
     const boardId = space.boards.find((b: { type: string }) => b.type === 'scrum').id;
     const planning = await priya.get(`/boards/${boardId}/planning`);
     const byName = Object.fromEntries(planning.sprints.map((s: { name: string }) => [s.name, s]));
-    expect(byName['PTB Sprint 3']).toMatchObject({ state: 'active', itemCount: 87, startDate: '2026-10-26', endDate: '2026-10-30' });
+    expect(byName['PTB Sprint 3']).toMatchObject({ state: 'active', itemCount: 87, startDate: weekDay(0, 0), endDate: weekDay(0, 4) });
     expect(byName['PTB Hotfix sprint']).toMatchObject({ state: 'active' });
     expect(byName['PTB Sprint 4']).toMatchObject({ state: 'future' });
     expect(planning.sprints.filter((s: { state: string }) => s.state === 'active')).toHaveLength(2);
@@ -146,6 +167,23 @@ describe('Phase 1 seed (BE-8)', () => {
     expect((await ravi.get('/notifications/unread-counts')).total).toBeGreaterThan(0);
     expect((await ravi.get('/notifications?tab=direct')).items.some((n: { event: string }) => n.event === 'mentioned')).toBe(true);
     expect((await ravi.get('/for-you/assigned')).items.length).toBeGreaterThan(0);
+  });
+
+  it('lets the demo complete the active sprint: nothing blocks, real open items move on (P-09, P-19)', async () => {
+    const priya = await as('priya.nair');
+    const sprints = (await db.selectFrom('sprints').select(['id', 'name', 'state']).execute()) as { id: number; name: string; state: string }[];
+    const s3 = sprints.find((x) => x.name === 'PTB Sprint 3')!;
+    const s4 = sprints.find((x) => x.name === 'PTB Sprint 4')!;
+    const preview = await priya.get(`/sprints/${s3.id}/complete-preview`);
+    expect(preview.blockedCount).toBe(0);
+    expect(preview.completed).toBeGreaterThan(10);
+    expect(preview.open).toBeGreaterThan(10);
+    expect(preview.openItems.length).toBeGreaterThan(5);
+    expect(preview.destinations.map((d: { id: number }) => d.id)).toContain(s4.id);
+    await priya.post(`/sprints/${s3.id}/complete`, { destination: { type: 'sprint', sprintId: s4.id } });
+    expect((await db.selectFrom('sprints').select('state').where('id', '=', s3.id).executeTakeFirstOrThrow()).state).toBe('closed');
+    const moved = await db.selectFrom('sprint_items').select('id').where('sprint_id', '=', s4.id).where('removed_at', 'is', null).execute();
+    expect(moved.length).toBeGreaterThan(preview.openItems.length - 1);
   });
 
   it('refuses to seed twice', async () => {

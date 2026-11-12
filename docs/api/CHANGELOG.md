@@ -4,6 +4,16 @@ Owned by BE, read by FE (PLAN.md section 6.1). The newest entry comes first. Eve
 
 Each entry ends with the line `Contract: <hash>`, which `npm run openapi` prints. `npm run openapi:check` and `npm test` fail if `openapi.yaml` is out of date or the current contract has no entry.
 
+## 0.16.0 (preferences read, demo seed)
+
+For the frontend's page load: no more 404 in the console.
+
+- `GET /me/preferences/{key}` answers **200** for a key that was never set, with `{ "key": "sidebar", "value": null, "updatedAt": null }`, instead of 404. `PreferenceDto.value` and `updatedAt` are now nullable (marked: clients that typed them as non-null must allow null; `PUT` and the list never return null). Adapt: treat `value === null` as "use the default". `DELETE` is unchanged and still safe to repeat.
+
+Seed (not a contract change): sprint dates are relative to the day you seed (active sprint is the current Monday to Friday, or the coming week on a weekend; closed the week before; future the week after; the hotfix sprint runs from Tuesday to the next Monday). The demo data also has user groups, saved filters (private, space, group and everyone, some starred), attachments, notifications for asha.rao and priya.nair, and a WIP limit near its edge on the Quick requests board. asha.rao is now an Administrator member of PTB.
+
+Contract: 3b8abb06537ec01f
+
 ## 0.15.0 (SE-03, WAS and CHANGED)
 
 Additive. Query language only; no new endpoint or field.
