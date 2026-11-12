@@ -138,3 +138,20 @@ Work items, boards, search, For you, Summary, Release (P-46), board delete (P-37
 
 ## 5. Latest results
 See the tester's report and `docs/DEFECTS.md`. Totals are given in the report for the commit tested (c6a0f2e at the last run).
+
+## Real-browser UI audit, 2026-11-12 (demo stack, HEAD 8e6134f, demo seed)
+Scripts are outside the repo; screenshots in the session scratchpad `shots/`, one per screen, named `<feature>-<width>.png`. Defects DEF-012 to DEF-020 in docs/DEFECTS.md.
+
+| Screen | 1440x900 | 1280x720 | Notes |
+|---|---|---|---|
+| Sign-in, forced password change | OK | not repeated | |
+| Shell, sidebar, For you, spaces directory | OK | OK | DEF-017 console 404 |
+| Create space, space settings, users, groups, statuses, workflows, custom fields, time tracking settings, profile and photo | OK | OK | |
+| Ticket page, link, page link, log work, custom fields | OK | OK | DEF-016 |
+| Create work item dialog | S1 | S1 | DEF-012, DEF-019 |
+| Kanban board, columns, WIP, release, filter | S2 | S2 | DEF-013, DEF-014 |
+| Scrum backlog, start sprint, bulk select, Active sprints, board settings | OK | OK | DEF-020 |
+| Complete sprint | S2 | S2 | DEF-018, DEF-015 |
+| Summary tab, timesheet | OK | not repeated | |
+| Search, query, autocomplete, saved filters, bulk edit, CSV export, global search, bell | OK | OK | |
+Not yet repeated: 1024x500 spot-check and retests of fixes (none committed yet).

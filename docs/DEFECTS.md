@@ -212,3 +212,31 @@ Owned by the tester. Format and rules are in PLAN.md section 6.3. Add new defect
 - Found: 2026-11-12, 8e6134f
 - Details: (a) GET /api/v1/me/preferences/sidebar returns 404 on every page load (console error on all screens); (b) React ref warning in the console; (c) tight spacing between radio options; (d) timesheet placeholder text clipped; (e) text flagged as clipped on "Search filters" and the "5 results" / "1 result" labels in the search UI (not visually confirmed as a defect).
 - Status: Open
+
+### DEF-018: Complete sprint dialog cannot be completed on seed data and its footer overlaps the list
+- Severity: S2
+- Owner: FE (dialog), BE (seed)
+- Found: 2026-11-12, 8e6134f, 1280x720
+- Steps: 1. Sign in as priya.nair. 2. PTB Scrum board, Complete sprint on PTB Sprint 3.
+- Expected: Either the sprint completes or the dialog shows a scrollable list with the footer clear of it.
+- Actual: "Can't complete PTB Sprint 3. 14 open sub-tasks have a parent that is already in Done." The 14 rows overflow the dialog and the footer (Close, Complete sprint) overlaps the last visible row. The seed has Done parents with open sub-tasks, so the demo cannot complete the active sprint.
+- Status: Open (reported to coordinator). Retest after the relative-date seed lands.
+
+### DEF-019: Create work item dialog footer overlaps fields at 1280x720
+- Severity: S1 (same cause as DEF-012)
+- Owner: FE
+- Found: 2026-11-12, 8e6134f
+- Actual: The footer ("Create another", Cancel, Create) is drawn over the Assignee label and field; fields run below the viewport.
+- Status: Open
+
+### DEF-020: Start sprint dialog labels sit tight against the field above
+- Severity: S4
+- Owner: FE
+- Found: 2026-11-12, 8e6134f
+- Status: Open
+
+### Audit notes (not defects)
+- DEF-005: coordinator decided ordinary users see the workflows list read-only; close after retest.
+- DEF-013 repeats at 1280x720 (Create, bell and avatar missing from the top bar on a 4-column Kanban).
+- CSV export works (menu: "CSV (current fields)" and "CSV (all fields)"; 145 lines for PTB). The earlier "two Export buttons" was my selector matching a result row ("Update invoice export").
+- Forced password change, profile photo upload, timesheet (add item, enter 2h), Summary tab, page-link dialog, scrum board settings pages, start sprint (Sprint 4) all work at 1440x900.

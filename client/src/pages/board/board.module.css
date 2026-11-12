@@ -56,3 +56,5 @@
 .dragHandle { background: none; border: 0; padding: 0; cursor: grab; color: var(--color-text-subtle); display: inline-flex; align-items: center; touch-action: none; }
 .dragHandle:focus-visible { outline: 2px solid var(--color-border-focus); }
 .addColumn { flex: none; padding-top: var(--space-050); }
+.form { display: flex; flex-direction: column; gap: var(--space-200); border: 0; margin: 0; padding: 0; min-width: 0; }
+.groupLabel { font-weight: 600; margin-bottom: var(--space-050); }
