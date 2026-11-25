@@ -6,17 +6,10 @@ This build is Phases 1 and 2 (DECISIONS.md D-02), plus NT-01, IN-03, TT-08 and P
 - Propagating later changes of the shared default workflow to spaces that hold a copy (P-62 accepted that they don't reach them)
 
 ## Phase 3: Reports (spec section 16)
-- RP-01 Reports tab summary view, with the Reports tab unhidden (P-02)
-- RP-02 Scrum reports: burndown, burnup, sprint report, velocity, epic burndown, release burndown, version report
-- RP-03 Kanban and general reports: cumulative flow, control chart, created vs resolved, average age, time tracking, user workload, pie chart
-- RP-05 Every chart segment links to its work items (phase inferred)
-- RP-04 Dashboards and gadgets, with Dashboards returning to the sidebar (P-04)
-- Excel export: search results (SE-02) and item export
-- "Completed sprints" list in board reports (SC-17). This build stores the data.
-- Burndown use of working days (SC-21). This build stores the settings.
-- Side-by-side review of the reports screen, the tenth of the 10 main screens
-- WF-08/11 acceptance check through the sprint report
-- Decide how reports count "done" under P-07, since WF-01's "every report" no longer holds
+Moved into this build by P-68 to P-70 (PLAN.md BE-16, BE-17, DS-11, FE-15, FE-16, QA-6): RP-01, RP-02 (first), RP-03, RP-05, RP-04 personal dashboards with sharing, the SC-17 completed-sprints list, burndown use of working days (SC-21), the WF-08/11 sprint report check, and the P-07 done question (closed by P-70). Decisions P-71 to P-77 settled the details. Still in the backlog:
+- Excel export: search results (SE-02) and item export (kept in the backlog, P-76)
+- Side-by-side review of the reports screen, the tenth of the 10 main screens (needs a named reviewer)
+- The team dashboard (D-05: Resource, Exception, RAG status) stays out of scope
 
 Phase 2 must record what these need: sprint membership history, status change history, work logs.
 

@@ -154,4 +154,93 @@ Scripts are outside the repo; screenshots in the session scratchpad `shots/`, on
 | Complete sprint | S2 | S2 | DEF-018, DEF-015 |
 | Summary tab, timesheet | OK | not repeated | |
 | Search, query, autocomplete, saved filters, bulk edit, CSV export, global search, bell | OK | OK | |
-Not yet repeated: 1024x500 spot-check and retests of fixes (none committed yet).
+Retests on e8afe2e (2026-11-12): DEF-012, 013, 014, 016, 018 (dialog), 019 closed at 1440, 1280 and 1024. On 651a8a9 (2026-11-13): DEF-015, DEF-020 closed.
+
+### Audit update, 2026-11-17 (HEAD 5a618ae plus the uncommitted lazy-loading change in client/src/App.tsx)
+| Area | Result |
+|---|---|
+| Demo script docs/DEMO.md run end to end as the named people | Done 2026-11-13; mismatches DEF-021, DEF-022; the script was corrected in 73e99fc and 5a618ae |
+| Create work item: editor loads, toast link opens the item | OK |
+| DEF-022 comment editor focus | Closed |
+| Lazy-loaded routes (all 20 in App.tsx, fresh load) | OK, no console errors |
+| Ordinary user: workflow list read-only, statuses no-access (DEF-005) | Closed; e2e test rewritten |
+| Start sprint, Complete sprint, Log work ("play button" report) | No broken control found; see DEFECTS.md, section Chrome re-check 2026-11-17 |
+| Open product question | Create space Category dropdown opens an empty list with no message (left as is, pending PO) |
+
+## Gate 3 report (QA-6, Phase 3 reports and dashboards), 2026-11-18
+**Tested:** the working tree (uncommitted BE-16, BE-17, FE-15, FE-16 on top of 5a618ae) built with `QA_SERVER=worktree`, own stack on API 4130 and web 5340, database `ijira_qa6_test`, demo seed taken on a Wednesday. Scripts are in `e2e/qa6/` (README there); they are plain Node scripts, not yet part of `npm run qa`. Chrome at 1440x900, 1280x720 and 1024x500. Not committed.
+
+**Verdict:** no S1 or S2. Two S3 (DEF-023 accessible names, DEF-026 empty state when the statistic has no values) and three S4 (DEF-024, 025, 027) are open, plus the two known items the coordinator named. All numbers checked against hand calculations agree. I recommend Gate 3 passes once DEF-023 and DEF-026 are fixed or accepted by the PO; nothing blocks a demo of the default (original estimate, hours) reports.
+
+### Figures against hand calculations (SQL on the seed, independent of the API)
+| Check | Result |
+|---|---|
+| Summary: items 143, done 61, open 82, completed sprints 1 | Pass (4) |
+| Pie by status, priority, work type, assignee: total, every segment, keys list length equals count; scope=open | Pass (14) |
+| Velocity Sprint 2: committed 6480 min (16 items), completed 6120 min (14 items), completed keys | Pass (3) |
+| Sprint report and completed-sprints list: 16 committed, 14 completed, 2 not completed, nothing added or removed | Pass (4). First run differed on "not completed" only because my SQL left out items removed at the completion moment; the API is right |
+| Burndown Sprint 3 (sub-tasks follow their parent, A-06): committed 22,470 min; scope and remaining on 17, 18 and 19 Nov (25,410 / 25,410 / 15,300) | Pass (4). Committed at the start differs from today's estimates by 60 min, which is three estimate changes after the start (+180, -360, +240); the API replays history and is right. Added 55h (7 items, 3300 min) and removed 6h (360 min) on the tiles agree |
+| Working days (SC-21): dropping Wednesday makes 18 Nov non-working and the guideline falls 16852.5, 11235, 11235 (off), 5617.5, 0 | Pass |
+| Workload per person (open, remaining, original), unassigned 16 | Pass |
+| Time tracking: spent 4965 min, 17 items, original total | Pass |
+| Created vs resolved: 143 created, 61 resolved, keys equal counts | Pass |
+| Cumulative flow last day [59, 23, 61]; average age 12.66 days and open count 82; control chart 61 items, lead time per item, mean cycle | Pass |
+| Epic burndown PTB-1: scope 13,410, remaining 2,460 min | Pass |
+| Version report 2.4 (3 items, 0 done) and 2.3 (5 of 5), matching the versions list | Pass |
+| Tile drill-through counts: burndown start 80, added 7, done 42, remaining 45 (42 + 45 = 87 items in the sprint); velocity 14; epic done 40 and remaining 10; version 3; created 143 and resolved 61 (Kanban 12 and 4); unassigned 16; pie "Done" opens 61 and "Open in search" shows 61 | Pass |
+
+Counts: the hand-calculation scripts ran 48 checks (h1 31, h2 17); 46 passed as written and the other 2 were my own SQL (explained above). Reports permissions (h3): 39 of 39. Dashboard rules and permissions (d1): 49 of 50; the one miss was my own wrong expectation (asha.rao is also a PTB member, so she correctly sees the space-shared dashboard).
+
+### Behaviour
+| Area | Result |
+|---|---|
+| Scrum board: all 15 report routes and the home page (summary tiles, cards by group) | Work; units "hours" with the duration form in every tile, tooltip and table; Done follows the final flag |
+| Kanban board: reports home shows only Flow and delivery and Work and people; the 7 general reports work; a Scrum-only URL falls back to the home; API answers 409 NOT_A_SCRUM_BOARD (also with a valid sprint id) | Pass |
+| Units (P-71): hours (original estimate), items (issue count), story points: unit label follows the statistic everywhere | Pass; but see DEF-026 for story points |
+| Banner (P-78): a Kanban board whose last column (Review) holds a non-final status shows "Review is in the last column but isn't final, so its work items aren't counted as done in reports." on every report and the home; done count stays 4 | Pass |
+| "This board's items only" note (P-79): with a board filter that hides 1 of the 3 items of version 2.4 the note "Showing work items on PTB Scrum board only." shows on the version report and release burndown; absent when nothing is hidden | Pass |
+| Cumulative flow note (P-83) | Pass: "Bands follow the board's current columns, so a later change to the columns redraws earlier days." |
+| Scope changes table without a "By" column (P-82) | Pass |
+| Data table alternative: every chart has "Show data table" with aria-expanded, a table and the right headings (burndown, burnup, velocity, epic and release burndown, version report, cumulative flow, control chart, created vs resolved, average age, workload, pie chart; Kanban general reports) | Pass. Sprint report, completed sprints and time tracking are tables already |
+| Keyboard: the plot takes focus, arrow keys move between days and a live region reads the values ("Tue 17 Nov. Remaining 423.5h ..."); Enter drills | Pass; forecast wording is DEF-025 |
+| Drill-through: panel with the items (25 at a time) and "Open in search" with the same count | Pass |
+| axe (contrast included) on 18 report pages, the reports homes, dashboards list, dashboard, dialogs | Only DEF-001 (sidebar) on most; DEF-023 on tile and legend pages; none in the dialogs |
+| Viewports 1280x720 and 1024x500: no sideways page scroll, no console errors, tiles wrap, dashboard columns stay readable | Pass (screens named `R*`, `P-dashboard-own`, `F-*` in the scratchpad `shots6/`) |
+
+### Dashboards and permissions
+| Check | Result |
+|---|---|
+| Who sees what: owner; ravi.menon sees his own and the space-shared dashboard; tomas.berg (QA team) also Quality watch; grace.liu (viewer) the space-shared one; ines.costa (FIN only) none; site admin sees only own plus ones shared with her space or group (P-81) | Pass |
+| Hidden dashboard: GET, gadget data and copy answer 404 for non-viewers; the UI shows the same "Page not found" page as a missing id | Pass |
+| View-only: a viewer's PATCH, add gadget, delete, sharing, default and layout are refused (403, layout 400); canEdit is false; dashboard unchanged | Pass |
+| Copy dashboard (P-80): viewer gets a private, non-default, editable copy with the same 5 gadgets; others, including the original owner, cannot see the copy; UI Copy dashboard opens it | Pass |
+| Rules: name 1 to 80 and unique ignoring case (409), 20 gadgets then 409 TOO_MANY_GADGETS, unknown gadget type 400, first dashboard not default, default moves, no Everyone level (400), sharing only to a space or group you belong to (400), deleting a group makes its dashboards private | Pass |
+| Default on For you (P-73, P-80): the default is the first tab and / opens it; clearing the default falls back to Assigned to me; a user with no dashboards has no Dashboard tab | Pass |
+| Gadget data follows the viewer: a PTB pie and created vs resolved gadget shared to a group that includes ines.costa answers status "unavailable" for her; recent activity lists only her spaces | Pass |
+| UI: create dashboard (duplicate name shown on the field), add gadget (Pie chart with board choice), gadget menu (Move to column, Remove), Edit layout (Save layout, Cancel), Share dialog (Private, Space, Group; view-only text), dashboard menu (Edit details, Set as default, Refresh all, Delete), sidebar Dashboards | Works |
+| Keyboard drag of a gadget between columns (listed open by the frontend) | In my run it worked: Space, ArrowRight, Space moved Recent activity to the second column ("Recent activity is over Created vs resolved", order saved). The menu item "Move to column 2" also works. Retest after their fix |
+
+### Not covered, and why
+- 100,000-item timing (P-12) for the reports: not run in this pass.
+- Reports on a Kanban board with the Kanban backlog setting on; a board with a custom-field statistic; users in other time zones than Asia/Kolkata (the seed user's); the "Show them" link for items without an estimate (blocked by DEF-026).
+- The version series is one point on the seed (no release history), so the version report plot is nearly empty; forecasts show "not enough history" because only one sprint is closed. Hand calculations of the forecast rules (last 3 sprints, last 28 days) need more history than the seed has.
+- Moving a sub-task to another parent mid-sprint, status renames before migration 0016, renamed estimate field (the history limits in `docs/api/reports-rules.md`).
+- The e2e suite has no automated spec for Phase 3 yet; the checks above are scripts in `e2e/qa6/` and need turning into Playwright specs.
+
+### Gate 3 re-run on API 0.19.0, 2026-11-20
+Current working tree (fresh `QA_SERVER=worktree` build, new seed on a Friday, API 4130, web 5340). The 2026-11-18 report above stands; this run adds the 0.19.0 items and repeats the figure checks.
+
+| Check | Result |
+|---|---|
+| Figures against hand calculations again (h1, h2): summary, pie, velocity, sprint report, workload, time tracking, created vs resolved, cumulative flow, average age, control chart, epic burndown, version reports | 47 of 48 as written; the burndown start and the first two days differ from my SQL only because it uses current estimates while three estimates changed on 18 Nov (history: PTB-40 180 to 360, PTB-39 720 to 360, PTB-43 120 to 360). The API gives 22,470 until 18 Nov and 25,410 from then, which equals the hand figure for the days after the changes |
+| Reports permissions (h3) | 39 of 39 |
+| Dashboard rules and permissions (d1) | 48 of 50; both misses are my expectations (an extra dashboard I made earlier; asha.rao is a PTB member) |
+| Dashboards list: scope mine and shared, sort name and recent, search word, for three users | 200 in all 12 combinations and the search works (500 fixed). An empty `search=` gives 400: DEF-029 |
+| Cumulative flow drill endpoint `/reports/cumulative-flow/items?date&columnId` on both boards, two days, every column | Count equals the band count and keys equal the count in all 12 cases; unknown column 404, no date 400, a user without access 404 |
+| Cumulative flow drill in the UI | Keyboard path correct (Done 61 and "61 work items"; Kanban 4); mouse always opens Done: DEF-028 |
+| Pie order | Statuses in column order (To Do, In Progress, Done), priorities Highest to Lowest, the legend follows; resolution and status category sensible; work types, assignees alphabetical |
+| Arrow-key gadget drag between columns | Works: Space, ArrowRight moved a gadget to the other column and Save layout stored it; ArrowLeft moves back; Escape cancels and leaves the order unchanged; the live text names the gadget it is over. Moving down within a column of one gadget does nothing, as expected |
+| Dashboards list in the UI: My dashboards and Shared with me tabs | Work |
+| axe on pie chart, created vs resolved, user workload, reports home and a dashboard | Unchanged: DEF-001 plus DEF-023 |
+
+**Verdict for Gate 3:** still no S1 or S2. Open: S3 DEF-023, DEF-026, DEF-028; S4 DEF-024, DEF-025, DEF-027, DEF-029. Not covered as listed on 2026-11-18 (100,000-item timing, Kanban backlog on, custom-field statistic, other time zones, forecast with more history), and the Phase 3 checks still live as scripts in `e2e/qa6/`, not Playwright specs.

@@ -1,10 +1,10 @@
-# iJIRA handoff, 2026-11-10
+# iJIRA handoff, 2026-11-17
 
 Read this, then docs/PLAN.md and docs/DECISIONS.md. To run the app, see **docs/RUN.md** (Postgres in Docker at 127.0.0.1:5433, migrate, seed, admin bootstrap).
 
 ## What exists, built and committed
 
-- Plan and decisions: PLAN.md, DECISIONS.md (D-01 to D-07, P-01 to P-67), BACKLOG.md. Test plan in docs/qa/test-plan.md, defects in docs/DEFECTS.md.
+- Plan and decisions: PLAN.md, DECISIONS.md (D-01 to D-07, P-01 to P-77), BACKLOG.md. Test plan in docs/qa/test-plan.md, defects in docs/DEFECTS.md.
 - Backend BE-0 to BE-15: accounts and roles, spaces, workflows, work items, collaboration, Kanban and Scrum boards, sprints, time tracking, search, For you, Summary, the query language, saved filters, groups, custom fields, bulk edit, CSV, hardening and the run guide. OpenAPI in docs/api/.
 - Frontend FE-0 to FE-14, first pass.
 - Design DS-0 to DS-10 in docs/design/.
@@ -20,7 +20,11 @@ Frontend, backend and tester are on a final fix-and-finish pass. The latest comm
 - **Side-by-side review** needs a named reviewer.
 - **Real team statuses, workflows and custom-field options** load later through the admin screens (P-23, P-25); the seed uses fictional data and placeholder options.
 - **Hosting and SSO** before the pilot (P-11); NFR proof at full scale deferred (P-12).
-- **Phases 3 and 4** (reports, email, automation, integrations, Jira importer, dark theme) are in BACKLOG.md, with a P-62 follow-up on workflow propagation.
+- **Phase 3 reports and dashboards are now in scope (P-68 to P-77)** and not started: BE-16 (reports API), BE-17 (dashboards API), DS-11, FE-15, FE-16, QA-6 (Gate 3), in that dependency order, Scrum reports (RP-02) first. Reports count done as a final status (P-70). Dashboards are personal, shareable with a group or a space (P-69). Phase 4 (email, automation, integrations, Jira importer, dark theme), Excel export and the D-05 team dashboard stay in BACKLOG.md, with a P-62 follow-up on workflow propagation.
+
+## Phase 3 decisions (P-68 to P-77)
+
+Reports follow each board's estimation statistic (P-71) and show mid-sprint scope change (P-75); visible to members who can browse, Scrum boards RP-02 and RP-03, Kanban RP-03 only (P-74). Dashboards: several per user, view-only sharing, a default shown on For you (P-73), six first gadgets (P-72). Excel stays in the backlog (P-76). BE-16 adds demo history to the seed, with no backfill (P-77).
 
 ## Open PO inputs
 

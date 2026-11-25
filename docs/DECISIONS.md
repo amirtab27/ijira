@@ -82,6 +82,22 @@ The Product Owner (PO) makes all product decisions. The project manager records 
 | P-65 | 2026-11-05 | **Agent models: Haiku for the project-manager agent, Sonnet for the others** (cost). | Ways of working. |
 | P-66 | 2026-11-10 | **Create space offers Scrum or Kanban.** The template choice is on the create dialog. | Refines SP-01. |
 | P-67 | 2026-11-10 | **Dropdown lists in dialogs stay inside the dialog** and keep a minimum scrollable height. | Refines the component rules. |
+| P-68 | 2026-11-17 | **Phase 3 reports are now in this build, Scrum first.** Order: RP-02 (burndown, burnup, sprint report, velocity, epic burndown, release burndown, version report), then RP-03 (Kanban and general reports), plus RP-01 and RP-05. The Reports tab is un-hidden. | Supersedes the Reports part of P-02 and D-02 for Phase 3. Packages BE-16, DS-11, FE-15, QA-6 in PLAN.md. |
+| P-69 | 2026-11-17 | **Dashboards (RP-04) are personal dashboards built from gadgets.** They can be shared with a group or a space. Dashboards returns to the sidebar. The team dashboard in D-05 stays out of scope. | Supersedes the Dashboards part of P-02 and P-04's Phase 3 note. Packages BE-17, FE-16. |
+| P-70 | 2026-11-17 | **Reports count an item as done when it reaches a final status (`is_final`), which on a board means the last column.** | Closes the open P-07 question (WF-01 "every report"). Dated by resolved time (P-20). |
+| P-71 | 2026-11-17 | **Burndown, burnup and velocity follow each board's estimation statistic (SC-20).** | Refines RP-02, P-52. |
+| P-72 | 2026-11-17 | **First dashboard gadgets:** Filter results, Assigned to me, Sprint burndown, Created vs resolved, Pie chart, Recent activity. | Refines P-69. |
+| P-73 | 2026-11-17 | **Dashboards:** a user can have several; sharing (group or space) is view-only; the owner can mark one as the default, and it shows on For you. | Refines P-69, NV-03. |
+| P-74 | 2026-11-17 | **Reports are visible to every space member who can browse, with data filtered by permissions.** Scrum boards show RP-02 and RP-03; Kanban boards show RP-03 only. | Refines P-68. |
+| P-75 | 2026-11-17 | **Mid-sprint scope changes (items added or removed after start) show in the burndown.** | Refines RP-02. |
+| P-76 | 2026-11-17 | **Excel export stays in the backlog.** CSV remains. | Confirms P-04. |
+| P-77 | 2026-11-17 | **No backfill of demo data for reports, but BE-16 adds demo history (sprint membership changes, status changes, work logs) as a seed step.** | Refines BE-16. |
+| P-78 | 2026-11-17 | **Reports follow the final flag.** A board whose last column is not a final status shows an information banner on reports. The sprint report and Complete sprint still follow the last column. | Refines P-70, P-07. |
+| P-79 | 2026-11-17 | **A version report covers only this board's items**, and says so with a note. | Refines RP-02. |
+| P-80 | 2026-11-17 | **The default dashboard is the first tab on For you, and /for-you opens it.** Viewers of a shared dashboard can copy it with "Copy dashboard". | Refines P-73, NV-03. |
+| P-81 | 2026-11-17 | **Dashboard defaults accepted:** only your own dashboards can be the default; sharing goes to one group or space at a time, with no Everyone; site admins cannot see other people's dashboards; a user's first dashboard is not made default automatically. | Refines P-69, P-73. |
+| P-82 | 2026-11-18 | **The Scope changes table in the sprint reports drops the "By" column for now**, because the history records no actor. It can be added later. | Refines P-75. |
+| P-83 | 2026-11-18 | **Cumulative flow stays on the board's current columns.** The chart carries a note that column changes redraw earlier days. | Refines RP-03. |
 | P-G | 2026-11-01 | **Local git approved, no remote.** The orchestrator commits per work package. Agents run sequentially where they touch the same files. | |
 
 ### Reference only: status categories from P-06
@@ -96,7 +112,7 @@ The Product Owner (PO) makes all product decisions. The project manager records 
 
 ## Pending PO decisions
 
-None. P-01 to P-67 are closed and all are reflected in PLAN.md.
+None. P-01 to P-83 are closed and reflected in PLAN.md.
 
 ## Outstanding inputs and actions (not decisions)
 - **A named reviewer for the side-by-side review.** With no reference (P-01), the review rests on that person's knowledge of Jira. Needed by QA-2.

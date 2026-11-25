@@ -1,6 +1,6 @@
 # iJIRA build plan: Phases 1 and 2
 
-Date: 2026-11-01. Owner: project manager. Status: **built, in final fix pass** (2026-11-10). BE-0 to BE-15, FE-0 to FE-14 (first pass), DS-0 to DS-10, QA-0 and QA-1 are committed. Gate 1 and Gate 2 sign-off by QA and the PO are pending. The PO's answers P-01 to P-67 are applied. No PO decisions are pending.
+Date: 2026-11-01. Owner: project manager. Status: **built, in final fix pass** (2026-11-10); Phase 3 reports and dashboards added to scope 2026-11-17 (P-68 to P-77). BE-0 to BE-15, FE-0 to FE-14 (first pass), DS-0 to DS-10, QA-0 and QA-1 are committed. Gate 1 and Gate 2 sign-off by QA and the PO are pending. The PO's answers P-01 to P-67 are applied. No PO decisions are pending.
 
 Roles: **BE** backend, **FE** frontend, **DS** UI/UX designer, **QA** tester, **PM** project manager, **PO** product owner.
 
@@ -23,7 +23,7 @@ Spec section 1 defines "must" as version 1 and "should" as movable to a later ph
 - **Phase 2:** backlog, sprints, parallel sprints; Scrum board and board settings; estimation, time tracking, work log; custom fields; query language and saved filters.
 
 ### 2.2 Out of this build
-- **Phase 3:** RP-01, RP-02, RP-03; Excel export.
+- **Phase 3:** RP-01, RP-02, RP-03, RP-05 and RP-04 are now in this build (P-68 to P-70), after Phases 1 and 2. Excel export stays in the backlog.
 - **Phase 4:** NT-02, NT-03, NT-04; AU-01 to AU-03; IN-01, IN-02, IN-04, IN-05; dark theme.
 - The dashboard (D-05). See BACKLOG.md.
 
@@ -58,8 +58,8 @@ Spec section 1 defines "must" as version 1 and "should" as movable to a later ph
 | SC-17, SC-21 | Depend on Phase 3 reports | Store data now; display in Phase 3 |
 | SC-01, SC-10 | Insights toggles and feedback have no defined content | Insights hidden; feedback omitted (P-02) |
 | NT-01 | Phase 4 names only "email and Teams" | **In**, end of Phase 1 (P-05) |
-| RP-04 | No phase | Phase 3 (P-04) |
-| RP-05 | No phase; applies to reports | Phase 3 (inferred) |
+| RP-04 | No phase | In this build, after Phase 2 (P-04, P-69) |
+| RP-05 | No phase; applies to reports | In this build with the reports (inferred, P-68) |
 | IN-03 | No phase | **In**, Phase 2 (P-04) |
 | All section 15 NFRs | No phase | Applied as P-12 |
 | Side-by-side review | 10 screens, one of which is reports | 9 screens, best effort against public docs (P-01) |
@@ -70,6 +70,8 @@ Spec section 1 defines "must" as version 1 and "should" as movable to a later ph
 - SP-01, SP-05, KB-01 and section 14 against SP-04 and JIP on board types: P-03, board type belongs to the board.
 - US-01 "should" against the Security NFR on SSO: P-11, password now, decided before the pilot.
 - SC-04 "ranked by priority" against SC-05 drag ranking: assumption A-07. SC-04 "overdue" against SC-12 "due today or overdue": assumption A-08, off-switch P-17.
+
+**Reports (P-70):** reports count done as a final status, dated by resolved time. A last-column item with a non-final status is not done in reports.
 
 **Consequence of P-07 for testers:** a ticket can sit in the last column with a green tick and have no resolution, if that column holds a non-final status. That is expected, not a defect. On the seeded default board this cannot arise, as the last column holds Done, which is final; fixtures must cover it.
 
@@ -92,6 +94,7 @@ Order within a role is the build order, except that P-59 (PO, 2026-11-03) pulls 
 | DS-8 | Active sprints, swimlanes, board settings | DS-7 |
 | DS-9 | Time tracking bar, Log work dialog, work log tab, timesheet | DS-4 |
 | DS-10 | Custom field admin, search page, query editor, saved filters, bulk edit, List tab, linked pages, user groups admin | DS-3 |
+| DS-11 | Reports tab and report screens (RP-01 to RP-03, RP-05; Kanban boards show RP-03 only, P-74), the completed-sprints list, burndown with scope-change marks (P-75) and the board's estimate unit (P-71), and dashboards: list, default marker, For you dashboard section, gadget picker for the six P-72 gadgets, layout, view-only share dialog (P-73), sidebar entry (P-69) | DS-10 |
 
 ### Backend
 | WP | Content | Needs |
@@ -113,6 +116,8 @@ Order within a role is the build order, except that P-59 (PO, 2026-11-03) pulls 
 | BE-13 | Time settings, estimates (parser from BE-4), work logs, roll-up, timesheet. Built before BE-7 (P-59) | BE-4, BE-12 |
 | BE-14 | Search page data, inline edit, bulk edit, CSV, linked pages | BE-9, BE-10, BE-11 |
 | BE-15 | Phase 2 seed, performance fixes, hardening | All above |
+| BE-16 | Reports data API (P-68, P-70 to P-77). Burndown, burnup and velocity use each board's estimation statistic (P-71) and show mid-sprint scope changes (P-75). Reports are open to members who can browse, filtered by permissions; Scrum boards get RP-02 and RP-03, Kanban boards RP-03 only (P-74). Adds demo history to the seed, with no backfill (P-77). Scrum first (RP-02): burndown using the SC-21 working days and the board's estimation statistic (SC-20), burnup, sprint report, velocity, epic burndown, release burndown, version report, and the SC-17 completed-sprints list; then RP-03 reports and the RP-01 summary; every figure carries the item keys for drill-through (RP-05). "Done" is a final status dated by resolved time. Reads sprint membership history and status history; if that history is missing from BE-11 and BE-4, adds it. Permission filtering always on. Check: each report matches a hand calculation on the seed; 100,000-item timing within P-12 | BE-15, final Phase 2 fixes |
+| BE-17 | Dashboards and gadgets API (P-69, P-72, P-73): several personal dashboards per user, a default dashboard flag, first gadgets Filter results, Assigned to me, Sprint burndown, Created vs resolved, Pie chart and Recent activity, layout, view-only sharing with a group or a space, For you reads the default dashboard, gadget data (reusing BE-16 and filters), permissions. Check: sharing and viewer-permission rules enforced; non-members get 404 | BE-16 |
 
 ### Frontend
 | WP | Content | Needs |
@@ -132,6 +137,8 @@ Order within a role is the build order, except that P-59 (PO, 2026-11-03) pulls 
 | FE-12 | Time tracking bar, Log work, work log tab, timesheet | DS-9, BE-13 |
 | FE-13 | Search page, query editor with autocomplete, filters, bulk edit, List tab, linked pages, user groups admin | DS-10, BE-9, BE-14 |
 | FE-14 | Accessibility, tablet, browser and performance pass | All above |
+| FE-15 | Reports tab and reports UI, Scrum first, then Kanban and general; segment drill-through; completed-sprints list | DS-11, BE-16 |
+| FE-16 | Dashboards UI and gadgets (P-72), several dashboards, mark as default and show it on For you (P-73), view-only shared dashboards, sidebar Dashboards entry; chart segments link to items | DS-11, BE-17, FE-15 |
 
 ### Tester
 | WP | Content | Needs |
@@ -142,6 +149,7 @@ Order within a role is the build order, except that P-59 (PO, 2026-11-03) pulls 
 | QA-3 | Phase 2 API tests, including a large IQL test set | BE-9 to BE-14 |
 | QA-4 | Phase 2 end-to-end and JIP scenarios | FE-9 to FE-13, BE-15 |
 | QA-5 | NFR tests per P-12, regression; **Gate 2 report (P-60)** | QA-4, FE-14 |
+| QA-6 | Phase 3 tests: report numbers against hand calculations on seed data (including working days and completed sprints), permission filtering, dashboard sharing, drill-through counts, end-to-end of the demo path for reports; **Gate 3 report** | BE-16, BE-17, FE-15, FE-16 |
 
 ### Project manager
 Keep DECISIONS.md, PLAN.md and DEFECTS.md triage current. Route questions to the PO. Run the gates.
@@ -168,7 +176,7 @@ Spec IDs are as printed. **U- IDs are issued by the PM** for section-level requi
 | U-TOK | Visual tokens (section 2) | 1(i) | DS, FE | DS-0, FE-0 | | Tokens file holds each spec value; UI uses tokens only. Best effort: the spec's check against a live screen cannot be done (P-01) |
 | U-CMP | Required components (section 2) | 1(i) | DS, FE | DS-1, FE-0 | U-TOK | Every listed component exists with its states and keyboard behaviour |
 | NV-01 | Top bar | 1(i) | FE | DS-2, FE-1, FE-6 | | Logo, search, Create, bell, settings and profile work; settings shows for admins only; app switcher and help absent (P-02) |
-| NV-02 | Sidebar | 1(i); Filters 2 | FE | DS-2, FE-1, FE-3 | | For you, Recent, Starred, Filters, Spaces, More spaces, Customize; Dashboards and Plans absent (P-02); spaces expand to boards; collapses; resizes; state persists |
+| NV-02 | Sidebar | 1(i); Filters 2 | FE | DS-2, FE-1, FE-3 | | For you, Recent, Starred, Filters, Spaces, More spaces, Customize; Plans absent (P-02); Dashboards joins once FE-16 lands (P-69); spaces expand to boards; collapses; resizes; state persists |
 | NV-03 | For you home | 1(i) | BE, FE | FE-1 (mocks), BE-7, FE-8 | BE-5 | Shows assigned, recent, starred, watched items for the signed-in user, on real data once BE-7 and FE-8 land (after Scrum, P-59); Assigned to me excludes final-status items (P-34) |
 | NV-04 | Stable URLs | 1(i) | FE | FE-1 onward | | The three URL forms open the right view directly when signed in; a signed-out user returns there after sign-in |
 
@@ -292,9 +300,11 @@ Spec IDs are as printed. **U- IDs are issued by the PM** for section-level requi
 ### 4.10 Later phases, recorded for completeness
 | ID | Ph | Note |
 |----|----|------|
-| RP-01, RP-02, RP-03 | 3 | Out |
-| RP-04 | 3 (P-04) | Out |
-| RP-05 | 3(i) | Out |
+| RP-01 | 3, **in this build (P-68)** | BE-16, DS-11, FE-15. Check: the Reports tab is shown; its summary view opens the report list for the board type, with counts that match a hand count |
+| RP-02 | 3, **in this build, first (P-68)** | BE-16, FE-15. Scrum reports, in the board's estimation statistic (P-71), with mid-sprint scope changes shown (P-75). Check: on seed data each of burndown, burnup, sprint report, velocity, epic burndown, release burndown and version report matches a hand calculation; "done" is a final status dated by resolved time (P-70, P-20); the burndown honours the SC-21 working days; the sprint report and the SC-17 completed-sprints list include closed sprints and their membership; the WF-08/11 check through the sprint report passes |
+| RP-03 | 3, **in this build, second (P-68)** | BE-16, FE-15. Shown on Scrum and Kanban boards; RP-02 on Scrum boards only (P-74). Cumulative flow, control chart, created vs resolved, average age, time tracking, user workload, pie chart. Check: each matches a hand count on seed data; permissions filter every report |
+| RP-04 | 3, **in this build (P-69)** | BE-17, FE-16. Check: a user creates several personal dashboards, marks one as default (shown on For you, P-73),  adds, moves and removes gadgets, shares one view-only with a group or a space (only members see it; they cannot edit), and sees Dashboards in the sidebar; gadget data respects the viewer's permissions |
+| RP-05 | 3, **in this build (P-68)** | BE-16, FE-15, FE-16. Check: every chart segment opens its work items, and the count matches |
 | NT-01 | **1, in this build (P-05)** | BE-5, DS-2, FE-6. Check: unread count, Direct and Watching tabs, mark read and mark all read; mention, assignment and watched-item events appear |
 | NT-02, NT-03 | 4 | Out |
 | NT-04 | 4, should | Out |
