@@ -24,17 +24,22 @@ function Flyout({ icon: Icon, label, collapsed, children }: { icon: LucideIcon; 
     );
   return (
     <Popover open={open} onOpenChange={setOpen} aria-label={label} trigger={collapsed ? <Tooltip content={label} side="right">{trigger}</Tooltip> : trigger}>
-      <div style={{ minWidth: 260, maxWidth: 360, display: 'flex', flexDirection: 'column', gap: 4 }}>{children({ open, close: () => setOpen(false) })}</div>
+      <div className={styles.flyout}>{children({ open, close: () => setOpen(false) })}</div>
     </Popover>
   );
+}
+
+/** The "View all" link, set apart from the list by a rule. */
+function FlyFooter({ to, close, children }: { to: string; close: () => void; children: ReactNode }) {
+  return <div className={styles.flyFooter}><Link className={styles.flyRow} to={to} onClick={close}>{children}</Link></div>;
 }
 
 function ListState({ query, empty, emptyKey }: { query: { isPending: boolean; isError: boolean; isSuccess: boolean; refetch: () => unknown }; empty: boolean; emptyKey: StringKey }) {
   return (
     <>
-      {query.isPending && <Skeleton height="32px" />}
-      {query.isError && <p className={styles.sectionNote}>{t('sidebar.filtersFailed')} <button type="button" className={styles.linkButton} onClick={() => void query.refetch()}>{t('common.retry')}</button></p>}
-      {query.isSuccess && empty && <p className={styles.sectionNote}>{t(emptyKey)}</p>}
+      {query.isPending && <div className={styles.flySkeleton} aria-busy="true"><Skeleton height="20px" /><Skeleton height="20px" /><Skeleton height="20px" /></div>}
+      {query.isError && <p className={styles.flyNote}>{t('sidebar.filtersFailed')} <button type="button" className={styles.linkButton} onClick={() => void query.refetch()}>{t('common.retry')}</button></p>}
+      {query.isSuccess && empty && <p className={styles.flyNote}>{t(emptyKey)}</p>}
     </>
   );
 }
@@ -52,8 +57,8 @@ function FiltersBody({ open, close }: { open: boolean; close: () => void }) {
   return (
     <>
       <ListState query={list} empty={list.data?.items.length === 0} emptyKey="sidebar.filtersEmpty" />
-      {list.data?.items.map((f) => <Link key={f.id} to={`/search?filter=${f.id}`} onClick={close}>{f.name}</Link>)}
-      <Link to="/filters" onClick={close}>{t('sidebar.viewAllFilters')}</Link>
+      {list.data?.items.map((f) => <Link key={f.id} className={styles.flyRow} to={`/search?filter=${f.id}`} onClick={close} title={f.name}><span className={styles.flyText}>{f.name}</span></Link>)}
+      <FlyFooter to="/filters" close={close}>{t('sidebar.viewAllFilters')}</FlyFooter>
     </>
   );
 }
@@ -73,13 +78,13 @@ function RecentBody({ open, close }: { open: boolean; close: () => void }) {
     <>
       <ListState query={list} empty={items.length === 0} emptyKey="sidebar.recentEmpty" />
       {items.map((i) => (
-        <Link key={i.key} to={itemUrl(i.key)} onClick={close} style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+        <Link key={i.key} className={styles.flyRow} to={itemUrl(i.key)} onClick={close} title={i.summary}>
           <WorkTypeTile icon={i.workType.icon as never} color={i.workType.color as never} label={i.workType.name} />
-          <span className={styles.sectionNote}>{i.key}</span>
-          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{i.summary}</span>
+          <span className={styles.flyKey}>{i.key}</span>
+          <span className={styles.flyText}>{i.summary}</span>
         </Link>
       ))}
-      <Link to="/for-you/recent" onClick={close}>{t('sidebar.viewAll')}</Link>
+      <FlyFooter to="/for-you/recent" close={close}>{t('sidebar.viewAll')}</FlyFooter>
     </>
   );
 }
@@ -99,9 +104,9 @@ function StarredBody({ open, close }: { open: boolean; close: () => void }) {
     const rows = items.filter((s) => s.kind === kind);
     if (rows.length === 0) return null;
     return (
-      <section key={kind} aria-label={t(heading)}>
-        <div className={styles.sectionNote}>{t(heading)}</div>
-        {rows.map((s) => <div key={`${kind}${s.id}`}><Link to={to(s)} onClick={close}>{s.name}</Link></div>)}
+      <section key={kind} className={styles.flySection} aria-label={t(heading)}>
+        <div className={styles.flyHeading}>{t(heading)}</div>
+        {rows.map((s) => <Link key={`${kind}${s.id}`} className={styles.flyRow} to={to(s)} onClick={close} title={s.name}><span className={styles.flyText}>{s.name}</span></Link>)}
       </section>
     );
   };
@@ -111,7 +116,7 @@ function StarredBody({ open, close }: { open: boolean; close: () => void }) {
       {group('space', 'sidebar.groupSpaces', (s) => `/spaces/${s.spaceKey}`)}
       {group('board', 'sidebar.groupBoards', (s) => `/spaces/${s.spaceKey}/boards/${s.id}`)}
       {group('filter', 'sidebar.groupFilters', (s) => `/search?filter=${s.id}`)}
-      <Link to="/for-you/starred" onClick={close}>{t('sidebar.viewAll')}</Link>
+      <FlyFooter to="/for-you/starred" close={close}>{t('sidebar.viewAll')}</FlyFooter>
     </>
   );
 }
@@ -136,21 +141,21 @@ function DashboardsBody({ open, close, onCreate }: { open: boolean; close: () =>
   const shared = list.data?.shared ?? [];
   return (
     <>
-      <button type="button" className={styles.linkButton} onClick={onCreate}><Plus size={16} aria-hidden="true" /> {t('dashboards.createTitle')}</button>
+      <button type="button" className={styles.flyAction} onClick={onCreate}><Plus size={16} aria-hidden="true" /> {t('dashboards.createTitle')}</button>
       <ListState query={list} empty={mine.length === 0 && shared.length === 0} emptyKey="sidebar.dashboardsEmpty" />
       {mine.length > 0 && (
-        <section aria-label={t('sidebar.yourDashboards')}>
-          <div className={styles.sectionNote}>{t('sidebar.yourDashboards')}</div>
-          {mine.map((d) => <div key={d.id}><Link to={`/dashboards/${d.id}`} onClick={close}>{d.name}</Link> {d.isDefault && <Tag>{t('dashboards.default')}</Tag>}</div>)}
+        <section className={styles.flySection} aria-label={t('sidebar.yourDashboards')}>
+          <div className={styles.flyHeading}>{t('sidebar.yourDashboards')}</div>
+          {mine.map((d) => <div key={d.id} className={styles.flyRow}><Link className={styles.flyLink} to={`/dashboards/${d.id}`} onClick={close} title={d.name}>{d.name}</Link>{d.isDefault && <Tag>{t('dashboards.default')}</Tag>}</div>)}
         </section>
       )}
       {shared.length > 0 && (
-        <section aria-label={t('sidebar.sharedWithYou')}>
-          <div className={styles.sectionNote}>{t('sidebar.sharedWithYou')}</div>
-          {shared.map((d) => <div key={d.id}><Link to={`/dashboards/${d.id}`} onClick={close}>{d.name}</Link> <span className={styles.sectionNote}>{d.owner.displayName}</span></div>)}
+        <section className={styles.flySection} aria-label={t('sidebar.sharedWithYou')}>
+          <div className={styles.flyHeading}>{t('sidebar.sharedWithYou')}</div>
+          {shared.map((d) => <div key={d.id} className={styles.flyRow}><Link className={styles.flyLink} to={`/dashboards/${d.id}`} onClick={close} title={d.name}>{d.name}</Link><span className={styles.flyMeta}>{d.owner.displayName}</span></div>)}
         </section>
       )}
-      <Link to="/dashboards" onClick={close}>{t('sidebar.viewAllDashboards')}</Link>
+      <FlyFooter to="/dashboards" close={close}>{t('sidebar.viewAllDashboards')}</FlyFooter>
     </>
   );
 }

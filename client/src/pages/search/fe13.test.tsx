@@ -261,6 +261,8 @@ describe('filters on boards and renaming', () => {
     await user.click(await screen.findByRole('button', { name: 'Filters' }));
     expect(await screen.findByRole('link', { name: 'Starred bugs' })).toHaveAttribute('href', '/search?filter=5');
     expect(screen.getByRole('link', { name: 'View all filters' })).toHaveAttribute('href', '/filters');
+    expect(screen.getByRole('link', { name: 'Starred bugs' }).className).toMatch(/flyRow/);
+    expect(screen.getByRole('link', { name: 'View all filters' }).className).toMatch(/flyRow/);
   });
 
 });

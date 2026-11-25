@@ -187,6 +187,13 @@ describe('sidebar and For you', () => {
     expect(within(flyout).getByText('Ravi Menon')).toBeInTheDocument();
     expect(within(flyout).getByRole('link', { name: 'View all dashboards' })).toHaveAttribute('href', '/dashboards');
     expect(within(flyout).getByRole('button', { name: 'Create dashboard' })).toBeInTheDocument();
+    // The rows are styled as menu items: a bare link would render blue and underlined with no hover state.
+    for (const el of [within(flyout).getByRole('link', { name: 'Sprint overview' }).parentElement, within(flyout).getByRole('link', { name: 'Ops view' }).parentElement]) expect(el?.className).toMatch(/flyRow/);
+    expect(within(flyout).getByRole('link', { name: 'Sprint overview' }).className).toMatch(/flyLink/);
+    expect(within(flyout).getByRole('button', { name: 'Create dashboard' }).className).toMatch(/flyAction/);
+    expect(within(flyout).getByText('Your dashboards').className).toMatch(/flyHeading/);
+    expect(within(flyout).getByRole('link', { name: 'View all dashboards' }).className).toMatch(/flyRow/);
+    expect(within(flyout).getByRole('link', { name: 'View all dashboards' }).parentElement?.className).toMatch(/flyFooter/);
   });
 
   it('with a default dashboard, For you opens it as the first tab with no edit controls', async () => {

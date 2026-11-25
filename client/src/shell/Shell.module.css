@@ -163,3 +163,26 @@
 .searchCard { display: flex; flex-direction: column; gap: var(--space-050); padding: var(--space-150); border-top: 1px solid var(--color-border-default); }
 
 .notifButton { background: none; border: 0; padding: 0; margin: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; border-radius: var(--radius-control); }
+
+/* Sidebar flyout bodies (shell.md 4.3): rows look like menu items, see DropdownMenu. */
+.flyout { display: flex; flex-direction: column; min-width: var(--layout-flyout-width); max-width: 360px; margin: calc(var(--space-100) * -1); padding: var(--space-050) 0; }
+.flyRow, .flyAction {
+  display: flex; align-items: center; gap: var(--space-100); box-sizing: border-box; min-width: 0; min-height: var(--size-control-default);
+  padding: var(--space-050) var(--space-150); color: var(--color-text-primary); text-decoration: none; cursor: pointer;
+  background: none; border: 0; border-radius: 0; font: inherit; text-align: left; width: 100%;
+}
+.flyRow:hover, .flyAction:hover, .flyRow:focus-within:has(:focus-visible) { background: var(--color-surface-hovered); }
+.flyRow:focus-visible, .flyAction:focus-visible, .flyLink:focus-visible { outline: 2px solid var(--color-border-focus); outline-offset: -2px; }
+.flyLink { flex: 1; min-width: 0; color: inherit; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.flyLink:hover, .flyRow:hover { text-decoration: none; }
+.flyMeta { flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--font-style-small-size); color: var(--color-text-subtle); }
+.flyKey { flex: none; font-size: var(--font-style-small-size); color: var(--color-text-subtle); }
+.flyText { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.flyAction { color: var(--color-text-primary); font-weight: var(--font-weight-medium); }
+.flyAction svg { flex: none; color: var(--color-text-subtle); }
+.flyHeading { padding: var(--space-100) var(--space-150) var(--space-050); font-size: var(--font-style-label-size); line-height: var(--font-style-label-line-height); font-weight: var(--font-style-label-weight); color: var(--color-text-subtle); }
+.flySection + .flySection { margin-top: var(--space-050); }
+.flyFooter { margin-top: var(--space-050); border-top: 1px solid var(--color-border-default); padding-top: var(--space-050); }
+.flyFooter .flyRow { color: var(--color-text-link); }
+.flyNote { margin: 0; padding: var(--space-100) var(--space-150); font-size: var(--font-style-small-size); color: var(--color-text-subtle); }
+.flySkeleton { display: flex; flex-direction: column; gap: var(--space-100); padding: var(--space-100) var(--space-150); }
