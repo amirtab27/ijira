@@ -59,7 +59,7 @@ test.describe('FE-5 work item page (U-WIV, U-FLD)', () => {
     await box.press('Enter');
     await expect.poll(async () => (await query<{ summary: string }>('SELECT summary FROM work_items WHERE key = $1', [item.key]))[0].summary).toBe('Edited in place');
     // Estimates moved to the Time tracking panel (FE-12); the estimate rules (P-28) are covered at API level.
-    await expect(page.getByText('Time tracking')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Time tracking' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Set estimate' })).toBeVisible();
     // Assign to me, then watch toggles.
     await page.getByRole('button', { name: 'Assign to me' }).click();
@@ -248,7 +248,7 @@ test.describe('FE-7 Kanban board (KB-01 to KB-06, WF-07 to WF-10)', () => {
     const c = card(page, a.key);
     await c.focus();
     await page.keyboard.press('Space');
-    for (let i = 0; i < 12; i++) { await page.keyboard.press('ArrowRight'); await page.waitForTimeout(50); }
+    await page.keyboard.press("ArrowRight"); await page.waitForTimeout(300);
     await page.keyboard.press('Space');
     await expect.poll(async () => (await query<{ n: string }>('SELECT s.name n FROM work_items i JOIN statuses s ON s.id = i.status_id WHERE i.key = $1', [a.key]))[0].n).toBe('In Progress');
     await expect(column(page, 'In Progress')).toContainText('2');
@@ -370,7 +370,7 @@ test.describe('FE-7 Kanban board (KB-01 to KB-06, WF-07 to WF-10)', () => {
     await page.reload();
     await card(page, mover.key).focus();
     await page.keyboard.press('Space');
-    for (let i = 0; i < 12; i++) { await page.keyboard.press('ArrowRight'); await page.waitForTimeout(60); }
+    await page.keyboard.press("ArrowRight"); await page.waitForTimeout(300);
     await page.keyboard.press('Space');
     await expect.poll(async () => (await query<{ n: string }>('SELECT s.name n FROM work_items i JOIN statuses s ON s.id = i.status_id WHERE i.key = $1', [mover.key]))[0].n).toBe('In Progress');
     await expect(column(page, 'Doing')).toContainText('In Progress');
@@ -385,7 +385,7 @@ test.describe('FE-7 Kanban board (KB-01 to KB-06, WF-07 to WF-10)', () => {
     await page.goto(boardUrl(s));
     await card(page, a.key).focus();
     await page.keyboard.press('Space');
-    for (let i = 0; i < 12; i++) { await page.keyboard.press('ArrowRight'); await page.waitForTimeout(60); }
+    await page.keyboard.press("ArrowRight"); await page.waitForTimeout(300);
     await expect(page.locator('[id^=DndLiveRegion]')).toContainText(/In Progress/);
     await page.keyboard.press('Escape');
   });

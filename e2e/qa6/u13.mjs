@@ -1,0 +1,24 @@
+import { open, signIn, shot, step, out, axe } from './ulib.mjs';
+import { login } from './lib.mjs';
+const api = await login('priya.nair');
+const d = (await api.post('/dashboards', { name: 'QA6 kbd', layout: 'two_equal' })).body;
+for (const t of [['recent_activity', {}], ['assigned_to_me', {}], ['pie_chart', { source: { type: 'board', id: 1 }, by: 'status', includeDone: true }], ['created_vs_resolved', { source: { type: 'board', id: 3 }, days: 30, groupBy: 'day', cumulative: false }]]) await api.post(`/dashboards/${d.id}/gadgets`, { type: t[0], settings: t[1] });
+const order = async () => (await api.get('/dashboards/' + d.id)).body.gadgets.map((g) => `${g.type.slice(0, 6)}@c${g.column}p${g.position}`).join(', ');
+const h = await open({ width: Number(process.argv[2] || 1440), height: Number(process.argv[3] || 900) }); const { page } = h; await signIn(page, 'priya.nair');
+await step(h, 'KD', async () => {
+  await page.goto('/dashboards/' + d.id); await page.waitForTimeout(2000); out('order start', await order());
+  await page.getByRole('button', { name: 'Edit layout' }).click(); await page.waitForTimeout(600);
+  const handle = (i) => page.locator('main button[aria-label*="Drag"]').nth(i);
+  const live = async () => (await page.locator('[id^=DndLiveRegion]').innerText().catch(() => ''));
+  const trial = async (label, i, keys) => { await handle(i).focus(); await page.keyboard.press('Space'); await page.waitForTimeout(250); for (const k of keys) { await page.keyboard.press(k); await page.waitForTimeout(250); } out(label, 'live:', await live()); await page.keyboard.press('Space'); await page.waitForTimeout(500); };
+  await trial('first gadget ArrowRight', 0, ['ArrowRight']);
+  await page.getByRole('button', { name: 'Save layout' }).click(); await page.waitForTimeout(1200); out('after save 1', await order());
+  await page.getByRole('button', { name: 'Edit layout' }).click(); await page.waitForTimeout(600);
+  await trial('first gadget ArrowDown', 0, ['ArrowDown']); await page.getByRole('button', { name: 'Save layout' }).click(); await page.waitForTimeout(1200); out('after save 2', await order());
+  await page.getByRole('button', { name: 'Edit layout' }).click(); await page.waitForTimeout(600);
+  await trial('last gadget ArrowLeft', 3, ['ArrowLeft']); await page.getByRole('button', { name: 'Save layout' }).click(); await page.waitForTimeout(1200); out('after save 3', await order());
+  await page.getByRole('button', { name: 'Edit layout' }).click(); await page.waitForTimeout(600);
+  await trial('Escape cancels', 0, ['ArrowRight']); await page.getByRole('button', { name: 'Edit layout' }).count(); await shot(h, 'KD-edit');
+  await page.keyboard.press('Escape'); await page.getByRole('button', { name: 'Cancel' }).click().catch(() => {}); await page.waitForTimeout(500); out('after cancel', await order());
+});
+await h.browser.close();

@@ -1,0 +1,11 @@
+import { open, signIn, shot, step, out, axe } from './ulib.mjs';
+import { login } from './lib.mjs';
+const api = await login('priya.nair');
+await api.patch('/boards/1', { filterQuery: 'labels = portal OR type = Story' });
+const h = await open({ width: Number(process.argv[2] || 1440), height: Number(process.argv[3] || 900) }); const { page } = h; await signIn(page, 'priya.nair');
+const txt = async () => (await page.locator('main').innerText()).replace(/\n+/g, ' | ');
+for (const r of ['version-report', 'release-burndown']) await step(h, 'N-' + r, async () => { await page.goto(`/spaces/PTB/boards/1/reports/${r}`); await page.waitForTimeout(1800); const t = await txt(); out(`NOTE on ${r}:`, /Showing work items on PTB Scrum board only/.test(t)); await shot(h, 'N-' + r); });
+await api.patch('/boards/1', { filterQuery: null });
+for (const [b, r] of [[3, 'cumulative-flow'], [3, 'pie-chart'], [3, 'control-chart'], [3, 'created-vs-resolved'], [3, 'average-age'], [3, 'user-workload'], [3, 'time-tracking']]) await step(h, `B-${b}-${r}`, async () => { await page.goto(`/spaces/PTB/boards/${b}/reports/${r}`); await page.waitForTimeout(1600); const t = await txt(); out(`BANNER kanban ${r}:`, /last column|Review|not final|not counted|isn.t counted/i.test(t), '|', (t.match(/[^|]*(last column|final status)[^|]*/i) ?? [''])[0].trim().slice(0, 200)); if (r === 'cumulative-flow') { out('CFD note (P-83):', /redraw|current columns|column changes/i.test(t), (t.match(/[^|]*(redraw|current columns)[^|]*/i) ?? [''])[0].trim().slice(0, 200)); await shot(h, 'B-cfd-banner'); } });
+await step(h, 'B-home', async () => { await page.goto('/spaces/PTB/boards/3/reports'); await page.waitForTimeout(1500); out('home kanban banner', /final status|last column/i.test(await txt())); await shot(h, 'B-home-kanban'); });
+await h.browser.close();

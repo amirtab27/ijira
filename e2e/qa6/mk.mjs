@@ -1,0 +1,10 @@
+import { createRequire } from 'node:module';
+import pg from '/Users/amirtab/Amirta/iJira/node_modules/pg/lib/index.js';
+const require = createRequire(import.meta.url);
+const dist = '/Users/amirtab/Amirta/iJira/e2e/.build/worktree/server/dist';
+const { migrate } = require(dist + '/db/migrator.js');
+const { createPool } = require(dist + '/db/pool.js');
+const url = 'postgres://ijira:ijira@127.0.0.1:5433/ijira_qa6_test';
+const admin = new pg.Client({ connectionString: 'postgres://ijira:ijira@127.0.0.1:5433/postgres' });
+await admin.connect(); await admin.query('DROP DATABASE IF EXISTS ijira_qa6_test WITH (FORCE)'); await admin.query('CREATE DATABASE ijira_qa6_test'); await admin.end();
+const pool = createPool(url); await migrate(pool); await pool.end(); console.log('migrated');

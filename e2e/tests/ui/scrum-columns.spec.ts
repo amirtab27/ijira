@@ -137,7 +137,9 @@ test.describe('Scrum board: customise the columns on screen', () => {
     const board = (await (await s.boss.ctx.get(`/api/v1/boards/${s.boardId}`)).json()) as any;
     const review = board.columns.at(-1);
     expect([review.statuses[0].name, review.statuses[0].category, review.statuses[0].isFinal]).toEqual(['Review', 'in_progress', false]);
-    expect(((await (await s.boss.ctx.get('/api/v1/statuses', { params: { limit: 200 } })).json()).items as any[]).length).toBe(before + 1);
+    // The new status exists in the shared list (the total can move while other tests run in parallel, so look it up by id).
+    expect(((await (await s.boss.ctx.get('/api/v1/statuses', { params: { limit: 200 } })).json()).items as any[]).some((x) => x.id === review.statuses[0].id)).toBe(true);
+    void before;
     // A name already used by another column is refused on the field (STATUS_NAME_TAKEN).
     const again = page.getByRole('dialog', { name: 'Configure columns' });
     await again.getByRole('button', { name: 'Add column' }).click();

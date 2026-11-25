@@ -53,11 +53,14 @@ test.describe('FE-4 access and accessibility', () => {
     await expect(page.getByRole('banner')).toBeVisible();
   }
 
-  test('the workflow list is for site admins: an ordinary User sees the no-access page @US-05 @P-41 @DEF-005', async ({ page }) => {
-    test.fail(true, 'DEF-005: shows Something went wrong instead of the permission-denied page');
+  // DEF-005 (decision 2026-11-13): an ordinary User sees the workflow list read-only: no Create workflow button, no way to edit.
+  test('the workflow list is read-only for an ordinary User: listed, no Create workflow @US-05 @P-41 @DEF-005', async ({ page }) => {
     await plainUser(page);
     await page.goto('/settings/workflows');
-    await expect(page.getByRole('heading', { name: "You don't have access" })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Workflows' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Default workflow' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Create workflow' })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: "You don't have access" })).toHaveCount(0);
   });
 
   // DEF-005 (statuses part): fixed, retested 2026-11-09.

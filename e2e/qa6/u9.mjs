@@ -1,0 +1,12 @@
+import { open, signIn, shot, step, out, axe } from './ulib.mjs';
+const size = { width: Number(process.argv[2] || 1440), height: Number(process.argv[3] || 900) };
+const h = await open(size); const { page } = h; await signIn(page, 'priya.nair');
+const txt = async () => (await page.locator('main').innerText()).replace(/\n+/g, ' | ');
+const dlg = async () => (await page.getByRole('dialog').innerText().catch(() => '(none)')).replace(/\n+/g, ' | ').slice(0, 450);
+await step(h, 'G-create', async () => { await page.goto('/dashboards'); await page.getByRole('button', { name: 'Create dashboard' }).click(); await page.waitForTimeout(600); out('create dialog', await dlg()); await shot(h, 'G-create-dialog', `| axe=${(await axe(page)).join(',') || 'none'}`);
+  await page.getByRole('dialog').getByRole('textbox').first().fill('sprint overview'); await page.getByRole('dialog').getByRole('button', { name: /^Create/ }).click(); await page.waitForTimeout(900); out('duplicate name message', await dlg()); await shot(h, 'G-create-duplicate');
+  await page.getByRole('dialog').getByRole('textbox').first().fill('QA6 board'); await page.getByRole('dialog').getByRole('button', { name: /^Create/ }).click(); await page.waitForTimeout(1500); out('after create url', page.url().replace('http://127.0.0.1:5340', '')); await shot(h, 'G-new-dashboard'); out('new dash main', (await txt()).slice(0, 300)); });
+await step(h, 'G-add', async () => { await page.getByRole('button', { name: 'Add gadget' }).first().click(); await page.waitForTimeout(700); out('add gadget dialog', await dlg()); await shot(h, 'G-add-gadget-dialog', `| axe=${(await axe(page)).join(',') || 'none'}`);
+  await page.getByRole('dialog').getByText('Pie chart', { exact: false }).first().click(); await page.waitForTimeout(600); out('after pick', await dlg()); await shot(h, 'G-add-pie-config'); });
+await step(h, 'G-add2', async () => { const d = page.getByRole('dialog'); const combo = d.getByRole('combobox'); out('configure comboboxes', await combo.count()); await combo.first().click(); await page.waitForTimeout(400); out('options', (await page.getByRole('option').allInnerTexts()).slice(0, 6).join(' | ')); await page.getByRole('option').first().click(); await d.getByRole('button', { name: /^(Add|Save|Done)/ }).last().click(); await page.waitForTimeout(2500); await shot(h, 'G-after-add'); out('after add', (await txt()).slice(0, 300)); });
+await h.browser.close();

@@ -31,7 +31,7 @@ async function listsStayInside(page: Page, dialog: Locator, names: (string | Reg
     await box.first().scrollIntoViewIfNeeded();
     await box.first().click();
     const list = page.getByRole('listbox').last();
-    if (!(await list.isVisible().catch(() => false))) { await page.keyboard.press('Escape'); continue; }
+    if (!(await list.isVisible().catch(() => false))) { continue; } // an empty list opens nothing: Escape here would close the dialog
     const l = (await list.boundingBox())!;
     const options = await list.getByRole('option').count();
     if (!inside(l, { x: 0, y: 0, width: viewport.width, height: viewport.height })) problems.push(`${name}: list ${JSON.stringify(l)} leaves the viewport`);
@@ -125,13 +125,14 @@ test.describe('FE-14 keyboard path of the main flows', () => {
     const card = page.getByRole('button', { name: new RegExp(`\\b${a.key}\\b`) }).first();
     await card.focus();
     await page.keyboard.press('Space');
-    for (let i = 0; i < 12; i++) { await page.keyboard.press('ArrowRight'); await page.waitForTimeout(50); }
+    await page.keyboard.press("ArrowRight"); await page.waitForTimeout(300);
     await expect(page.locator('[id^=DndLiveRegion]')).toContainText(/In Progress/);
     await page.keyboard.press('Escape');
+    await page.waitForTimeout(600);
     expect((await query<{ n: string }>('SELECT s.name n FROM work_items i JOIN statuses s ON s.id = i.status_id WHERE i.key = $1', [a.key]))[0].n, 'Escape cancels').toBe('To Do');
     await card.focus();
     await page.keyboard.press('Space');
-    for (let i = 0; i < 12; i++) { await page.keyboard.press('ArrowRight'); await page.waitForTimeout(50); }
+    await page.keyboard.press("ArrowRight"); await page.waitForTimeout(300);
     await page.keyboard.press('Space');
     await expect.poll(async () => (await query<{ n: string }>('SELECT s.name n FROM work_items i JOIN statuses s ON s.id = i.status_id WHERE i.key = $1', [a.key]))[0].n).toBe('In Progress');
     await expect(page.locator('[id^=DndLiveRegion]')).toContainText(/moved/i);
@@ -218,7 +219,7 @@ test.describe('FE-14 keyboard path of the main flows', () => {
     // Rename: Enter on the name button, type, Enter.
     await dialog.getByRole('button', { name: 'Edit Column name, In Progress' }).focus();
     await page.keyboard.press('Enter');
-    await page.keyboard.press('Control+A');
+    await page.keyboard.press('ControlOrMeta+A');
     await page.keyboard.type('Doing');
     await page.keyboard.press('Enter');
     await expect.poll(names, { timeout: 10000 }).toEqual(['To Do', 'Doing', 'Done']);

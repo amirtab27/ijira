@@ -116,7 +116,7 @@ test.describe('SE-03 every field, operator and function (table test)', () => {
     const bad = await runQuery(f.s.dev.ctx, 'status =');
     const body = await expectError(bad, 400, 'INVALID_FILTER');
     expect(body.fieldErrors[0].message).toMatch(/^Line 1, column \d+:/);
-    expect((await validate(f.s.dev.ctx, 'status WAS "To Do"')).valid, 'WAS is not built').toBe(false);
+    expect((await validate(f.s.dev.ctx, 'status WAS "To Do"')).valid, 'WAS is accepted now').toBe(true);
   });
 
   test('metadata and value suggestions: fields, operators, functions; suggestions are scoped to what the caller can see @SE-03 @P-14', async () => {
