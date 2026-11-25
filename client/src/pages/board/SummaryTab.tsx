@@ -91,7 +91,7 @@ export function SummaryTab({ spaceKey }: { spaceKey: string }) {
   );
 }
 
-function sentence(a: ApiSchemas['ActivityDto']): string {
+export function sentence(a: ApiSchemas['ActivityDto']): string {
   const name = a.actor?.displayName ?? t('activity.system');
   if (a.kind === 'created') return t('summary.created', { name, key: a.itemKey });
   if (a.kind === 'commented') return t('summary.commented', { name, key: a.itemKey });

@@ -1,0 +1,81 @@
+.page { display: flex; flex-direction: column; gap: var(--space-200); padding: var(--space-200) var(--space-300) var(--space-400); overflow: auto; flex: 1; min-height: 0; }
+.nav { display: flex; align-items: center; gap: var(--space-200); flex-wrap: wrap; }
+.navSelect { width: 240px; }
+.homeTitle { margin: 0; font-size: var(--font-style-section-title-size); font-weight: var(--font-style-section-title-weight); line-height: var(--font-style-section-title-line-height); }
+.homeRow { display: flex; align-items: center; justify-content: space-between; gap: var(--space-200); }
+.sentence { margin: 0; color: var(--color-text-subtle); }
+.groupTitle { margin: var(--space-200) 0 var(--space-150); font-size: var(--font-style-section-title-size); font-weight: var(--font-style-section-title-weight); }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--space-200); margin: 0; padding: 0; list-style: none; }
+.card { display: flex; flex-direction: column; gap: var(--space-050); height: 100%; box-sizing: border-box; padding: var(--space-200); background: var(--color-surface-default); border: 1px solid var(--color-border-default); border-radius: var(--radius-container); color: inherit; text-decoration: none; }
+.card:hover { background: var(--color-surface-hovered); }
+.cardName { font-weight: 600; display: flex; align-items: center; gap: var(--space-100); }
+.cardIcon { color: var(--color-text-subtle); }
+.cardText { font-size: var(--font-style-small-size); color: var(--color-text-subtle); }
+.cardFigure { margin-top: var(--space-150); }
+.tileRow { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--space-200); margin-bottom: var(--space-200); }
+.tile { display: flex; flex-direction: column; gap: 2px; padding: var(--space-150) var(--space-200); background: var(--color-surface-default); border: 1px solid var(--color-border-default); border-radius: var(--radius-container); text-align: left; font: inherit; color: inherit; }
+.tileButton { cursor: pointer; }
+.tileButton:hover { background: var(--color-surface-hovered); }
+.tileValue { font-size: var(--font-style-section-title-size); font-weight: var(--font-style-section-title-weight); line-height: var(--font-style-section-title-line-height); }
+.tileLabel { font-size: var(--font-style-small-size); color: var(--color-text-subtle); }
+.tileHint { font-size: var(--font-style-small-size); color: var(--color-text-subtle); }
+.frame { display: flex; flex-direction: column; gap: var(--space-100); }
+.frameHead { display: flex; align-items: center; justify-content: space-between; gap: var(--space-200); flex-wrap: wrap; }
+.frameTitle { margin: 0; font-size: var(--font-style-section-title-size); font-weight: var(--font-style-section-title-weight); line-height: var(--font-style-section-title-line-height); }
+.frameActions { display: flex; gap: var(--space-100); }
+.subtitle { margin: 0; font-size: var(--font-style-small-size); color: var(--color-text-subtle); }
+.options { display: flex; gap: var(--space-100); flex-wrap: wrap; align-items: flex-end; margin: var(--space-100) 0; }
+.optionSelect { width: 240px; }
+.skeletons { display: flex; flex-direction: column; gap: var(--space-200); }
+.refreshing { opacity: 0.6; }
+.plotBox { margin-top: var(--space-100); }
+.plotScroll { width: 100%; overflow-x: auto; }
+.surface { position: relative; outline-offset: 2px; background: var(--color-surface-default); }
+.surface:focus-visible { outline: 2px solid var(--color-border-focus); }
+.grid { stroke: var(--color-border-default); stroke-width: 1; }
+.baseline { stroke: var(--color-border-default); stroke-width: 1; }
+.hairline { stroke: var(--color-text-subtle); stroke-width: 1; }
+.crosshair { stroke: var(--color-text-subtle); stroke-width: 1; }
+.focusRing { fill: none; stroke: var(--color-border-focus); stroke-width: 2; }
+.axisText { fill: var(--color-text-subtle); font-size: var(--font-style-small-size); }
+.axisTitle { fill: var(--color-text-subtle); font-size: var(--font-style-small-size); font-weight: 600; }
+.valueText { fill: var(--color-text-primary); font-size: var(--font-style-small-size); }
+.donutNumber { fill: var(--color-text-primary); font-size: var(--font-style-page-title-size); font-weight: 600; }
+.tooltip { position: absolute; max-width: 280px; padding: var(--space-100) var(--space-150); background: var(--color-surface-default); border: 1px solid var(--color-border-default); border-radius: var(--radius-container); box-shadow: var(--shadow-overlay); z-index: var(--z-index-tooltip); font-size: var(--font-style-small-size); pointer-events: none; }
+.tooltipTitle { font-weight: 600; margin-bottom: var(--space-050); }
+.tooltipRow { display: flex; align-items: center; gap: var(--space-100); }
+.tooltipValue { margin-left: auto; padding-left: var(--space-150); }
+.sample { width: 12px; height: 12px; border-radius: 2px; display: inline-block; flex: none; }
+.sampleDashed { width: 12px; height: 0; border-top: 2px dashed; display: inline-block; flex: none; }
+.legend { display: flex; flex-wrap: wrap; gap: var(--space-150); margin: var(--space-100) 0 0; padding: 0; list-style: none; font-size: var(--font-style-small-size); }
+.legendItem, .legendButton { display: inline-flex; align-items: center; gap: var(--space-100); }
+.legendButton { background: none; border: 1px solid transparent; border-radius: var(--radius-control); padding: 2px var(--space-100); font: inherit; color: inherit; cursor: pointer; }
+.legendButton[aria-pressed='false'] { text-decoration: line-through; opacity: 0.7; }
+.swatch { width: 12px; height: 12px; border-radius: 2px; display: inline-block; }
+.swatchLine { width: 16px; height: 2px; display: inline-block; }
+.swatchDash { width: 16px; height: 0; border-top: 2px dashed; display: inline-block; }
+.tableWrap { margin-top: var(--space-150); max-height: 360px; overflow: auto; border: 1px solid var(--color-border-default); border-radius: var(--radius-container); }
+.dataTable { width: 100%; border-collapse: collapse; font-size: var(--font-style-body-size); }
+.dataTable th, .dataTable td { text-align: left; padding: 0 var(--space-150); height: 40px; border-bottom: 1px solid var(--color-border-default); }
+.dataTable th { position: sticky; top: 0; background: var(--color-surface-default); font-weight: 600; font-size: var(--font-style-small-size); color: var(--color-text-subtle); }
+.dataTable .end { text-align: right; }
+.caption { caption-side: top; text-align: left; padding: var(--space-100) var(--space-150); font-size: var(--font-style-small-size); color: var(--color-text-subtle); }
+.cellLink { background: none; border: 0; padding: 0; font: inherit; color: var(--color-text-link); cursor: pointer; text-decoration: underline; }
+.keyCell { display: flex; align-items: center; gap: var(--space-100); white-space: nowrap; }
+.drill { display: flex; flex-direction: column; gap: var(--space-150); padding: var(--space-200); }
+.sectionTitle { margin: var(--space-200) 0 var(--space-100); font-size: var(--font-style-section-title-size); font-weight: var(--font-style-section-title-weight); }
+.headerBlock { display: flex; flex-direction: column; gap: var(--space-050); }
+.pieLayout { display: flex; gap: var(--space-300); flex-wrap: wrap; align-items: flex-start; }
+.pieList { list-style: none; margin: 0; padding: 0; min-width: 260px; flex: 1; }
+.pieEntry { display: flex; align-items: center; gap: var(--space-100); width: 100%; background: none; border: 0; padding: var(--space-050) var(--space-100); font: inherit; color: inherit; cursor: pointer; text-align: left; border-radius: var(--radius-control); min-height: 32px; }
+.pieEntry:hover { background: var(--color-surface-hovered); }
+.pieCount { margin-left: auto; }
+.form { display: flex; flex-direction: column; gap: var(--space-200); }
+.end { text-align: right; }
+@media (max-width: 1023px) { .tileRow { grid-template-columns: repeat(2, 1fr); } }
+.optionW160 { width: 160px; }
+.optionW180 { width: 180px; }
+.optionW200 { width: 200px; }
+.optionW380 { width: 380px; }
+.backLink { display: inline-flex; align-items: center; gap: var(--space-050); color: var(--color-text-link); text-decoration: none; }
+.backLink:hover { text-decoration: underline; }

@@ -1,9 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
-import { Clock, ListFilter, Star, type LucideIcon } from 'lucide-react';
+import { Clock, LayoutDashboard, ListFilter, Plus, Star, type LucideIcon } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { api, unwrap } from '../api/client';
-import { Button, Popover, Skeleton, Tooltip } from '../components';
+import { Button, Popover, Skeleton, Tag, Tooltip } from '../components';
+import { DashboardDialog } from '../pages/dashboards/dialogs';
+import { useDashboardFlyout, useInvalidateDashboards } from '../pages/dashboards/data';
 import { t, type StringKey } from '../i18n';
 import { WorkTypeTile } from '../pages/spaces/shared';
 import { itemUrl } from '../pages/workItem/data';
@@ -110,6 +112,45 @@ function StarredBody({ open, close }: { open: boolean; close: () => void }) {
       {group('board', 'sidebar.groupBoards', (s) => `/spaces/${s.spaceKey}/boards/${s.id}`)}
       {group('filter', 'sidebar.groupFilters', (s) => `/search?filter=${s.id}`)}
       <Link to="/for-you/starred" onClick={close}>{t('sidebar.viewAll')}</Link>
+    </>
+  );
+}
+
+/** Dashboards (dashboards.md 1): create, your dashboards (default first), what is shared with you, and a link to all of them. */
+export function DashboardsFlyout({ collapsed }: { collapsed: boolean }) {
+  const [creating, setCreating] = useState(false);
+  const navigate = useNavigate();
+  const invalidate = useInvalidateDashboards();
+  return (
+    <>
+      <Flyout icon={LayoutDashboard} label={t('sidebar.dashboards')} collapsed={collapsed}>
+        {({ open, close }) => <DashboardsBody open={open} close={close} onCreate={() => { close(); setCreating(true); }} />}
+      </Flyout>
+      {creating && <DashboardDialog onClose={() => setCreating(false)} onDone={(d) => { setCreating(false); void invalidate(); navigate(`/dashboards/${d.id}`); }} />}
+    </>
+  );
+}
+function DashboardsBody({ open, close, onCreate }: { open: boolean; close: () => void; onCreate: () => void }) {
+  const list = useDashboardFlyout(open);
+  const mine = list.data?.mine ?? [];
+  const shared = list.data?.shared ?? [];
+  return (
+    <>
+      <button type="button" className={styles.linkButton} onClick={onCreate}><Plus size={16} aria-hidden="true" /> {t('dashboards.createTitle')}</button>
+      <ListState query={list} empty={mine.length === 0 && shared.length === 0} emptyKey="sidebar.dashboardsEmpty" />
+      {mine.length > 0 && (
+        <section aria-label={t('sidebar.yourDashboards')}>
+          <div className={styles.sectionNote}>{t('sidebar.yourDashboards')}</div>
+          {mine.map((d) => <div key={d.id}><Link to={`/dashboards/${d.id}`} onClick={close}>{d.name}</Link> {d.isDefault && <Tag>{t('dashboards.default')}</Tag>}</div>)}
+        </section>
+      )}
+      {shared.length > 0 && (
+        <section aria-label={t('sidebar.sharedWithYou')}>
+          <div className={styles.sectionNote}>{t('sidebar.sharedWithYou')}</div>
+          {shared.map((d) => <div key={d.id}><Link to={`/dashboards/${d.id}`} onClick={close}>{d.name}</Link> <span className={styles.sectionNote}>{d.owner.displayName}</span></div>)}
+        </section>
+      )}
+      <Link to="/dashboards" onClick={close}>{t('sidebar.viewAllDashboards')}</Link>
     </>
   );
 }

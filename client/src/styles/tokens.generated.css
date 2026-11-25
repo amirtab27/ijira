@@ -56,6 +56,18 @@
   --color-chart-in-progress: #0055CC;
   --color-chart-done: #216E4E;
   --color-chart-single: #0C66E4;
+  --color-chart-series-1: #0055CC;
+  --color-chart-series-2: #A54800;
+  --color-chart-series-3: #216E4E;
+  --color-chart-series-4: #5E4DB2;
+  --color-chart-series-5: #206A83;
+  --color-chart-series-6: #AE2E24;
+  --color-chart-series-7: #44546F;
+  --color-chart-other: #8590A2;
+  --color-chart-guideline: #626F86;
+  --color-chart-scope: #A54800;
+  --color-chart-band: #0055CC;
+  --color-chart-non-working: #F1F2F4;
   --color-avatar-palette-0: #0055CC;
   --color-avatar-palette-1: #216E4E;
   --color-avatar-palette-2: #5E4DB2;
@@ -133,6 +145,9 @@
   --layout-board-column-width: 270px;
   --layout-board-column-gap: 8px;
   --layout-item-panel-width: 560px;
+  --layout-drill-panel-width: 560px;
+  --layout-chart-height: 360px;
+  --layout-gadget-chart-height: 240px;
   --layout-item-panel-min-width: 400px;
   --layout-item-panel-max-width: 800px;
   --layout-notification-panel-width: 480px;

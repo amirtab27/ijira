@@ -2850,6 +2850,582 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/boards/{id}/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The Reports tab summary: which reports the board offers, and headline counts (RP-01)
+         * @description Visible to anyone who can browse the space; only items the viewer may see are counted (P-71). "Done" is a final status (P-70). Figures follow the board's estimation statistic (SC-20). Every figure carries item keys for drill-through (RP-05).
+         */
+        get: operations["getReportSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/boards/{id}/reports/completed-sprints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Closed sprints with committed, completed and not completed counts, newest first (SC-17)
+         * @description Scrum boards only (409 NOT_A_SCRUM_BOARD). Visible to anyone who can browse the space; only items the viewer may see are counted (P-71). "Done" is a final status (P-70). Figures follow the board's estimation statistic (SC-20). Every figure carries item keys for drill-through (RP-05).
+         */
+        get: operations["getCompletedSprints"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/boards/{id}/reports/burndown": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sprint burndown: remaining estimate at the end of each day, with scope changes and an ideal line over the board's working days (SC-21)
+         * @description Scrum boards only. 409 SPRINT_NOT_STARTED for a future sprint. Scope added after the sprint started shows as addedEstimate and in scope. Visible to anyone who can browse the space; only items the viewer may see are counted (P-71). "Done" is a final status (P-70). Figures follow the board's estimation statistic (SC-20). Every figure carries item keys for drill-through (RP-05).
+         */
+        get: operations["getBurndown"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/boards/{id}/reports/burnup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sprint burnup: scope and completed work at the end of each day
+         * @description Same points as the burndown, without the ideal line. Visible to anyone who can browse the space; only items the viewer may see are counted (P-71). "Done" is a final status (P-70). Figures follow the board's estimation statistic (SC-20). Every figure carries item keys for drill-through (RP-05).
+         */
+        get: operations["getBurnup"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/boards/{id}/reports/sprint-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sprint report: committed, added, completed, not completed and removed work, with the items
+         * @description Works for active and closed sprints, including the WF-08/11 check of the last column. Visible to anyone who can browse the space; only items the viewer may see are counted (P-71). "Done" is a final status (P-70). Figures follow the board's estimation statistic (SC-20). Every figure carries item keys for drill-through (RP-05).
+         */
+        get: operations["getSprintReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/boards/{id}/reports/velocity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Velocity: committed and completed estimate of the last closed sprints, oldest first
+         * @description Visible to anyone who can browse the space; only items the viewer may see are counted (P-71). "Done" is a final status (P-70). Figures follow the board's estimation statistic (SC-20). Every figure carries item keys for drill-through (RP-05).
+         */
+        get: operations["getVelocity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/boards/{id}/reports/epic-burndown": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Epic burndown: scope and completed work of an epic's children and their sub-tasks, day by day
+         * @description Children are replayed from parent history, so work moved in or out of the epic shows when it happened. Visible to anyone who can browse the space; only items the viewer may see are counted (P-71). "Done" is a final status (P-70). Figures follow the board's estimation statistic (SC-20). Every figure carries item keys for drill-through (RP-05).
+         */
+        get: operations["getEpicBurndown"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/boards/{id}/reports/release-burndown": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Release burndown: scope and completed work of the items with a fix version, day by day
+         * @description Membership is replayed from fix version history. Visible to anyone who can browse the space; only items the viewer may see are counted (P-71). "Done" is a final status (P-70). Figures follow the board's estimation statistic (SC-20). Every figure carries item keys for drill-through (RP-05).
+         */
+        get: operations["getReleaseBurndown"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/boards/{id}/reports/version-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Version report: what is done, in progress and to do in a version, with the items
+         * @description Visible to anyone who can browse the space; only items the viewer may see are counted (P-71). "Done" is a final status (P-70). Figures follow the board's estimation statistic (SC-20). Every figure carries item keys for drill-through (RP-05).
+         */
+        get: operations["getVersionReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/boards/{id}/reports/cumulative-flow": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cumulative flow: items per board column at the end of each day
+         * @description Visible to anyone who can browse the space; only items the viewer may see are counted (P-71). "Done" is a final status (P-70). Figures follow the board's estimation statistic (SC-20). Every figure carries item keys for drill-through (RP-05).
+         */
+        get: operations["getCumulativeFlow"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/boards/{id}/reports/cumulative-flow/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The work items in one band of the cumulative flow: a day and a column (RP-05)
+         * @description The count equals that band's count in the cumulative flow. Visible to anyone who can browse the space; only items the viewer may see are counted (P-71). "Done" is a final status (P-70). Figures follow the board's estimation statistic (SC-20). Every figure carries item keys for drill-through (RP-05).
+         */
+        get: operations["getCumulativeFlowItems"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/boards/{id}/reports/control-chart": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Control chart: lead and cycle time of items resolved in the period, with mean, median and deviation
+         * @description Visible to anyone who can browse the space; only items the viewer may see are counted (P-71). "Done" is a final status (P-70). Figures follow the board's estimation statistic (SC-20). Every figure carries item keys for drill-through (RP-05).
+         */
+        get: operations["getControlChart"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/boards/{id}/reports/created-vs-resolved": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Created vs resolved: items created and resolved per day, week or month
+         * @description Visible to anyone who can browse the space; only items the viewer may see are counted (P-71). "Done" is a final status (P-70). Figures follow the board's estimation statistic (SC-20). Every figure carries item keys for drill-through (RP-05).
+         */
+        get: operations["getCreatedVsResolved"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/boards/{id}/reports/average-age": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Average age of the items that were open at the end of each day, week or month
+         * @description Visible to anyone who can browse the space; only items the viewer may see are counted (P-71). "Done" is a final status (P-70). Figures follow the board's estimation statistic (SC-20). Every figure carries item keys for drill-through (RP-05).
+         */
+        get: operations["getAverageAge"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/boards/{id}/reports/time-tracking": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Time tracking: original, remaining and logged time of the items that had work logged in the period
+         * @description Visible to anyone who can browse the space; only items the viewer may see are counted (P-71). "Done" is a final status (P-70). Figures follow the board's estimation statistic (SC-20). Every figure carries item keys for drill-through (RP-05).
+         */
+        get: operations["getTimeTrackingReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/boards/{id}/reports/workload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * User workload: open work per assignee, with remaining time and story points
+         * @description Visible to anyone who can browse the space; only items the viewer may see are counted (P-71). "Done" is a final status (P-70). Figures follow the board's estimation statistic (SC-20). Every figure carries item keys for drill-through (RP-05).
+         */
+        get: operations["getUserWorkload"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/boards/{id}/reports/pie-chart": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pie chart: the board's items grouped by status, assignee, priority, type, component, version, label, resolution, epic or a custom field
+         * @description Visible to anyone who can browse the space; only items the viewer may see are counted (P-71). "Done" is a final status (P-70). Figures follow the board's estimation statistic (SC-20). Every figure carries item keys for drill-through (RP-05).
+         */
+        get: operations["getPieChart"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gadgets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The gadgets that exist, with their settings (P-72)
+         * @description Any signed-in person. The picker shows exactly this list.
+         */
+        get: operations["getGadgetCatalogue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dashboards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Your dashboards, or the ones shared with you (RP-04)
+         * @description Dashboards are personal. Sharing with one space or group is view-only (P-73). Site admins see no one else's dashboards. A dashboard you cannot see is 404; one you can see but not change is 403 DASHBOARD_VIEW_ONLY.
+         */
+        get: operations["listDashboards"];
+        put?: never;
+        /**
+         * Create a dashboard. It is never made the default automatically
+         * @description 409 NAME_TAKEN when you already have one with this name (ignoring case).
+         */
+        post: operations["createDashboard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/default-dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Your default dashboard with its gadgets, for For you (P-73)
+         * @description 200 with dashboard null when you have not marked one.
+         */
+        get: operations["getDefaultDashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dashboards/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A dashboard with its gadgets and layout; opening it counts as viewing it
+         * @description Dashboards are personal. Sharing with one space or group is view-only (P-73). Site admins see no one else's dashboards. A dashboard you cannot see is 404; one you can see but not change is 403 DASHBOARD_VIEW_ONLY.
+         */
+        get: operations["getDashboard"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete your own dashboard; everyone it was shared with loses it. Deleting the default clears the default
+         * @description Dashboards are personal. Sharing with one space or group is view-only (P-73). Site admins see no one else's dashboards. A dashboard you cannot see is 404; one you can see but not change is 403 DASHBOARD_VIEW_ONLY.
+         */
+        delete: operations["deleteDashboard"];
+        options?: never;
+        head?: never;
+        /**
+         * Rename, describe or change the layout of your own dashboard
+         * @description A layout with fewer columns folds the gadgets of the removed columns into the last, in order. 409 DASHBOARD_CHANGED when expectedUpdatedAt is stale. Dashboards are personal. Sharing with one space or group is view-only (P-73). Site admins see no one else's dashboards. A dashboard you cannot see is 404; one you can see but not change is 403 DASHBOARD_VIEW_ONLY.
+         */
+        patch: operations["updateDashboard"];
+        trace?: never;
+    };
+    "/api/v1/dashboards/{id}/sharing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Share your dashboard, view-only, with one space you belong to or one group; or make it private again
+         * @description Going private removes access at once: viewers get 404 on their next request. Dashboards are personal. Sharing with one space or group is view-only (P-73). Site admins see no one else's dashboards. A dashboard you cannot see is 404; one you can see but not change is 403 DASHBOARD_VIEW_ONLY.
+         */
+        put: operations["setDashboardSharing"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dashboards/{id}/default": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Mark your own dashboard as your default (one at a time) or clear it
+         * @description Dashboards are personal. Sharing with one space or group is view-only (P-73). Site admins see no one else's dashboards. A dashboard you cannot see is 404; one you can see but not change is 403 DASHBOARD_VIEW_ONLY.
+         */
+        put: operations["setDashboardDefault"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dashboards/{id}/copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Copy a dashboard you can see into your own: private, not the default, same gadgets
+         * @description Dashboards are personal. Sharing with one space or group is view-only (P-73). Site admins see no one else's dashboards. A dashboard you cannot see is 404; one you can see but not change is 403 DASHBOARD_VIEW_ONLY.
+         */
+        post: operations["copyDashboard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dashboards/{id}/gadgets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a gadget at the top of the column with the fewest gadgets
+         * @description Settings may be empty or partial: the gadget then has configured false and its data says needs_setup. 409 TOO_MANY_GADGETS beyond 20. Dashboards are personal. Sharing with one space or group is view-only (P-73). Site admins see no one else's dashboards. A dashboard you cannot see is 404; one you can see but not change is 403 DASHBOARD_VIEW_ONLY.
+         */
+        post: operations["addGadget"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dashboards/{id}/gadgets/{gadgetId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a gadget from your dashboard
+         * @description Dashboards are personal. Sharing with one space or group is view-only (P-73). Site admins see no one else's dashboards. A dashboard you cannot see is 404; one you can see but not change is 403 DASHBOARD_VIEW_ONLY.
+         */
+        delete: operations["removeGadget"];
+        options?: never;
+        head?: never;
+        /**
+         * Configure a gadget: its title and its settings, required ones included
+         * @description Dashboards are personal. Sharing with one space or group is view-only (P-73). Site admins see no one else's dashboards. A dashboard you cannot see is 404; one you can see but not change is 403 DASHBOARD_VIEW_ONLY.
+         */
+        patch: operations["updateGadget"];
+        trace?: never;
+    };
+    "/api/v1/dashboards/{id}/layout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save the layout and every gadget's column and position together (edit mode)
+         * @description columns lists gadget ids per column and must name every gadget once. 409 DASHBOARD_CHANGED when expectedUpdatedAt is stale. Dashboards are personal. Sharing with one space or group is view-only (P-73). Site admins see no one else's dashboards. A dashboard you cannot see is 404; one you can see but not change is 403 DASHBOARD_VIEW_ONLY.
+         */
+        put: operations["saveDashboardLayout"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dashboards/{id}/gadgets/{gadgetId}/data": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The data of one gadget, for the viewer: their permissions and, for Assigned to me, their own items
+         * @description status is ok, needs_setup (a required setting is missing) or unavailable (the filter, board or sprint was deleted or the viewer cannot see it; the same answer either way, P-14). One gadget failing never affects another. Dashboards are personal. Sharing with one space or group is view-only (P-73). Site admins see no one else's dashboards. A dashboard you cannot see is 404; one you can see but not change is 403 DASHBOARD_VIEW_ONLY.
+         */
+        get: operations["getGadgetData"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5396,7 +5972,7 @@ export interface components {
             workType: components["schemas"]["ItemWorkTypeDto"];
             count: number;
         };
-        WorkloadDto: {
+        SummaryWorkloadDto: {
             /** @description Null is "Unassigned" (last). */
             assignee: (components["schemas"]["UserSummaryDto"] | null) & components["schemas"]["UserSummaryDto"];
             /** @description Open work items: not in a final status. */
@@ -5413,7 +5989,7 @@ export interface components {
             /** @description Count, high to low. */
             workTypes: components["schemas"]["WorkTypeBreakdownDto"][];
             /** @description Top 10 people by open items, "Unassigned" last. */
-            workload: components["schemas"]["WorkloadDto"][];
+            workload: components["schemas"]["SummaryWorkloadDto"][];
             /** @description People beyond the top 10 ("Other ({n} people)"). */
             otherPeople: number;
             /** @description Open items held by those other people. */
@@ -5735,6 +6311,728 @@ export interface components {
         SaveTypeFieldsDto: {
             /** @description The shown fields, in order. Fields left out are hidden; their values are kept. */
             fields: components["schemas"]["TypeFieldInputDto"][];
+        };
+        /**
+         * @description items for issue count, points for story points and numeric custom fields, minutes for the original time estimate.
+         * @enum {string}
+         */
+        ReportUnit: "items" | "points" | "minutes";
+        ReportMetaDto: {
+            boardId: number;
+            /**
+             * @description The board's estimation statistic (SC-20) that the figures follow (P-71).
+             * @enum {string}
+             */
+            statistic: "original_estimate" | "story_points" | "issue_count" | "custom_field";
+            /** @description items for issue count, points for story points and numeric custom fields, minutes for the original time estimate. */
+            unit: components["schemas"]["ReportUnit"];
+            /**
+             * @description Days are the viewer's local days.
+             * @example Europe/Berlin
+             */
+            timeZone: string;
+            /** Format: date-time */
+            generatedAt: string;
+            /** @description The board the figures are about; empty for a dashboard gadget fed by a saved filter. */
+            boardName: string;
+            /** @description True when the figures cover only this board's items (its filter), which is every board report. Versions are space-wide, so a version report shows only the version's items on this board (see hiddenByBoardFilter). */
+            boardItemsOnly: boolean;
+            /** @description The board's last column holds a status that is not final. Reports count done as a final status (P-70), so such a board needs the information banner: "{status} is in the last column but isn't final, so its work items aren't counted as done in reports." The sprint report and Complete sprint follow the last column instead (WF-11). */
+            lastColumnNotFinal: boolean;
+            /** @description Names of the non-final statuses in the last column, for the banner text. Empty when lastColumnNotFinal is false. */
+            lastColumnNonFinalStatuses: string[];
+            /** @description Version reports only: how many items carry the version but are left out because the board's filter does not show them ("Showing work items on {boardName} only."). Null on every other report. */
+            hiddenByBoardFilter: number | null;
+            /** @description Things the history could not answer exactly, in words. Empty when every figure is exact. Never silently approximated. */
+            warnings: string[];
+        };
+        ReportEntryDto: {
+            /** @example burndown */
+            id: string;
+            name: string;
+            /** @enum {string} */
+            group: "scrum" | "general";
+            /** @description A headline count for the summary view, where one applies. */
+            count: number | null;
+        };
+        ReportSprintDto: {
+            id: number;
+            name: string;
+            goal: string | null;
+            state: components["schemas"]["SprintState"];
+            /** @example 2026-11-02 */
+            startDate: string | null;
+            /** @example 2026-11-06 */
+            endDate: string | null;
+            /**
+             * Format: date-time
+             * @description The moment Start was pressed; scope added after it is a scope change.
+             */
+            startedAt: string | null;
+            /** Format: date-time */
+            completedAt: string | null;
+        };
+        ReportSummaryDto: {
+            meta: components["schemas"]["ReportMetaDto"];
+            /** @enum {string} */
+            boardType: "scrum" | "kanban";
+            /** @description Reports this board offers: Scrum boards RP-02 and RP-03, Kanban RP-03 only (P-71). */
+            reports: components["schemas"]["ReportEntryDto"][];
+            /** @description Items on the board. */
+            itemCount: number;
+            openCount: number;
+            doneCount: number;
+            completedSprintCount: number;
+            /** @description The active sprint, Scrum only. */
+            activeSprint: (components["schemas"]["ReportSprintDto"] | null) & components["schemas"]["ReportSprintDto"];
+        };
+        CompletedSprintDto: {
+            id: number;
+            name: string;
+            goal: string | null;
+            state: components["schemas"]["SprintState"];
+            /** @example 2026-11-02 */
+            startDate: string | null;
+            /** @example 2026-11-06 */
+            endDate: string | null;
+            /**
+             * Format: date-time
+             * @description The moment Start was pressed; scope added after it is a scope change.
+             */
+            startedAt: string | null;
+            /** Format: date-time */
+            completedAt: string | null;
+            committedCount: number;
+            completedCount: number;
+            notCompletedCount: number;
+            completedEstimate: number;
+        };
+        CompletedSprintListDto: {
+            meta: components["schemas"]["ReportMetaDto"];
+            /** @description Newest first (SC-17). Membership stays queryable through the sprint report. */
+            items: components["schemas"]["CompletedSprintDto"][];
+        };
+        UnestimatedDto: {
+            /** @description Work items in the sprint (now, or at completion) with no value for the board's estimation statistic. They count as 0. Always 0 when the statistic is issue count. */
+            count: number;
+            /** @description Their keys, for the "Show them" link. */
+            keys: string[];
+        };
+        SprintPointDto: {
+            /** @example 2026-11-04 */
+            date: string;
+            /** @description A working day of the board (SC-21). The ideal line only falls on these. */
+            working: boolean;
+            /** @description False for days after now (or after completion): the figures are null. */
+            actual: boolean;
+            /** @description Estimate in the sprint at the end of the day. */
+            scope: number | null;
+            /** @description Estimate of items in a final status at the end of the day (P-70). */
+            completed: number | null;
+            /** @description scope minus completed. */
+            remaining: number | null;
+            /** @description Ideal remaining at the end of the day; only working days make it fall. Null when the series has no ideal. */
+            ideal: number | null;
+            /** @description Estimate added to the sprint during the day, including increases to the estimate of work already in it (P-75). */
+            addedEstimate: number;
+            /** @description Estimate removed from the sprint during the day, including decreases to the estimate of work that stayed. */
+            removedEstimate: number;
+            /** @description Items in the sprint and not done at the end of the day (drill-through). */
+            remainingKeys: string[];
+            /** @description Items in a final status at the end of the day. */
+            completedKeys: string[];
+            /** @description Items added during the day. */
+            addedKeys: string[];
+            /** @description Items removed during the day. */
+            removedKeys: string[];
+        };
+        SprintSeriesDto: {
+            meta: components["schemas"]["ReportMetaDto"];
+            sprint: components["schemas"]["ReportSprintDto"];
+            /** @description Estimate in the sprint at the moment it started. */
+            committed: number;
+            /** @description The items committed at the start. */
+            committedKeys: string[];
+            /** @description For the banner "{n} work items have no {statistic} and count as 0" (charts.md section 3). */
+            unestimated: components["schemas"]["UnestimatedDto"];
+            /** @description One point per calendar day from the start date to the later of the end date and the completion day. */
+            points: components["schemas"]["SprintPointDto"][];
+        };
+        SprintTotalDto: {
+            count: number;
+            estimate: number;
+        };
+        ReportItemDto: {
+            key: string;
+            summary: string;
+            statusName: string;
+            /** @description In a final status at the end of the sprint (P-70). */
+            done: boolean;
+            /** @description Estimate when the sprint started; null if it was not in the sprint then. */
+            estimateAtStart: number | null;
+            /** @description Estimate at the end of the report period. */
+            estimateAtEnd: number;
+            /** @description Added after the sprint started. */
+            addedAfterStart: boolean;
+        };
+        SprintReportDto: {
+            meta: components["schemas"]["ReportMetaDto"];
+            sprint: components["schemas"]["ReportSprintDto"];
+            /** @description In the sprint when it started. */
+            committed: components["schemas"]["SprintTotalDto"];
+            /** @description Added after it started. */
+            added: components["schemas"]["SprintTotalDto"];
+            /** @description In the sprint at the end and in a final status. */
+            completed: components["schemas"]["SprintTotalDto"];
+            /** @description In the sprint at the end and not done: moved on at completion, or still open. */
+            notCompleted: components["schemas"]["SprintTotalDto"];
+            /** @description Taken out of the sprint before the end. */
+            removed: components["schemas"]["SprintTotalDto"];
+            completedItems: components["schemas"]["ReportItemDto"][];
+            notCompletedItems: components["schemas"]["ReportItemDto"][];
+            removedItems: components["schemas"]["ReportItemDto"][];
+        };
+        VelocitySprintDto: {
+            sprintId: number;
+            name: string;
+            startDate: string | null;
+            endDate: string | null;
+            /** Format: date-time */
+            completedAt: string | null;
+            /** @description Estimate committed at the start. */
+            committed: number;
+            /** @description Estimate completed by the end. */
+            completed: number;
+            committedKeys: string[];
+            completedKeys: string[];
+        };
+        VelocityDto: {
+            meta: components["schemas"]["ReportMetaDto"];
+            /** @description Closed sprints, oldest first. */
+            sprints: components["schemas"]["VelocitySprintDto"][];
+            /** @description Mean completed over the sprints listed. */
+            averageCompleted: number;
+        };
+        ScopeSubjectDto: {
+            /** @description Epic key, or version name. */
+            name: string;
+            /** @description Epic key; null for a version. */
+            key: string | null;
+            /** @description Version id; null for an epic. */
+            versionId: number | null;
+            /** @description Version release date. */
+            releaseDate: string | null;
+        };
+        ScopePointDto: {
+            date: string;
+            actual: boolean;
+            scope: number | null;
+            completed: number | null;
+            remaining: number | null;
+            addedEstimate: number;
+            removedEstimate: number;
+            remainingKeys: string[];
+            completedKeys: string[];
+            addedKeys: string[];
+            removedKeys: string[];
+        };
+        ScopeSprintDto: {
+            sprintId: number;
+            name: string;
+            /** @enum {string} */
+            state: "active" | "closed";
+            /**
+             * Format: date-time
+             * @description The state is as of this moment: completion for a closed sprint, now for the active one.
+             */
+            at: string;
+            /** @description Scope at that moment. */
+            scope: number;
+            completed: number;
+            remaining: number;
+            /** @description Estimate that entered the scope during the sprint. */
+            addedEstimate: number;
+            /** @description Estimate that reached a final status during the sprint. */
+            doneEstimate: number;
+            addedKeys: string[];
+            doneKeys: string[];
+        };
+        ScopeForecastDto: {
+            /** @description Sprints still needed at the average pace; null without enough history (fewer than 3 closed sprints with work done on this subject). */
+            sprintsNeeded: number | null;
+            /** @description Mean estimate done per sprint over the last 3 closed sprints with work done. */
+            averageDonePerSprint: number | null;
+            /** @description How many sprints the average rests on (at most 3). */
+            sprintsUsed: number;
+            /** @description Remaining after each forecast sprint, up to 6, stopping at 0. */
+            remainingColumns: number[];
+            /**
+             * @description Versions only: the day Completed meets scope at the average daily pace of the last 28 days. Null when released, when nothing was completed in 28 days, or when nothing remains.
+             * @example 2026-12-20
+             */
+            date: string | null;
+        };
+        ScopeSeriesDto: {
+            meta: components["schemas"]["ReportMetaDto"];
+            subject: components["schemas"]["ScopeSubjectDto"];
+            /** @description One point per day, oldest first. Done is a final status (P-70). */
+            points: components["schemas"]["ScopePointDto"][];
+            /** @description One entry per sprint of this board in which the work had a sprint, oldest first, up to the last 10: the state at the end of each (the sprint columns of the epic and release charts). */
+            sprints: components["schemas"]["ScopeSprintDto"][];
+            forecast: components["schemas"]["ScopeForecastDto"];
+        };
+        VersionItemDto: {
+            key: string;
+            summary: string;
+            statusName: string;
+            /** @description In a final status at the end of the sprint (P-70). */
+            done: boolean;
+            /** @description Estimate when the sprint started; null if it was not in the sprint then. */
+            estimateAtStart: number | null;
+            /** @description Estimate at the end of the report period. */
+            estimateAtEnd: number;
+            /** @description Added after the sprint started. */
+            addedAfterStart: boolean;
+            /** @enum {string} */
+            statusCategory: "todo" | "in_progress" | "done";
+        };
+        VersionReportDto: {
+            meta: components["schemas"]["ReportMetaDto"];
+            subject: components["schemas"]["ScopeSubjectDto"];
+            total: number;
+            done: number;
+            inProgress: number;
+            todo: number;
+            /** @description Estimate of everything in the version now. */
+            estimate: number;
+            /** @description Estimate of what is done. */
+            doneEstimate: number;
+            /** @description Items with no estimate (they add nothing to the totals). */
+            unestimated: number;
+            /** @description Done as a share of the estimate (items for issue count), 0 to 100. */
+            percentDone: number;
+            /**
+             * @description Forecast completion for an unreleased version: the day Completed meets scope at the average daily pace of the last 28 days. Null: "Not enough history to forecast".
+             * @example 2026-12-20
+             */
+            forecastDate: string | null;
+            /** @description Every item in the version, up to 500. */
+            items: components["schemas"]["VersionItemDto"][];
+            truncated: boolean;
+        };
+        /** @enum {string} */
+        ReportGroupBy: "day" | "week" | "month";
+        FlowColumnDto: {
+            id: number;
+            name: string;
+        };
+        FlowPointDto: {
+            date: string;
+            /** @description Items per column at the end of the day, in the order of the columns list. */
+            counts: number[];
+        };
+        CumulativeFlowDto: {
+            meta: components["schemas"]["ReportMetaDto"];
+            /** @description Board columns, first to last. Items in a status no column holds are not counted. */
+            columns: components["schemas"]["FlowColumnDto"][];
+            points: components["schemas"]["FlowPointDto"][];
+        };
+        FlowItemsDto: {
+            date: string;
+            columnId: number;
+            columnName: string;
+            /** @description Work items in the column at the end of the day; equals the band's count in the cumulative flow. */
+            count: number;
+            /** @description Their keys, up to 500, oldest first. */
+            keys: string[];
+            truncated: boolean;
+        };
+        ControlItemDto: {
+            key: string;
+            summary: string;
+            /** Format: date-time */
+            resolvedAt: string;
+            /** @description Minutes from creation to resolution. */
+            leadMinutes: number;
+            /** @description Minutes from first entering an In progress status to resolution; null if it never did. */
+            cycleMinutes: number | null;
+        };
+        ControlChartDto: {
+            meta: components["schemas"]["ReportMetaDto"];
+            /** @description Items resolved in the period, oldest first, up to 1,000. */
+            items: components["schemas"]["ControlItemDto"][];
+            /** @description Mean cycle time in minutes. */
+            meanCycleMinutes: number | null;
+            /** @description Median cycle time in minutes. */
+            medianCycleMinutes: number | null;
+            /** @description Population standard deviation of cycle time in minutes. */
+            stdDevCycleMinutes: number | null;
+            truncated: boolean;
+        };
+        CreatedResolvedPointDto: {
+            /** @description First day of the group. */
+            date: string;
+            created: number;
+            resolved: number;
+            /** @description Items created and still unresolved by the end of the group, from the start of the period. */
+            unresolvedCreated: number;
+            /** @description Keys of items created in the group. */
+            createdKeys: string[];
+            /** @description Keys of items resolved in the group. */
+            resolvedKeys: string[];
+            /** @description A key list was cut at 500; count still holds the full number. */
+            truncated: boolean;
+        };
+        CreatedVsResolvedDto: {
+            meta: components["schemas"]["ReportMetaDto"];
+            points: components["schemas"]["CreatedResolvedPointDto"][];
+        };
+        AverageAgePointDto: {
+            date: string;
+            /** @description Mean age in days of the items open at the end of the group; null when none were open. */
+            averageDays: number | null;
+            openCount: number;
+        };
+        AverageAgeDto: {
+            meta: components["schemas"]["ReportMetaDto"];
+            points: components["schemas"]["AverageAgePointDto"][];
+        };
+        TimeTrackingItemDto: {
+            key: string;
+            summary: string;
+            originalMinutes: number | null;
+            remainingMinutes: number | null;
+            /** @description All time logged on the item. */
+            spentMinutes: number;
+            /** @description Time logged within the period. */
+            spentInPeriodMinutes: number;
+            /** @description Spent divided by original; null without an original estimate. */
+            accuracy: number | null;
+        };
+        TimeTrackingDto: {
+            meta: components["schemas"]["ReportMetaDto"];
+            /** @description Items with time logged in the period, largest first, up to 200. */
+            items: components["schemas"]["TimeTrackingItemDto"][];
+            totalSpentInPeriodMinutes: number;
+            totalOriginalMinutes: number;
+            totalRemainingMinutes: number;
+            truncated: boolean;
+        };
+        WorkloadRowDto: {
+            /** @description Item keys, up to 500; see truncated. */
+            keys: string[];
+            truncated: boolean;
+            /** @description Null for Unassigned. */
+            userId: number | null;
+            name: string;
+            openCount: number;
+            /** @description Remaining time in minutes. */
+            remainingMinutes: number;
+            originalMinutes: number;
+            storyPoints: number;
+            /** @description Open items with no remaining estimate. */
+            unestimated: number;
+        };
+        WorkloadDto: {
+            meta: components["schemas"]["ReportMetaDto"];
+            /** @description Open work (not in a final status) per assignee, busiest first. */
+            rows: components["schemas"]["WorkloadRowDto"][];
+        };
+        /** @enum {string} */
+        PieField: "status" | "statusCategory" | "assignee" | "reporter" | "priority" | "workType" | "component" | "fixVersion" | "label" | "resolution" | "epic" | "customField";
+        PieSegmentDto: {
+            /** @description Item keys, up to 500; see truncated. */
+            keys: string[];
+            truncated: boolean;
+            label: string;
+            count: number;
+            /** @description A query-language filter for the segment inside the space, for when keys are truncated. The board's own filter is not part of it. */
+            query: string | null;
+        };
+        PieChartDto: {
+            meta: components["schemas"]["ReportMetaDto"];
+            by: components["schemas"]["PieField"];
+            total: number;
+            /** @description In the natural order of the field, not by size: statuses in the board's column order, priorities and resolutions in their configured order, everything else A to Z, with the no-value segment ("Unassigned", "No priority", "No epic", "No resolution", "No component", "No fix version", "No labels", "No {custom field}") after the others. An item with several labels, components or versions counts in each. */
+            segments: components["schemas"]["PieSegmentDto"][];
+        };
+        /** @enum {string} */
+        GadgetType: "filter_results" | "assigned_to_me" | "sprint_burndown" | "created_vs_resolved" | "pie_chart" | "recent_activity";
+        GadgetSettingDto: {
+            /** @example filterId */
+            key: string;
+            /** @example Filter */
+            label: string;
+            /**
+             * @description How the Configure dialog asks for it.
+             * @enum {string}
+             */
+            kind: "filter" | "board" | "sprint" | "source" | "select" | "multiselect" | "boolean" | "spaces";
+            required: boolean;
+            /** @description The default, any JSON. */
+            default: Record<string, never> | null;
+            /** @description Allowed values for select and multiselect, as strings. */
+            options: string[];
+        };
+        GadgetCatalogueItemDto: {
+            type: components["schemas"]["GadgetType"];
+            name: string;
+            description: string;
+            /** @enum {string} */
+            category: "Work items" | "Charts" | "Activity";
+            settings: components["schemas"]["GadgetSettingDto"][];
+        };
+        GadgetCatalogueDto: {
+            /** @description Only what exists; the picker shows exactly these (P-02). */
+            items: components["schemas"]["GadgetCatalogueItemDto"][];
+            /** @description Gadgets one dashboard can hold. */
+            maxGadgets: number;
+        };
+        /**
+         * @description one; two_equal 1:1 (default); two_wide_left 2:1; two_wide_right 1:2; three 1:1:1.
+         * @enum {string}
+         */
+        DashboardLayout: "one" | "two_equal" | "two_wide_left" | "two_wide_right" | "three";
+        /**
+         * @description private: only the owner. space: members of one space. group: members of one group. Always view-only (P-73); there is no Everyone.
+         * @enum {string}
+         */
+        DashboardSharing: "private" | "space" | "group";
+        DashboardSharingDto: {
+            /** @description private: only the owner. space: members of one space. group: members of one group. Always view-only (P-73); there is no Everyone. */
+            level: components["schemas"]["DashboardSharing"];
+            /** @example PTB */
+            spaceKey: string | null;
+            spaceName: string | null;
+            groupId: number | null;
+            groupName: string | null;
+        };
+        DashboardSummaryDto: {
+            id: number;
+            name: string;
+            description: string | null;
+            /** @description one; two_equal 1:1 (default); two_wide_left 2:1; two_wide_right 1:2; three 1:1:1. */
+            layout: components["schemas"]["DashboardLayout"];
+            /** @description The caller's default, which For you shows. Only ever true for your own dashboards. */
+            isDefault: boolean;
+            owner: components["schemas"]["UserSummaryDto"];
+            sharing: components["schemas"]["DashboardSharingDto"];
+            gadgetCount: number;
+            /** @description The owner. Everyone else it is shared with has a view-only dashboard (P-73). */
+            canEdit: boolean;
+            /** Format: date-time */
+            updatedAt: string;
+            /**
+             * Format: date-time
+             * @description When the caller last opened it.
+             */
+            lastViewedAt: string | null;
+        };
+        DashboardListDto: {
+            /** @description Null on the last page. */
+            nextCursor: string | null;
+            items: components["schemas"]["DashboardSummaryDto"][];
+        };
+        GadgetDto: {
+            id: number;
+            type: components["schemas"]["GadgetType"];
+            /** @description The owner's own title; null means the gadget's default name. */
+            title: string | null;
+            /** @description Settings with defaults filled in. Shapes are in the gadget catalogue. */
+            settings: {
+                [key: string]: unknown;
+            };
+            /** @description False while a required setting is missing: its data says needs_setup. */
+            configured: boolean;
+            /** @description Zero-based column of the dashboard's layout. */
+            column: number;
+            /** @description Zero-based position in the column. */
+            position: number;
+        };
+        DashboardDto: {
+            id: number;
+            name: string;
+            description: string | null;
+            /** @description one; two_equal 1:1 (default); two_wide_left 2:1; two_wide_right 1:2; three 1:1:1. */
+            layout: components["schemas"]["DashboardLayout"];
+            /** @description The caller's default, which For you shows. Only ever true for your own dashboards. */
+            isDefault: boolean;
+            owner: components["schemas"]["UserSummaryDto"];
+            sharing: components["schemas"]["DashboardSharingDto"];
+            gadgetCount: number;
+            /** @description The owner. Everyone else it is shared with has a view-only dashboard (P-73). */
+            canEdit: boolean;
+            /** Format: date-time */
+            updatedAt: string;
+            /**
+             * Format: date-time
+             * @description When the caller last opened it.
+             */
+            lastViewedAt: string | null;
+            /** @description In column order, then position. */
+            gadgets: components["schemas"]["GadgetDto"][];
+            /** @description How many columns the layout has. */
+            columns: number;
+        };
+        DefaultDashboardDto: {
+            /** @description The caller's default dashboard, or null when none is marked (For you then shows Assigned to me as before). */
+            dashboard: (components["schemas"]["DashboardDto"] | null) & components["schemas"]["DashboardDto"];
+        };
+        CreateDashboardDto: {
+            /** @description Unique among your own dashboards, ignoring case. */
+            name: string;
+            description?: string | null;
+            /** @default two_equal */
+            layout: components["schemas"]["DashboardLayout"];
+        };
+        UpdateDashboardDto: {
+            name?: string;
+            description?: string | null;
+            /** @description Fewer columns: gadgets in the removed columns go to the end of the last column in their order. More columns: nothing moves. */
+            layout?: components["schemas"]["DashboardLayout"];
+            /**
+             * Format: date-time
+             * @description The updatedAt you opened it with; 409 DASHBOARD_CHANGED if it has moved on.
+             */
+            expectedUpdatedAt?: string;
+        };
+        SetSharingDto: {
+            level: components["schemas"]["DashboardSharing"];
+            /**
+             * @description Required for space: a space you are a member of.
+             * @example PTB
+             */
+            spaceKey?: string;
+            /** @description Required for group: an existing user group. */
+            groupId?: number;
+        };
+        SetDefaultDto: {
+            /** @description true makes this your default and clears the previous one; false clears it. Own dashboards only (403 otherwise). */
+            isDefault: boolean;
+        };
+        CopyDashboardDto: {
+            /** @description Default "{name} (copy)", numbered if you already have that name. */
+            name?: string;
+        };
+        AddGadgetDto: {
+            type: components["schemas"]["GadgetType"];
+            title?: string | null;
+            /** @description May be empty or partial: the gadget is then added with configured false, and the Configure dialog completes it (cancelling there deletes it). */
+            settings?: {
+                [key: string]: unknown;
+            };
+        };
+        UpdateGadgetDto: {
+            title?: string | null;
+            /** @description The whole settings object. Required settings must be present (400 with the field). */
+            settings?: {
+                [key: string]: unknown;
+            };
+        };
+        SaveLayoutDto: {
+            layout: components["schemas"]["DashboardLayout"];
+            /** @description Gadget ids per column, top to bottom. One list per column of the layout; together they name every gadget exactly once. */
+            columns: number[][];
+            /**
+             * Format: date-time
+             * @description The updatedAt you opened it with; 409 DASHBOARD_CHANGED if it has moved on.
+             */
+            expectedUpdatedAt?: string;
+        };
+        FilterResultsDataDto: {
+            filterId: number;
+            filterName: string;
+            /** @description The filter's query, for "Open in search". */
+            query: string;
+            /** @description Matching items the viewer may see; can be fewer than the owner sees (P-14). */
+            total: number;
+            /** @description Columns chosen in the settings, besides key and summary. */
+            columns: string[];
+            /** @description Up to rows, in the filter's own order. */
+            rows: components["schemas"]["SearchRowDto"][];
+        };
+        AssignedDataDto: {
+            /** @description The viewer's own open items (P-34), as For you shows them. */
+            items: components["schemas"]["ForYouItemDto"][];
+        };
+        GadgetBurndownPointDto: {
+            date: string;
+            working: boolean;
+            actual: boolean;
+            scope: number | null;
+            completed: number | null;
+            remaining: number | null;
+            ideal: number | null;
+            addedEstimate: number;
+            removedEstimate: number;
+        };
+        BurndownGadgetDto: {
+            boardId: number;
+            boardName: string;
+            /** @description Null when the gadget follows the active sprint and none is active. */
+            sprintId: number | null;
+            sprintName: string | null;
+            unit: components["schemas"]["ReportUnit"];
+            /** @description Remaining at the last actual point. */
+            remaining: number | null;
+            /** @description Working days left including today; null for a completed sprint. */
+            daysLeft: number | null;
+            points: components["schemas"]["GadgetBurndownPointDto"][];
+        };
+        GadgetPeriodPointDto: {
+            date: string;
+            created: number;
+            resolved: number;
+            /** @description Running total of created in the period when cumulative totals are on; otherwise the same as created. */
+            createdTotal: number;
+            resolvedTotal: number;
+        };
+        CreatedResolvedGadgetDto: {
+            sourceName: string;
+            /** @description The board, when the source is a board (for "Open full report"). */
+            boardId: number | null;
+            filterId: number | null;
+            totalCreated: number;
+            totalResolved: number;
+            points: components["schemas"]["GadgetPeriodPointDto"][];
+        };
+        GadgetPieSegmentDto: {
+            label: string;
+            count: number;
+            /** @description Search query for the segment; null for a filter source or the Other group. */
+            query: string | null;
+        };
+        PieGadgetDto: {
+            sourceName: string;
+            boardId: number | null;
+            by: string;
+            total: number;
+            /** @description The first seven groups in the field's natural order, then "Other" when there are more. */
+            segments: components["schemas"]["GadgetPieSegmentDto"][];
+        };
+        ActivityGadgetDto: {
+            /** @description Spaces the feed covers. */
+            spaceCount: number;
+            /** @description Every space the viewer can browse. */
+            allSpaces: boolean;
+            items: components["schemas"]["ActivityDto"][];
+        };
+        GadgetDataDto: {
+            gadgetId: number;
+            type: components["schemas"]["GadgetType"];
+            /**
+             * @description unavailable: the source (filter, board or sprint) was deleted or the viewer cannot see it; the same answer either way, so nothing leaks (P-14).
+             * @enum {string}
+             */
+            status: "ok" | "needs_setup" | "unavailable";
+            /** @description The line under the gadget title, such as the filter name. */
+            subtitle: string | null;
+            filterResults?: components["schemas"]["FilterResultsDataDto"];
+            assigned?: components["schemas"]["AssignedDataDto"];
+            burndown?: components["schemas"]["BurndownGadgetDto"];
+            createdVsResolved?: components["schemas"]["CreatedResolvedGadgetDto"];
+            pie?: components["schemas"]["PieGadgetDto"];
+            activity?: components["schemas"]["ActivityGadgetDto"];
         };
         PageInfoDto: {
             /** @description Null on the last page. */
@@ -17463,6 +18761,1897 @@ export interface operations {
             };
             /** @description Conflict with current state */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    getReportSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportSummaryDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    getCompletedSprints: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompletedSprintListDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    getBurndown: {
+        parameters: {
+            query: {
+                sprintId: number;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SprintSeriesDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    getBurnup: {
+        parameters: {
+            query: {
+                sprintId: number;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SprintSeriesDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    getSprintReport: {
+        parameters: {
+            query: {
+                sprintId: number;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SprintReportDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    getVelocity: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VelocityDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    getEpicBurndown: {
+        parameters: {
+            query: {
+                epicKey: string;
+                /** @description First day; default the epic's creation day, at most 366 days back. */
+                from?: string;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScopeSeriesDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    getReleaseBurndown: {
+        parameters: {
+            query: {
+                versionId: number;
+                /** @description First day; default the version's start date or its first item, at most 366 days back. */
+                from?: string;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScopeSeriesDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    getVersionReport: {
+        parameters: {
+            query: {
+                versionId: number;
+                /** @description First day; default the version's start date or its first item, at most 366 days back. */
+                from?: string;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersionReportDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    getCumulativeFlow: {
+        parameters: {
+            query?: {
+                /** @description Days back from today when from is not given. */
+                days?: number;
+                from?: string;
+                /** @description Default today. */
+                to?: string;
+                groupBy?: components["schemas"]["ReportGroupBy"];
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CumulativeFlowDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    getCumulativeFlowItems: {
+        parameters: {
+            query: {
+                /** @description A day in the last 366 days, not in the future. */
+                date: string;
+                /** @description A column of the board, from the cumulative flow's columns. */
+                columnId: number;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlowItemsDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    getControlChart: {
+        parameters: {
+            query?: {
+                /** @description Days back from today when from is not given. */
+                days?: number;
+                from?: string;
+                /** @description Default today. */
+                to?: string;
+                groupBy?: components["schemas"]["ReportGroupBy"];
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlChartDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    getCreatedVsResolved: {
+        parameters: {
+            query?: {
+                /** @description Days back from today when from is not given. */
+                days?: number;
+                from?: string;
+                /** @description Default today. */
+                to?: string;
+                groupBy?: components["schemas"]["ReportGroupBy"];
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedVsResolvedDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    getAverageAge: {
+        parameters: {
+            query?: {
+                /** @description Days back from today when from is not given. */
+                days?: number;
+                from?: string;
+                /** @description Default today. */
+                to?: string;
+                groupBy?: components["schemas"]["ReportGroupBy"];
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AverageAgeDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    getTimeTrackingReport: {
+        parameters: {
+            query?: {
+                /** @description Days back from today when from is not given. */
+                days?: number;
+                from?: string;
+                /** @description Default today. */
+                to?: string;
+                groupBy?: components["schemas"]["ReportGroupBy"];
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimeTrackingDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    getUserWorkload: {
+        parameters: {
+            query?: {
+                /** @description Scrum boards: only the open work in this sprint (its current members). */
+                sprintId?: number;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkloadDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    getPieChart: {
+        parameters: {
+            query: {
+                by: components["schemas"]["PieField"];
+                /** @description Required for by=customField: a select, multiselect, checkbox, user, text, number or date custom field. */
+                customFieldId?: number;
+                /** @description open leaves out items in a final status. */
+                scope?: "all" | "open";
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PieChartDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    getGadgetCatalogue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GadgetCatalogueDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    listDashboards: {
+        parameters: {
+            query?: {
+                /** @description Opaque; pass back nextCursor from the previous page. */
+                cursor?: string;
+                limit?: number;
+                /** @description mine: dashboards you own. shared: dashboards other people shared with a space or group you belong to. Site admins see no one else's dashboards (P-73). */
+                scope?: "mine" | "shared";
+                /** @description recent: mine puts the default first, then last viewed; shared by last viewed. No cursor. */
+                sort?: "name" | "recent";
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardListDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    createDashboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateDashboardDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    getDefaultDashboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DefaultDashboardDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    getDashboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    deleteDashboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    updateDashboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateDashboardDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    setDashboardSharing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetSharingDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    setDashboardDefault: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetDefaultDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    copyDashboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CopyDashboardDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    addGadget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddGadgetDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GadgetDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    removeGadget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                gadgetId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    updateGadget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                gadgetId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateGadgetDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GadgetDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    saveDashboardLayout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveLayoutDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Conflict with current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    getGadgetData: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                gadgetId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GadgetDataDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not found, or not visible to this user */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -13,6 +13,7 @@ import { ReleasesTab } from './ReleasesTab';
 import { ScrumBacklog } from './ScrumBacklog';
 import { CreateBoardDialog, DeleteBoardDialog, ReleaseDialog } from './BoardAdmin';
 import { ConfigureColumns } from './ConfigureColumns';
+import { ReportsRoutes } from '../reports/ReportsRoutes';
 import { BoardView } from './BoardView';
 import { boardUrl, useBoard, useBoardData, useSpaceEvents } from './data';
 import styles from './board.module.css';
@@ -39,8 +40,8 @@ export function BoardPage() {
   };
   const [dialog, setDialog] = useState<'create' | 'delete' | 'release' | null>(null);
   const space = useQuery({ queryKey: ['spaces', 'one', key], queryFn: () => unwrap(api.GET('/api/v1/spaces/{key}', { params: { path: { key } } })), retry: false });
-  const tab = pathname.endsWith('/backlog') ? 'backlog' : pathname.endsWith('/releases') ? 'releases' : pathname.endsWith('/summary') ? 'summary' : 'board';
-  usePageTitle(board.data ? (tab === 'backlog' ? t('board.backlogTab', { space: space.data?.name ?? key }) : t('board.titleTab', { board: board.data.name, space: space.data?.name ?? key })) : t('spaces.page'));
+  const tab = pathname.includes('/reports') ? 'reports' : pathname.endsWith('/backlog') ? 'backlog' : pathname.endsWith('/releases') ? 'releases' : pathname.endsWith('/summary') ? 'summary' : 'board';
+  usePageTitle(board.data ? (tab === 'reports' ? t('reports.pageTitle', { space: space.data?.name ?? key }) : tab === 'backlog' ? t('board.backlogTab', { space: space.data?.name ?? key }) : t('board.titleTab', { board: board.data.name, space: space.data?.name ?? key })) : t('spaces.page'));
 
   if (board.isPending) return <div className={styles.head}><Skeleton width="240px" height="var(--space-300)" /><Skeleton height="40px" /></div>;
   if (board.error) return <PageState kind={pageStateFor(board.error)} onRetry={() => void board.refetch()} />;
@@ -49,11 +50,12 @@ export function BoardPage() {
   const base = boardUrl(b.spaceKey, b.id);
   const scrum = b.type === 'scrum';
   const tabs = scrum
-    ? [{ id: 'summary', label: t('summary.tab'), to: `${base}/summary` }, { id: 'backlog', label: t('scrum.tabBacklog'), to: `${base}/backlog` }, { id: 'board', label: t('scrum.tabSprints'), to: base }, { id: 'releases', label: t('releases.tab'), to: `${base}/releases` }]
+    ? [{ id: 'summary', label: t('summary.tab'), to: `${base}/summary` }, { id: 'backlog', label: t('scrum.tabBacklog'), to: `${base}/backlog` }, { id: 'board', label: t('scrum.tabSprints'), to: base }, { id: 'reports', label: t('reports.tab'), to: `${base}/reports` }, { id: 'releases', label: t('releases.tab'), to: `${base}/releases` }]
     : [
         { id: 'summary', label: t('summary.tab'), to: `${base}/summary` },
         ...(b.kanbanBacklog ? [{ id: 'backlog', label: t('board.tabBacklog'), to: `${base}/backlog` }] : []),
         { id: 'board', label: t('board.tabBoard'), to: base },
+        { id: 'reports', label: t('reports.tab'), to: `${base}/reports` },
         { id: 'releases', label: t('releases.tab'), to: `${base}/releases` },
       ];
   const spaceName = space.data?.name ?? b.spaceKey;
@@ -73,11 +75,12 @@ export function BoardPage() {
       <div className={styles.head}>
         <Breadcrumbs items={[{ label: t('spaceSettings.crumbSpaces'), to: '/spaces' }, { label: b.spaceKey }]} />
         <div className={styles.titleRow}><h1 tabIndex={-1} className={styles.title}>{b.name}</h1><Button variant="icon" size="compact" aria-pressed={starred} label={t(starred ? 'board.unstarBoard' : 'board.starBoard')} icon={<Star size={20} aria-hidden="true" fill={starred ? 'currentColor' : 'none'} />} onClick={toggleStar} />{menu.length > 0 && <DropdownMenu align="end" items={menu} trigger={<Button variant="icon" label={t('boardAdmin.menu')} icon={<MoreHorizontal size={20} aria-hidden="true" />} />} />}</div>
-        {tabs.length > 0 && <PageTabs aria-label={b.spaceKey} tabs={tabs} activeId={tab === 'releases' ? 'releases' : tab === 'summary' ? 'summary' : tab === 'backlog' && (scrum || b.kanbanBacklog) ? 'backlog' : 'board'} />}
+        {tabs.length > 0 && <PageTabs aria-label={b.spaceKey} tabs={tabs} activeId={tab === 'reports' ? 'reports' : tab === 'releases' ? 'releases' : tab === 'summary' ? 'summary' : tab === 'backlog' && (scrum || b.kanbanBacklog) ? 'backlog' : 'board'} />}
       </div>
       <Routes>
         <Route path="backlog" element={scrum ? <ScrumBacklog board={b} /> : b.kanbanBacklog ? <Backlog board={b} /> : <Navigate to={base} replace />} />
         <Route index element={data.isPending ? <div className={styles.toolbar}><Skeleton width="200px" /></div> : data.error ? <PageState kind={pageStateFor(data.error)} onRetry={() => void data.refetch()} /> : scrum && !data.data.sprint ? <div className={styles.pad}><EmptyState icon={Inbox} title={t('scrum.activeNone')} description={t('scrum.activeNoneBody')} action={<Link to={`${base}/backlog`}>{t('scrum.goBacklog')}</Link>} /></div> : <BoardView board={b} data={data.data} />} />
+        <Route path="reports/*" element={<ReportsRoutes board={b} />} />
         <Route path="summary" element={<SummaryTab spaceKey={b.spaceKey} />} />
         <Route path="releases" element={<ReleasesTab spaceKey={b.spaceKey} canAdminister={b.canAdminister} />} />
         <Route path="*" element={<Navigate to={base} replace />} />

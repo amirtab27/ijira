@@ -6,7 +6,7 @@ import { t, type StringKey } from '../i18n';
 import { cx } from '../lib/cx';
 import styles from './Shell.module.css';
 import { SIDEBAR_WIDTH, type SidebarPrefs } from './sidebarPrefs';
-import { FiltersFlyout, RecentFlyout, StarredFlyout } from './FiltersFlyout';
+import { DashboardsFlyout, FiltersFlyout, RecentFlyout, StarredFlyout } from './FiltersFlyout';
 import { SpacesSection } from './SpacesSection';
 
 const RESIZE_STEP = 16;
@@ -39,7 +39,7 @@ export function Sidebar({ prefs, onPrefsChange, tablet, isAdmin = false }: Sideb
   const { pathname } = useLocation();
   const ref = useRef<HTMLElement>(null);
   const collapsed = tablet ? !overlayOpen : prefs.collapsed;
-  const optional: Array<{ id: string; label: StringKey }> = [{ id: 'recent', label: 'sidebar.recent' }, { id: 'starred', label: 'sidebar.starred' }, { id: 'filters', label: 'sidebar.filters' }];
+  const optional: Array<{ id: string; label: StringKey }> = [{ id: 'recent', label: 'sidebar.recent' }, { id: 'starred', label: 'sidebar.starred' }, { id: 'filters', label: 'sidebar.filters' }, { id: 'dashboards', label: 'sidebar.dashboards' }];
   const show = (id: string) => !prefs.hidden.includes(id);
   const visible = ITEMS.filter((item) => !prefs.hidden.includes(item.id));
 
@@ -124,6 +124,7 @@ export function Sidebar({ prefs, onPrefsChange, tablet, isAdmin = false }: Sideb
         {show('recent') && <li><RecentFlyout collapsed={collapsed} /></li>}
         {show('starred') && <li><StarredFlyout collapsed={collapsed} /></li>}
         {show('filters') && <li><FiltersFlyout collapsed={collapsed} /></li>}
+        {show('dashboards') && <li><DashboardsFlyout collapsed={collapsed} /></li>}
       </ul>
       <SpacesSection collapsed={collapsed} isAdmin={isAdmin} expanded={prefs.expanded} onExpandedChange={(expanded) => onPrefsChange({ expanded })} />
       </div>

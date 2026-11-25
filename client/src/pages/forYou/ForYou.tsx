@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { CircleCheck, Clock, Eye, FolderKanban, SquareKanban, Star, TriangleAlert, type LucideIcon } from 'lucide-react';
 import { createContext, useContext, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useMe, usePageTitle } from '../../app/session';
 import { useShortcut } from '../../app/shortcuts';
 import {
@@ -12,6 +12,8 @@ import { t, type StringKey } from '../../i18n';
 import { cx } from '../../lib/cx';
 import { formatDate, formatRelativeTime, todayDateOnly } from '../../lib/format';
 import { PageState } from '../../shell/PageState';
+import { DashboardGrid } from '../dashboards/DashboardGrid';
+import { useDefaultDashboard } from '../dashboards/data';
 import styles from './ForYou.module.css';
 import type { ForYouItem, ForYouList, ForYouSource, StarredData } from './source';
 
@@ -38,23 +40,45 @@ const EMPTY: Record<TabId, { icon: LucideIcon; title: StringKey; body: StringKey
   watching: { icon: Eye, title: 'forYou.emptyWatchingTitle', body: 'forYou.emptyWatching' },
 };
 
-/** /for-you and its tabs (NV-03). /for-you shows Assigned to me. */
+/** /for-you and its tabs (NV-03). With a default dashboard, Dashboard is the first tab and /for-you opens it (dashboards.md 8); otherwise /for-you shows Assigned to me. */
 export function ForYou() {
-  const { tab = 'assigned' } = useParams();
+  const { tab } = useParams();
   usePageTitle(t('forYou.page'));
-  if (!TABS.some((x) => x.id === tab)) return <PageState kind="notFound" />;
-  const current = tab as TabId;
+  const def = useDefaultDashboard();
+  const dash = def.data ?? null;
+  const tabs = dash ? [{ id: 'dashboard', label: 'forYou.tabDashboard', to: '/for-you/dashboard' }, ...TABS] : [...TABS];
+  const pending = tab === undefined && def.isPending;
+  const requested = tab ?? (dash ? 'dashboard' : 'assigned');
+  if (tab === 'dashboard' && def.isPending) return <div className={styles.page}><h1 tabIndex={-1} className={styles.title}>{t('forYou.title')}</h1><Skeleton height="200px" /></div>;
+  if (!tabs.some((x) => x.id === requested)) return tab === 'dashboard' ? <Navigate to="/for-you/assigned" replace /> : <PageState kind="notFound" />;
+  const current = requested as TabId | 'dashboard';
   return (
     <div className={styles.page}>
       <h1 tabIndex={-1} className={styles.title}>{t('forYou.title')}</h1>
       <div className={styles.tabs}>
         <PageTabs
           aria-label={t('forYou.tabsLabel')}
-          tabs={TABS.map((x) => ({ id: x.id, label: t(x.label), to: x.to }))}
+          tabs={tabs.map((x) => ({ id: x.id, label: t(x.label as StringKey), to: x.to }))}
           activeId={current}
         />
       </div>
-      {current === 'starred' ? <StarredTab /> : <ItemTab key={current} list={current} />}
+      {pending ? <Skeleton height="200px" /> : current === 'dashboard' && dash ? <DashboardTab dashboard={dash} />
+        : current === 'starred' ? <StarredTab /> : <ItemTab key={current} list={current as ForYouList} />}
+    </div>
+  );
+}
+
+/** The default dashboard, in view mode and without edit controls, even for its owner (dashboards.md 8). */
+function DashboardTab({ dashboard }: { dashboard: NonNullable<ReturnType<typeof useDefaultDashboard>['data']> }) {
+  return (
+    <div className={styles.groups}>
+      <div className={styles.dashHead}>
+        <h2 className={styles.groupTitle}>{dashboard.name}</h2>
+        <Link to={`/dashboards/${dashboard.id}`}>{t('forYou.openDashboard')}</Link>
+      </div>
+      {dashboard.gadgets.length === 0
+        ? <EmptyState variant="compact" icon={CircleCheck} title={t('forYou.dashboardEmpty')} action={dashboard.canEdit ? <Link to={`/dashboards/${dashboard.id}`}>{t('forYou.addGadgets')}</Link> : undefined} />
+        : <DashboardGrid dashboard={dashboard} canEdit={false} onConfigure={() => {}} onRemove={() => {}} />}
     </div>
   );
 }

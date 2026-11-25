@@ -49,3 +49,4 @@
 @media (max-width: 1023px) {
   .wideOnly { display: none; }
 }
+.dashHead { display: flex; align-items: center; justify-content: space-between; gap: var(--space-200); }
