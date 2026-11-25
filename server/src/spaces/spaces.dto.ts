@@ -1,19 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import {
-  ArrayMaxSize,
-  ArrayMinSize,
-  IsArray,
-  IsBoolean,
-  IsEnum,
-  IsInt,
-  IsOptional,
-  IsString,
-  Length,
-  Matches,
-  ValidateNested,
-} from 'class-validator';
-import { DATE_ONLY, OmitOnly, Trim } from '../common/dto-helpers';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsInt, IsOptional, IsString, Length, Matches, ValidateNested } from 'class-validator';
+import { DATE_ONLY, EmptyAsAbsent, IsEnum, OmitOnly, Trim } from '../common/dto-helpers';
 import { PageInfoDto, PageQueryDto } from '../common/pagination';
 import { UserSummaryDto } from '../users/users.dto';
 import { Permission, PERMISSIONS, PRIORITY_ICONS, SPACE_ICONS, STANDARD_FIELDS, StandardField, WORK_TYPE_COLORS, WORK_TYPE_ICONS } from './permissions';
@@ -62,7 +50,7 @@ export class SpaceListDto extends PageInfoDto {
 
 export class ListSpacesQueryDto extends PageQueryDto {
   @ApiPropertyOptional({ type: String, description: 'Part of the name or key, ignoring case.', maxLength: 100 })
-  @IsOptional() @IsString() @Length(1, 100)
+  @EmptyAsAbsent() @IsOptional() @IsString() @Length(1, 100)
   search?: string;
 
   @ApiPropertyOptional({ type: String }) @IsOptional() @IsString() @Length(1, 80) category?: string;
@@ -146,7 +134,7 @@ export class MemberListDto extends PageInfoDto {
 }
 
 export class ListMembersQueryDto extends PageQueryDto {
-  @ApiPropertyOptional({ type: String, maxLength: 100 }) @IsOptional() @IsString() @Length(1, 100) search?: string;
+  @ApiPropertyOptional({ type: String, maxLength: 100 }) @EmptyAsAbsent() @IsOptional() @IsString() @Length(1, 100) search?: string;
   @ApiPropertyOptional({ type: Number }) @IsOptional() @Type(() => Number) @IsInt() roleId?: number;
 }
 

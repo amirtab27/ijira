@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { ArrayMaxSize, IsArray, IsBoolean, IsEnum, IsInt, IsNumber, IsObject, IsOptional, IsString, Length, Matches, Max, MaxLength, Min } from 'class-validator';
-import { DATE_ONLY, OmitOnly, Trim } from '../common/dto-helpers';
+import { ArrayMaxSize, IsArray, IsBoolean, IsInt, IsNumber, IsObject, IsOptional, IsString, Length, Matches, Max, MaxLength, Min } from 'class-validator';
+import { DATE_ONLY, IsEnum, OmitOnly, Trim } from '../common/dto-helpers';
 import { ItemCustomFieldDto } from '../custom-fields/custom-fields.dto';
 import { PageInfoDto, PageQueryDto } from '../common/pagination';
 import { UserSummaryDto } from '../users/users.dto';

@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsBoolean, IsEnum, IsOptional } from 'class-validator';
+import { IsBoolean, IsOptional } from 'class-validator';
+import { IsEnum } from '../common/dto-helpers';
 import { PageInfoDto, PageQueryDto } from '../common/pagination';
 import { UserSummaryDto } from '../users/users.dto';
 

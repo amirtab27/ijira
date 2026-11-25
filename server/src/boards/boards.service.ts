@@ -729,12 +729,12 @@ export class BoardsService {
           .executeTakeFirstOrThrow();
       }
       const ids = items.map((i) => i.id);
-      const existing = await trx.selectFrom('item_versions as iv').innerJoin('versions as v', 'v.id', 'iv.version_id').select(['iv.work_item_id', 'v.name']).where('iv.work_item_id', 'in', ids).where('iv.kind', '=', 'fix').execute();
+      const existing = await trx.selectFrom('item_versions as iv').innerJoin('versions as v', 'v.id', 'iv.version_id').select(['iv.work_item_id', 'v.id as version_id', 'v.name']).where('iv.work_item_id', 'in', ids).where('iv.kind', '=', 'fix').execute();
       await trx.insertInto('item_versions').values(ids.map((work_item_id) => ({ work_item_id, version_id: version.id, kind: 'fix' }))).onConflict((oc) => oc.doNothing()).execute();
       for (const itemId of ids) {
         const before = existing.filter((e) => e.work_item_id === itemId).map((e) => e.name).sort((a, b) => a.localeCompare(b));
         const after = [...new Set([...before, version.name])].sort((a, b) => a.localeCompare(b));
-        if (before.length !== after.length) await recordHistory(trx, itemId, user.id, [{ field: 'fix_versions', old: before.join(', ') || null, new: after.join(', ') }]);
+        if (before.length !== after.length) await recordHistory(trx, itemId, user.id, [{ field: 'fix_versions', old: before.join(', ') || null, new: after.join(', '), oldRefs: existing.filter((e) => e.work_item_id === itemId).map((e) => e.version_id), newRefs: [...new Set([...existing.filter((e) => e.work_item_id === itemId).map((e) => e.version_id), version.id])] }]);
       }
       await this.audit.record({ actorId: user.id, action: 'board.release', entity: 'board', entityId: id, detail: { versionId: version.id, version: version.name, items: ids.length, space: context.space.key } }, trx);
       return { versionId: version.id, versionName: version.name, released: ids.length };

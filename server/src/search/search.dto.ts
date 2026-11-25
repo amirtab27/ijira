@@ -1,5 +1,6 @@
 import { ApiExtraModels, ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { ArrayMaxSize, IsArray, IsEnum, IsInt, IsOptional, IsString, Length, Matches, Max, Min } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsInt, IsOptional, IsString, Length, Matches, Max, Min } from 'class-validator';
+import { IsEnum } from '../common/dto-helpers';
 import { PageInfoDto, PageQueryDto } from '../common/pagination';
 import { UserSummaryDto } from '../users/users.dto';
 import { ItemPriorityDto, ItemStatusDto, ItemWorkTypeDto } from '../work-items/work-items.dto';
@@ -106,7 +107,8 @@ export class WorkTypeBreakdownDto {
   @ApiProperty({ type: ItemWorkTypeDto }) workType!: ItemWorkTypeDto;
   @ApiProperty({ type: Number }) count!: number;
 }
-export class WorkloadDto {
+/** One person's open work in a space's Summary tab (not the Workload report; see reports.dto). */
+export class SummaryWorkloadDto {
   @ApiProperty({ type: UserSummaryDto, nullable: true, description: 'Null is "Unassigned" (last).' }) assignee!: UserSummaryDto | null;
   @ApiProperty({ type: Number, description: 'Open work items: not in a final status.' }) count!: number;
 }
@@ -117,7 +119,7 @@ export class SpaceSummaryDto {
   @ApiProperty({ type: [StatusBreakdownDto], description: 'Each status in use, by category (to do, in progress, done), then count.' }) statuses!: StatusBreakdownDto[];
   @ApiProperty({ type: [PriorityBreakdownDto], description: 'The space\'s priorities in order, then "No priority" when some items have none.' }) priorities!: PriorityBreakdownDto[];
   @ApiProperty({ type: [WorkTypeBreakdownDto], description: 'Count, high to low.' }) workTypes!: WorkTypeBreakdownDto[];
-  @ApiProperty({ type: [WorkloadDto], description: 'Top 10 people by open items, "Unassigned" last.' }) workload!: WorkloadDto[];
+  @ApiProperty({ type: [SummaryWorkloadDto], description: 'Top 10 people by open items, "Unassigned" last.' }) workload!: SummaryWorkloadDto[];
   @ApiProperty({ type: Number, description: 'People beyond the top 10 ("Other ({n} people)").' }) otherPeople!: number;
   @ApiProperty({ type: Number, description: 'Open items held by those other people.' }) otherCount!: number;
 }

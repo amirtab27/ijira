@@ -6,7 +6,7 @@ import type { Database } from '../src/db/database.module';
 import { migrate } from '../src/db/migrator';
 import { createPool } from '../src/db/pool';
 import { SeedApi } from '../src/seed/seed-api';
-import { SEED_OTHER_SPACE, SEED_PASSWORD, SEED_SPACE, seedPhase1, weekDay } from '../src/seed/seed';
+import { SEED_OTHER_SPACE, SEED_PASSWORD, SEED_SPACE, seedPhase1, sprintWindows } from '../src/seed/seed';
 
 const name = `ijira_seed_${process.pid}_test`;
 const baseUrl = new URL(process.env.DATABASE_URL as string);
@@ -100,13 +100,40 @@ describe('Phase 1 seed (BE-8)', () => {
     expect((await db.selectFrom('versions').select('name').where('status', '=', 'released').execute()).map((v: { name: string }) => v.name)).toContain('2.3');
   });
 
+  it('has demo dashboards: defaults for the leads, one shared with the space, one with the QA group (RP-04)', async () => {
+    const priya = await as('priya.nair');
+    const asha = await as('asha.rao');
+    const meera = await as('meera.iyer');
+    const nadia = await as('nadia.haddad');
+    const ines = await as('ines.costa');
+    const mine = (await priya.get('/dashboards?limit=50')).items as { id: number; name: string; isDefault: boolean; gadgetCount: number; sharing: { level: string } }[];
+    expect(mine.map((d) => d.name).sort()).toEqual(['Quality watch', 'Sprint overview']);
+    expect(mine.find((d) => d.name === 'Sprint overview')).toMatchObject({ isDefault: true, gadgetCount: 5, sharing: { level: 'space' } });
+    expect((await asha.get('/me/default-dashboard')).dashboard.name).toBe('Everything at a glance');
+    // Every gadget of the default dashboard has something to show.
+    const sprintOverview = await priya.get(`/dashboards/${mine.find((d) => d.name === 'Sprint overview')!.id}`);
+    for (const g of sprintOverview.gadgets) {
+      const d = await priya.get(`/dashboards/${sprintOverview.id}/gadgets/${g.id}/data`);
+      expect(d.status, g.type).toBe('ok');
+    }
+    const burn = (await priya.get(`/dashboards/${sprintOverview.id}/gadgets/${sprintOverview.gadgets.find((g: { type: string }) => g.type === 'sprint_burndown').id}/data`)).burndown;
+    expect(burn.sprintName).toBe('PTB Sprint 3');
+    // The space sees the first, the QA group the second, the other space neither (P-14, P-73).
+    expect((await meera.get('/dashboards?scope=shared')).items.map((d: { name: string }) => d.name)).toEqual(['Sprint overview']);
+    expect((await nadia.get('/dashboards?scope=shared&limit=50')).items.map((d: { name: string }) => d.name).sort()).toEqual(['Quality watch', 'Sprint overview']);
+    expect((await ines.get('/dashboards?scope=shared')).items).toEqual([]);
+    const quality = (await nadia.get('/dashboards?scope=shared&limit=50')).items.find((d: { name: string }) => d.name === 'Quality watch');
+    const qaGadget = (await nadia.get(`/dashboards/${quality.id}`)).gadgets.find((g: { type: string }) => g.type === 'filter_results');
+    expect((await nadia.get(`/dashboards/${quality.id}/gadgets/${qaGadget.id}/data`)).status).toBe('ok');
+  });
+
   it('shows the epic at 21 of 27 done and the active sprint with 87 items', async () => {
     const priya = await as('priya.nair');
     const space = await priya.get(`/spaces/${SEED_SPACE}`);
     const boardId = space.boards.find((b: { type: string }) => b.type === 'scrum').id;
     const planning = await priya.get(`/boards/${boardId}/planning`);
     const byName = Object.fromEntries(planning.sprints.map((s: { name: string }) => [s.name, s]));
-    expect(byName['PTB Sprint 3']).toMatchObject({ state: 'active', itemCount: 87, startDate: weekDay(0, 0), endDate: weekDay(0, 4) });
+    expect(byName['PTB Sprint 3']).toMatchObject({ state: 'active', itemCount: 87, startDate: sprintWindows().active[0], endDate: sprintWindows().active[1] });
     expect(byName['PTB Hotfix sprint']).toMatchObject({ state: 'active' });
     expect(byName['PTB Sprint 4']).toMatchObject({ state: 'future' });
     expect(planning.sprints.filter((s: { state: string }) => s.state === 'active')).toHaveLength(2);
@@ -167,6 +194,57 @@ describe('Phase 1 seed (BE-8)', () => {
     expect((await ravi.get('/notifications/unread-counts')).total).toBeGreaterThan(0);
     expect((await ravi.get('/notifications?tab=direct')).items.some((n: { event: string }) => n.event === 'mentioned')).toBe(true);
     expect((await ravi.get('/for-you/assigned')).items.length).toBeGreaterThan(0);
+  });
+
+  it('gives every report some history to draw (BE-16)', async () => {
+    const priya = await as('priya.nair');
+    const board = await db.selectFrom('boards').select('id').where('type', '=', 'scrum').executeTakeFirstOrThrow();
+    const sprints = (await db.selectFrom('sprints').select(['id', 'name', 'state']).execute()) as { id: number; name: string; state: string }[];
+    const s2 = sprints.find((x) => x.name === 'PTB Sprint 2')!;
+    const s3 = sprints.find((x) => x.name === 'PTB Sprint 3')!;
+    const base = `/boards/${board.id}/reports`;
+    // Sprint 2, closed: 16 committed, 14 done, the 2 open ones moved on.
+    const r2 = await priya.get(`${base}/sprint-report?sprintId=${s2.id}`);
+    expect([r2.committed.count, r2.completed.count, r2.notCompleted.count]).toEqual([16, 14, 2]);
+    expect((await priya.get(`${base}/completed-sprints`)).items.map((x: { name: string }) => x.name)).toEqual(['PTB Sprint 2']);
+    const velocity = await priya.get(`${base}/velocity`);
+    expect(velocity.sprints[0]).toMatchObject({ name: 'PTB Sprint 2' });
+    expect(velocity.sprints[0].completed).toBeGreaterThan(0);
+    // Story points are on most of the sprint's work, with a few left out on purpose, so switching the statistic still draws a chart (DEF-026).
+    const withPoints = await db.selectFrom('sprint_items as si').innerJoin('work_items as i', 'i.id', 'si.work_item_id').select(['i.story_points']).where('si.sprint_id', '=', s3.id).execute();
+    expect(withPoints.filter((r) => r.story_points !== null).length).toBeGreaterThan(30);
+    expect(withPoints.filter((r) => r.story_points === null).length).toBeGreaterThan(3);
+    await priya.put(`/boards/${board.id}/settings/estimation`, { statistic: 'story_points', timeTracking: true });
+    const bp = await priya.get(`${base}/burndown?sprintId=${s3.id}`);
+    await priya.put(`/boards/${board.id}/settings/estimation`, { statistic: 'original_estimate', timeTracking: true });
+    expect(bp.meta.unit).toBe('points');
+    expect(bp.committed).toBeGreaterThan(50);
+    expect(bp.unestimated.count).toBeGreaterThan(3);
+    expect(bp.points.filter((p: { actual: boolean }) => p.actual).length).toBeGreaterThanOrEqual(2);
+    // Sprint 3, active: the burndown has a start, scope that grew, and work done so far.
+    const b3 = await priya.get(`${base}/burndown?sprintId=${s3.id}`);
+    expect(b3.committed).toBeGreaterThan(0);
+    const actual = b3.points.filter((p: { actual: boolean }) => p.actual);
+    expect(actual[actual.length - 1].completed).toBeGreaterThan(0);
+    expect(actual.reduce((n: number, p: { addedEstimate: number }) => n + p.addedEstimate, 0)).toBeGreaterThan(0);
+    expect((await priya.get(`${base}/sprint-report?sprintId=${s3.id}`)).added.count).toBeGreaterThan(0);
+    // General reports over the last month.
+    const flow = await priya.get(`${base}/cumulative-flow?days=28`);
+    expect(flow.points[flow.points.length - 1].counts.reduce((n: number, c: number) => n + c, 0)).toBeGreaterThan(100);
+    expect(flow.points[0].counts.reduce((n: number, c: number) => n + c, 0)).toBeLessThan(flow.points[flow.points.length - 1].counts.reduce((n: number, c: number) => n + c, 0));
+    const cr = await priya.get(`${base}/created-vs-resolved?days=28&groupBy=week`);
+    expect(cr.points.reduce((n: number, p: { resolved: number }) => n + p.resolved, 0)).toBeGreaterThan(20);
+    expect((await priya.get(`${base}/control-chart?days=28`)).items.length).toBeGreaterThan(10);
+    expect((await priya.get(`${base}/time-tracking?days=28`)).items.length).toBeGreaterThan(5);
+    expect((await priya.get(`${base}/workload`)).rows.length).toBeGreaterThan(3);
+    expect((await priya.get(`${base}/pie-chart?by=status`)).total).toBeGreaterThan(100);
+    const v23 = (await priya.get(`/spaces/${SEED_SPACE}/versions`)).items.find((v: { name: string }) => v.name === '2.3');
+    expect(await priya.get(`${base}/version-report?versionId=${v23.id}`)).toMatchObject({ total: 5, done: 5, percentDone: 100 });
+    const release = await priya.get(`${base}/release-burndown?versionId=${v23.id}`);
+    expect(release.points[release.points.length - 1]).toMatchObject({ scope: expect.any(Number), remaining: 0 });
+    const epic = await db.selectFrom('work_items as i').innerJoin('work_types as t', 't.id', 'i.type_id').select('i.key').where('t.level', '=', 1).where('i.deleted_at', 'is', null).executeTakeFirstOrThrow();
+    const e = await priya.get(`${base}/epic-burndown?epicKey=${epic.key}`);
+    expect(e.points[e.points.length - 1].scope).toBeGreaterThan(20);
   });
 
   it('lets the demo complete the active sprint: nothing blocks, real open items move on (P-09, P-19)', async () => {

@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsEnum, IsInt, IsOptional, IsString, Length, Matches, Max, Min, ValidateNested } from 'class-validator';
-import { Trim } from '../common/dto-helpers';
+import { IsInt, IsOptional, IsString, Length, Matches, Max, Min, ValidateNested } from 'class-validator';
+import { EmptyAsAbsent, IsEnum, Trim } from '../common/dto-helpers';
 import { PageInfoDto, PageQueryDto } from '../common/pagination';
 import { UserSummaryDto } from '../users/users.dto';
 
@@ -48,7 +48,7 @@ export const FILTER_TABS = ['starred', 'mine', 'shared', 'all'] as const;
 
 export class FilterListQueryDto extends PageQueryDto {
   @ApiPropertyOptional({ enum: FILTER_TABS, enumName: 'FilterTab', default: 'mine', description: 'all is for site admins.' }) @IsOptional() @IsEnum(FILTER_TABS) tab: (typeof FILTER_TABS)[number] = 'mine';
-  @ApiPropertyOptional({ type: String, maxLength: 100 }) @IsOptional() @IsString() @Length(1, 100) search?: string;
+  @ApiPropertyOptional({ type: String, maxLength: 100 }) @EmptyAsAbsent() @IsOptional() @IsString() @Length(1, 100) search?: string;
   @ApiPropertyOptional({ type: Number, description: 'Shared with me: only this owner.' }) @IsOptional() @Type(() => Number) @IsInt() ownerId?: number;
 }
 

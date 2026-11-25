@@ -4,6 +4,83 @@ Owned by BE, read by FE (PLAN.md section 6.1). The newest entry comes first. Eve
 
 Each entry ends with the line `Contract: <hash>`, which `npm run openapi` prints. `npm run openapi:check` and `npm test` fail if `openapi.yaml` is out of date or the current contract has no entry.
 
+## 0.20.0 (QA-6 Gate 3 items)
+
+- **Validation messages name the allowed values** (DEF-027). Every enumerated field now says `{field} must be one of: a, b, c` (it used to end after the colon). Example: `GET /boards/{id}/reports/pie-chart?by=type` answers 400 with "by must be one of: status, statusCategory, assignee, reporter, priority, workType, component, fixVersion, label, resolution, epic, customField". The status code and error shape are unchanged.
+- **An empty `search=` means no search** (DEF-029) on every list that takes one (dashboards, saved filters, spaces, groups, users, workflows, custom fields), instead of 400.
+- **Burndown and burnup: `unestimated`** (marked: response grows). `{ count, keys }`: the work items in the sprint (now, or at completion) that have no value for the board's estimation statistic and count as 0, for the banner "{n} work items have no {statistic} and count as 0" (DEF-026). Always 0 for issue count. Sub-tasks have no story points of their own, so on a story points board they count here.
+- Seed (not a contract change): sprint work has story points, with a few items left unestimated; the sprints sit where the active one always has working days behind it (see `docs/RUN.md`).
+
+Contract: 78c1819a8548b7e3
+
+## 0.19.0 (fixes found by FE-15 and FE-16)
+
+- **Dashboards list 500 fixed.** `GET /dashboards?scope=shared&sort=recent` failed (a constant in ORDER BY). Every combination of `scope` (mine, shared), `sort` (name, recent) and `search` now answers 200; a test covers all of them.
+- **`SpaceSummaryDto.workload` has its own type** (marked: a schema rename). Its items are `SummaryWorkloadDto` (`assignee`, `count`), no longer the name `WorkloadDto`, which belongs to the Workload report (`rows`). Clients that cast one to the other can drop the cast. `GET /spaces/{key}/summary` is otherwise unchanged.
+- **Cumulative flow drill-through.** New `GET /boards/{id}/reports/cumulative-flow/items?date&columnId`: the work items in one band (a day and a column of the report), `count` equal to the band's count, `keys` up to 500 oldest first, `truncated`. It is separate from the report because keys for every band of every day cost seconds at 100,000 work items and make a large response.
+- **Pie chart order** (marked: order of `segments` changes). Slices come in the natural order of the field, not by size (general-reports.md 7): statuses in the board's column order (by category then id for a filter source), priorities and resolutions in their configured order, custom select fields in option order, everything else A to Z. The no-value slice comes last and is named by the field: "Unassigned", "No priority", "No component", "No fix version", "No labels", "No resolution", "No epic", "No {custom field}" (it was "None" or "Unresolved"). The Pie chart gadget shows the first seven in that order, then Other.
+
+Contract: ee8ee988e5e0b8bf
+
+## 0.18.0 (BE-17, dashboards and gadgets; report additions and rules)
+
+For FE-16 (dashboards) and FE-15 (reports). Additive; four figures change meaning, marked below. The rules the designer marked with a dagger are written down in `docs/api/reports-rules.md`.
+
+Dashboards (RP-04, P-69, P-72, P-73). Personal, several per person, shared view-only with one space or one group (no Everyone). A dashboard you cannot see is 404; one you can see but not change is 403 `DASHBOARD_VIEW_ONLY`. Site admins see no one else's dashboards, whether or not they are shared.
+- `GET /gadgets`: the catalogue of the six first gadgets (Filter results, Assigned to me, Sprint burndown, Created vs resolved, Pie chart, Recent activity) with each one's settings, and `maxGadgets` (20).
+- `GET /dashboards?scope=mine|shared&sort=name|recent&search`, `POST /dashboards`, `GET`, `PATCH`, `DELETE /dashboards/{id}`: name 1 to 80 and unique among yours ignoring case (409 `NAME_TAKEN`), description, layout (`one`, `two_equal`, `two_wide_left`, `two_wide_right`, `three`). The first dashboard is not made the default. `GET` also counts as viewing (for "by last viewed"). A layout with fewer columns folds the gadgets of the removed columns into the last, in order.
+- `PUT /dashboards/{id}/default` and `GET /me/default-dashboard`: the owner marks one of their own as the default, one at a time; For you reads it (`dashboard` is null when none).
+- `PUT /dashboards/{id}/sharing`: private, one space you belong to, or one group. Deleting a group makes dashboards shared with it private to their owners.
+- `POST /dashboards/{id}/copy`: anyone who can see a dashboard copies it into their own, private and not the default.
+- `POST /dashboards/{id}/gadgets` (placed at the top of the column with the fewest gadgets; settings may be partial, then `configured` is false), `PATCH` and `DELETE /dashboards/{id}/gadgets/{gadgetId}`, `PUT /dashboards/{id}/layout` (layout and every gadget's column and position together). `expectedUpdatedAt` on PATCH and layout gives 409 `DASHBOARD_CHANGED`. 409 `TOO_MANY_GADGETS` beyond 20.
+- `GET /dashboards/{id}/gadgets/{gadgetId}/data`: the gadget's data for the viewer, by the viewer's permissions and identity. `status` is `ok`, `needs_setup` or `unavailable` (the filter, board or sprint was deleted or cannot be seen: one answer for both, P-14). Exactly one of `filterResults`, `assigned`, `burndown`, `createdVsResolved`, `pie`, `activity` is present. Created vs resolved and Pie chart take a board or a saved filter as the source (a filter source has no segment queries and no full report).
+
+Reports meta (marked: response grows). Every report's `meta` gains `boardName`, `boardItemsOnly`, `lastColumnNotFinal`, `lastColumnNonFinalStatuses` (for the information banner when the board's last column holds a status that is not final, P-70) and `hiddenByBoardFilter` (version reports: how many of the version's items the board's filter leaves out).
+
+Reports, changed meaning (marked)
+- `addedEstimate` and `removedEstimate` of the burndown, burnup, epic and release points now include increases and decreases to the estimate of work that stayed (P-75), so start + added - removed - done = remaining.
+- `cycleMinutes` of the control chart now starts when a work item first left the board's first column (it was: first entered an In progress status). Items that went straight to a final status have 0.
+- Created vs resolved `resolved` and `resolvedKeys` count each entry into a final status, so reopened work counts again.
+
+Reports, added
+- Epic and release burndown: `sprints[]` (the state at the end of each sprint the work had, last 10) and `forecast` (`sprintsNeeded`, `averageDonePerSprint`, `sprintsUsed`, `remainingColumns`, and for an unreleased version `date`). Version report: `forecastDate`.
+- `GET /boards/{id}/reports/workload?sprintId`: limit to the open work in one sprint (Scrum boards).
+
+Seed: four demo dashboards; the history is spread over the weeks it belongs to; the weekend behaviour is in `docs/RUN.md`.
+
+Contract: a0de6e0a7a6a6e2a
+
+## 0.17.0 (BE-16, reports data API)
+
+For FE-15 (Reports tab) and, later, BE-17 gadgets. Additive: no existing endpoint or field changes. All routes are `GET /boards/{id}/reports...`, readable by anyone who can browse the space, counting only items the board's filter and the viewer's permissions allow (P-14, P-71). The board's estimation statistic (SC-20) is the unit (`meta.unit`: items, points or minutes). "Done" is a final status (P-70). Days are the viewer's local days (`meta.timeZone`). Every figure carries item keys for drill-through (RP-05); key lists are cut at 500 with `truncated`, and pie segments also carry a ready `query` for the search page.
+
+Every report starts with `meta: { boardId, statistic, unit, timeZone, generatedAt, warnings }`. `warnings` is empty when every figure is exact. It names anything the history could not answer (for example status changes recorded before ids were kept whose status was later renamed), never approximates silently.
+
+RP-01
+- `GET /boards/{id}/reports`: which reports the board offers (Scrum boards: Scrum and general; Kanban boards: general only, P-71), item, open and done counts, completed sprint count, the active sprint.
+
+RP-02, Scrum boards only (409 `NOT_A_SCRUM_BOARD` otherwise; 409 `SPRINT_NOT_STARTED` for a future sprint)
+- `GET .../completed-sprints?limit` (SC-17): closed sprints, newest first, with committed, completed and not completed counts.
+- `GET .../burndown?sprintId`: one point per calendar day from the start date to the later of the end date and the completion day: scope, completed, remaining at the end of the day, `addedEstimate` and `removedEstimate` (scope changes, P-71), item keys, and an ideal line that falls only on the board's working days (SC-21, non-working dates included). Days after now or completion are `actual: false` with null figures.
+- `GET .../burnup?sprintId`: the same points without the ideal line.
+- `GET .../sprint-report?sprintId`: committed (in the sprint when Start was pressed), added after the start, completed, not completed (moved on at completion or still open) and removed, each with totals and the items with their estimate at start and at end.
+- `GET .../velocity?limit` : committed and completed estimate of the last closed sprints, oldest first, with the average.
+- `GET .../epic-burndown?epicKey&from`: scope and completed work of an epic's children and their sub-tasks over time, replayed from parent history.
+- `GET .../release-burndown?versionId&from` and `GET .../version-report?versionId`: the same for the items with a fix version, replayed from fix version history, and the version's done, in progress and to do counts with every item.
+
+RP-03, every board
+- `GET .../cumulative-flow`, `.../control-chart`, `.../created-vs-resolved`, `.../average-age`, `.../time-tracking` take `days` (default 30), `from`, `to` (at most 366 days) and, where it makes sense, `groupBy=day|week|month`.
+- `GET .../workload`: open work per assignee (remaining time, original time, story points, unestimated), epics left out.
+- `GET .../pie-chart?by=status|statusCategory|assignee|reporter|priority|workType|component|fixVersion|label|resolution|epic|customField&customFieldId&scope=all|open`: segments with count, keys and a `query`.
+
+How the figures are made. Sprint membership comes from `sprint_items` (added and removed moments), the sprint's real start moment, status changes, and estimate changes from history. A sub-task is in a sprint while its parent is, from the day it exists (A-06). A done item is one in a final status at that moment, dated by the status change (which is its resolved time, P-20). An item deleted never appears; an archived one leaves a report when it was archived. The control chart and created vs resolved use each item's current resolved time, so an item reopened after resolution is not counted as resolved.
+
+Migration 0016 (history the reports need). `history.old_refs` and `new_refs` now hold the ids behind status, fix version and parent changes, so renaming a status or version no longer breaks old history; existing rows are filled from names. `sprints.started_at` records when a sprint really started (existing sprints from the audit log). Sprint dates are what people typed and can be backdated, so they cannot tell committed work from work added later.
+
+Known limits, so the numbers are not over-read: custom field estimates are replayed by the field's current name, so after renaming the estimate field its earlier changes are not matched and every day uses the current value (no warning can be given, because history cannot say that a name was an earlier name); sub-tasks that change parent mid-sprint are replayed with their current parent; a status or version renamed before this migration cannot be matched in older history.
+
+Contract: d57811826561a112
+
 ## 0.16.0 (preferences read, demo seed)
 
 For the frontend's page load: no more 404 in the console.

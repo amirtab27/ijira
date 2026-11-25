@@ -259,7 +259,7 @@ export class SprintsService {
       }
       await trx
         .updateTable('sprints')
-        .set({ state: 'active', start_date: dto.startDate, end_date: dto.endDate, name: dto.name ?? sprint.name, goal: dto.goal === undefined ? sprint.goal : dto.goal?.trim() ? dto.goal : null })
+        .set({ state: 'active', started_at: sql`now()`, start_date: dto.startDate, end_date: dto.endDate, name: dto.name ?? sprint.name, goal: dto.goal === undefined ? sprint.goal : dto.goal?.trim() ? dto.goal : null })
         .where('id', '=', id)
         .execute();
       await this.audit.record({ actorId: user.id, action: 'sprint.start', entity: 'sprint', entityId: id, detail: { start: dto.startDate, end: dto.endDate } }, trx);

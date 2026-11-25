@@ -103,9 +103,11 @@ export class GroupsService {
     await this.db.transaction().execute(async (trx) => {
       const g = await this.load(trx, id);
       const filters = await trx.updateTable('saved_filters').set({ sharing: 'private', share_group_id: null }).where('share_group_id', '=', id).returning('id').execute();
+      // Dashboards shared with the group become private to their owners too (P-73, as for filters).
+      const dashboards = await trx.updateTable('dashboards').set({ sharing: 'private', share_group_id: null }).where('share_group_id', '=', id).returning('id').execute();
       await trx.deleteFrom('user_group_members').where('group_id', '=', id).execute();
       await trx.updateTable('user_groups').set({ deleted_at: new Date() }).where('id', '=', id).execute();
-      await this.audit.record({ actorId: user.id, action: 'group.delete', entity: 'group', entityId: id, detail: { name: g.name, filtersMadePrivate: filters.length } }, trx);
+      await this.audit.record({ actorId: user.id, action: 'group.delete', entity: 'group', entityId: id, detail: { name: g.name, filtersMadePrivate: filters.length, dashboardsMadePrivate: dashboards.length } }, trx);
     });
   }
 

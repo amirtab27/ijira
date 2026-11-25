@@ -1,9 +1,9 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsEnum, IsInt, IsOptional, IsString, Length, Matches, Max, Min, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsInt, IsOptional, IsString, Length, Matches, Max, Min, ValidateNested } from 'class-validator';
 import { BoardDisplayDto } from '../boards/board-settings.dto';
 import { BoardCardDto } from '../boards/boards.dto';
-import { DATE_ONLY, OmitOnly, Trim } from '../common/dto-helpers';
+import { DATE_ONLY, IsEnum, OmitOnly, Trim } from '../common/dto-helpers';
 import { PageInfoDto, PageQueryDto } from '../common/pagination';
 import { UserSummaryDto } from '../users/users.dto';
 import { ItemStatusDto, ItemWorkTypeDto } from '../work-items/work-items.dto';

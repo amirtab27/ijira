@@ -93,7 +93,13 @@ describe('route access review (P-12)', () => {
 
     const url = (r: Route) => {
       let i = 0;
-      const query = r.label === 'GET /boards/:id/sprint-end' ? '?start=2026-11-02&weeks=1' : '';
+      const extra: Record<string, string> = {
+        'GET /boards/:id/sprint-end': '?start=2026-11-02&weeks=1',
+        'GET /boards/:id/reports/burndown': '?sprintId=1', 'GET /boards/:id/reports/burnup': '?sprintId=1', 'GET /boards/:id/reports/sprint-report': '?sprintId=1',
+        'GET /boards/:id/reports/epic-burndown': '?epicKey=AAA-1', 'GET /boards/:id/reports/release-burndown': '?versionId=1', 'GET /boards/:id/reports/version-report': '?versionId=1',
+        'GET /boards/:id/reports/pie-chart': '?by=status', 'GET /boards/:id/reports/cumulative-flow/items': '?date=2026-11-02&columnId=1',
+      };
+      const query = extra[r.label] ?? '';
       return '/api/v1' + r.path.replace(/:(\w+)/g, (_m, name: string) => {
         if (name === 'key' || name === 'spaceKey') return r.path.startsWith('/work-items') ? item.key : key;
         const id = i++;

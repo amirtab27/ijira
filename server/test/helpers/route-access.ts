@@ -5,9 +5,10 @@
  *
  *  self      any signed-in person; the data is their own or is not space data (lists filter by membership inside the service)
  *  space     checked against the space named in the path: a non-member must get 403 or 404 (P-14)
+ *  owned     a dashboard: its owner, and the space or group it is shared with, view-only; anyone else gets 404 (P-73). Tested in test/dashboards.test.ts
  *  resource  checked against the space that owns the item, board, sprint, comment, work log, attachment or page link
  */
-export type Access = 'self' | 'space' | 'resource';
+export type Access = 'self' | 'space' | 'resource' | 'owned';
 
 export const ROUTE_ACCESS: Record<string, Access> = {
   'GET /iql/metadata': 'self',
@@ -170,4 +171,36 @@ export const ROUTE_ACCESS: Record<string, Access> = {
   'GET /bulk-edit/jobs/:id': 'self',
   'GET /spaces/:key/work-types/:typeId/custom-fields': 'space',
   'PUT /spaces/:key/work-types/:typeId/custom-fields': 'space',
+  'GET /boards/:id/reports': 'resource',
+  'GET /boards/:id/reports/completed-sprints': 'resource',
+  'GET /boards/:id/reports/burndown': 'resource',
+  'GET /boards/:id/reports/burnup': 'resource',
+  'GET /boards/:id/reports/sprint-report': 'resource',
+  'GET /boards/:id/reports/velocity': 'resource',
+  'GET /boards/:id/reports/epic-burndown': 'resource',
+  'GET /boards/:id/reports/release-burndown': 'resource',
+  'GET /boards/:id/reports/version-report': 'resource',
+  'GET /boards/:id/reports/cumulative-flow': 'resource',
+  'GET /boards/:id/reports/cumulative-flow/items': 'resource',
+  'GET /boards/:id/reports/control-chart': 'resource',
+  'GET /boards/:id/reports/created-vs-resolved': 'resource',
+  'GET /boards/:id/reports/average-age': 'resource',
+  'GET /boards/:id/reports/time-tracking': 'resource',
+  'GET /boards/:id/reports/workload': 'resource',
+  'GET /boards/:id/reports/pie-chart': 'resource',
+  'GET /gadgets': 'self',
+  'GET /dashboards': 'self',
+  'GET /me/default-dashboard': 'self',
+  'POST /dashboards': 'self',
+  'GET /dashboards/:id': 'owned',
+  'PATCH /dashboards/:id': 'owned',
+  'DELETE /dashboards/:id': 'owned',
+  'PUT /dashboards/:id/sharing': 'owned',
+  'PUT /dashboards/:id/default': 'owned',
+  'POST /dashboards/:id/copy': 'owned',
+  'POST /dashboards/:id/gadgets': 'owned',
+  'PATCH /dashboards/:id/gadgets/:gadgetId': 'owned',
+  'DELETE /dashboards/:id/gadgets/:gadgetId': 'owned',
+  'PUT /dashboards/:id/layout': 'owned',
+  'GET /dashboards/:id/gadgets/:gadgetId/data': 'owned',
 };

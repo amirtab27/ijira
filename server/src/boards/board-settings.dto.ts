@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsEnum, IsInt, IsOptional, IsString, Length, Matches, Max, Min, ValidateNested } from 'class-validator';
-import { DATE_ONLY, OmitOnly, Trim } from '../common/dto-helpers';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsInt, IsOptional, IsString, Length, Matches, Max, Min, ValidateNested } from 'class-validator';
+import { DATE_ONLY, IsEnum, OmitOnly, Trim } from '../common/dto-helpers';
 import { UserSummaryDto } from '../users/users.dto';
 
 export const SWIMLANE_BASES = ['none', 'assignee', 'epic', 'subtask', 'queries'] as const;

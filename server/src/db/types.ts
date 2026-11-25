@@ -174,6 +174,39 @@ export interface CustomFieldValues {
   work_item_id: number;
 }
 
+export interface DashboardGadgets {
+  column_index: Generated<number>;
+  created_at: Generated<Timestamp>;
+  dashboard_id: number;
+  id: Generated<number>;
+  position: Generated<number>;
+  settings: Generated<Json>;
+  title: string | null;
+  type: string;
+  updated_at: Generated<Timestamp>;
+}
+
+export interface Dashboards {
+  created_at: Generated<Timestamp>;
+  deleted_at: Timestamp | null;
+  description: string | null;
+  id: Generated<number>;
+  is_default: Generated<boolean>;
+  layout: Generated<string>;
+  name: string;
+  owner_id: number;
+  share_group_id: number | null;
+  share_space_id: number | null;
+  sharing: Generated<string>;
+  updated_at: Generated<Timestamp>;
+}
+
+export interface DashboardViews {
+  dashboard_id: number;
+  user_id: number;
+  viewed_at: Generated<Timestamp>;
+}
+
 export interface DescriptionMentions {
   user_id: number;
   work_item_id: number;
@@ -183,7 +216,9 @@ export interface History {
   changed_at: Generated<Timestamp>;
   field: string;
   id: Generated<number>;
+  new_refs: number[] | null;
   new_value: string | null;
+  old_refs: number[] | null;
   old_value: string | null;
   user_id: number | null;
   work_item_id: number;
@@ -370,6 +405,7 @@ export interface Sprints {
   name: string;
   position: Generated<number>;
   start_date: string | null;
+  started_at: Timestamp | null;
   state: Generated<string>;
   updated_at: Generated<Timestamp>;
 }
@@ -577,6 +613,9 @@ export interface DB {
   custom_field_contexts: CustomFieldContexts;
   custom_field_values: CustomFieldValues;
   custom_fields: CustomFields;
+  dashboard_gadgets: DashboardGadgets;
+  dashboard_views: DashboardViews;
+  dashboards: Dashboards;
   description_mentions: DescriptionMentions;
   history: History;
   item_components: ItemComponents;

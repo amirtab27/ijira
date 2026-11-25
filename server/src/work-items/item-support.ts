@@ -3,7 +3,8 @@ import { ApiError } from '../common/api-error';
 import type { Database } from '../db/database.module';
 import { rankBetween } from '../common/rank';
 
-export type FieldChange = { field: string; old: string | null; new: string | null };
+/** oldRefs and newRefs name the rows behind old and new (status, versions, parent), so reports can replay history after renames (BE-16). */
+export type FieldChange = { field: string; old: string | null; new: string | null; oldRefs?: number[] | null; newRefs?: number[] | null };
 
 export type ItemRow = {
   id: number;
@@ -49,7 +50,7 @@ export async function recordHistory(db: Database, itemId: number, actorId: numbe
   if (changes.length === 0) return;
   await db
     .insertInto('history')
-    .values(changes.map((c) => ({ work_item_id: itemId, user_id: actorId, field: c.field, old_value: c.old, new_value: c.new })))
+    .values(changes.map((c) => ({ work_item_id: itemId, user_id: actorId, field: c.field, old_value: c.old, new_value: c.new, old_refs: c.oldRefs ?? null, new_refs: c.newRefs ?? null })))
     .execute();
 }
 

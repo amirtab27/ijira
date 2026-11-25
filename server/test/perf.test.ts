@@ -76,6 +76,18 @@ describe.skipIf(!process.env.PERF)(`response times at ${ITEMS} work items (P-12)
       query: { kind: 'RawNode' } as never,
       queryId: { queryId: 'perf-load' } as never,
     } as never);
+    // History for the reports: items spread over 60 days of creation, and each finished item's move to Done (BE-16).
+    await db.executeQuery({
+      sql: `UPDATE work_items SET created_at = now() - make_interval(days => 60 - (id % 60)) WHERE space_id = (SELECT id FROM spaces WHERE key = $1)`,
+      parameters: [spaceKey], query: { kind: 'RawNode' } as never, queryId: { queryId: 'perf-created' } as never,
+    } as never);
+    await db.executeQuery({
+      sql: `INSERT INTO history (work_item_id, user_id, field, old_value, new_value, old_refs, new_refs, changed_at)
+            SELECT i.id, i.reporter_id, 'status', 'To Do', s.name, ARRAY[(SELECT id FROM statuses WHERE name = 'To Do')], ARRAY[s.id], i.resolved_at
+            FROM work_items i JOIN statuses s ON s.id = i.status_id WHERE i.space_id = (SELECT id FROM spaces WHERE key = $1) AND i.resolved_at IS NOT NULL`,
+      parameters: [spaceKey], query: { kind: 'RawNode' } as never, queryId: { queryId: 'perf-history' } as never,
+    } as never);
+    await db.executeQuery({ sql: 'ANALYZE history', parameters: [], query: { kind: 'RawNode' } as never, queryId: { queryId: 'perf-analyze-h' } as never } as never);
     await db.updateTable('spaces').set({ next_number: ITEMS + 1 }).where('key', '=', spaceKey).execute();
     await db.executeQuery({ sql: 'ANALYZE work_items', parameters: [], query: { kind: 'RawNode' } as never, queryId: { queryId: 'perf-analyze' } as never } as never);
   }, 600_000);
@@ -102,6 +114,19 @@ describe.skipIf(!process.env.PERF)(`response times at ${ITEMS} work items (P-12)
     await timed('search: key jump', () => agent.get('/api/v1/search').query({ q: `${spaceKey}-77777` }), 1000);
     await timed('search: partial summary', () => agent.get('/api/v1/search').query({ q: 'rch ran' }), 1000);
     await timed('search: person', () => agent.get('/api/v1/search').query({ q: 'perf' }), 1000);
+  });
+
+  it('serves the reports quickly (BE-16, N-PERF)', async () => {
+    const r = (path: string, query: Record<string, string> = {}) => () => agent.get(`/api/v1/boards/${boardId}/reports${path}`).query(query);
+    await timed('report: summary', r(''), 2000);
+    await timed('report: cumulative flow 60 days', r('/cumulative-flow', { days: '60' }), 2000);
+    await timed('report: created vs resolved 60 days', r('/created-vs-resolved', { days: '60' }), 2000);
+    await timed('report: average age 60 days', r('/average-age', { days: '60' }), 2000);
+    await timed('report: control chart 60 days', r('/control-chart', { days: '60' }), 2000);
+    await timed('report: time tracking', r('/time-tracking', { days: '60' }), 2000);
+    await timed('report: workload', r('/workload'), 2000);
+    await timed('report: pie by status', r('/pie-chart', { by: 'status' }), 2000);
+    await timed('report: pie by assignee', r('/pie-chart', { by: 'assignee' }), 2000);
   });
 
   it('runs query-language searches quickly (SE-03)', async () => {

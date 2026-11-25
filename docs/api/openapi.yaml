@@ -9634,6 +9634,1796 @@ paths:
       summary: Which custom fields a work type shows, which are required, and their order. Administer space
       tags:
         - custom-fields
+  /api/v1/boards/{id}/reports:
+    get:
+      description: >-
+        Visible to anyone who can browse the space; only items the viewer may see are counted (P-71). "Done" is a final
+        status (P-70). Figures follow the board's estimation statistic (SC-20). Every figure carries item keys for
+        drill-through (RP-05).
+      operationId: getReportSummary
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportSummaryDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: 'The Reports tab summary: which reports the board offers, and headline counts (RP-01)'
+      tags:
+        - reports
+  /api/v1/boards/{id}/reports/completed-sprints:
+    get:
+      description: >-
+        Scrum boards only (409 NOT_A_SCRUM_BOARD). Visible to anyone who can browse the space; only items the viewer may
+        see are counted (P-71). "Done" is a final status (P-70). Figures follow the board's estimation statistic
+        (SC-20). Every figure carries item keys for drill-through (RP-05).
+      operationId: getCompletedSprints
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+        - name: limit
+          required: false
+          in: query
+          schema:
+            minimum: 1
+            maximum: 100
+            default: 20
+            type: number
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompletedSprintListDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Closed sprints with committed, completed and not completed counts, newest first (SC-17)
+      tags:
+        - reports
+  /api/v1/boards/{id}/reports/burndown:
+    get:
+      description: >-
+        Scrum boards only. 409 SPRINT_NOT_STARTED for a future sprint. Scope added after the sprint started shows as
+        addedEstimate and in scope. Visible to anyone who can browse the space; only items the viewer may see are
+        counted (P-71). "Done" is a final status (P-70). Figures follow the board's estimation statistic (SC-20). Every
+        figure carries item keys for drill-through (RP-05).
+      operationId: getBurndown
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+        - name: sprintId
+          required: true
+          in: query
+          schema:
+            type: number
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SprintSeriesDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: >-
+        Sprint burndown: remaining estimate at the end of each day, with scope changes and an ideal line over the
+        board's working days (SC-21)
+      tags:
+        - reports
+  /api/v1/boards/{id}/reports/burnup:
+    get:
+      description: >-
+        Same points as the burndown, without the ideal line. Visible to anyone who can browse the space; only items the
+        viewer may see are counted (P-71). "Done" is a final status (P-70). Figures follow the board's estimation
+        statistic (SC-20). Every figure carries item keys for drill-through (RP-05).
+      operationId: getBurnup
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+        - name: sprintId
+          required: true
+          in: query
+          schema:
+            type: number
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SprintSeriesDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: 'Sprint burnup: scope and completed work at the end of each day'
+      tags:
+        - reports
+  /api/v1/boards/{id}/reports/sprint-report:
+    get:
+      description: >-
+        Works for active and closed sprints, including the WF-08/11 check of the last column. Visible to anyone who can
+        browse the space; only items the viewer may see are counted (P-71). "Done" is a final status (P-70). Figures
+        follow the board's estimation statistic (SC-20). Every figure carries item keys for drill-through (RP-05).
+      operationId: getSprintReport
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+        - name: sprintId
+          required: true
+          in: query
+          schema:
+            type: number
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SprintReportDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: 'Sprint report: committed, added, completed, not completed and removed work, with the items'
+      tags:
+        - reports
+  /api/v1/boards/{id}/reports/velocity:
+    get:
+      description: >-
+        Visible to anyone who can browse the space; only items the viewer may see are counted (P-71). "Done" is a final
+        status (P-70). Figures follow the board's estimation statistic (SC-20). Every figure carries item keys for
+        drill-through (RP-05).
+      operationId: getVelocity
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+        - name: limit
+          required: false
+          in: query
+          schema:
+            minimum: 1
+            maximum: 20
+            default: 7
+            type: number
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VelocityDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: 'Velocity: committed and completed estimate of the last closed sprints, oldest first'
+      tags:
+        - reports
+  /api/v1/boards/{id}/reports/epic-burndown:
+    get:
+      description: >-
+        Children are replayed from parent history, so work moved in or out of the epic shows when it happened. Visible
+        to anyone who can browse the space; only items the viewer may see are counted (P-71). "Done" is a final status
+        (P-70). Figures follow the board's estimation statistic (SC-20). Every figure carries item keys for
+        drill-through (RP-05).
+      operationId: getEpicBurndown
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+        - name: epicKey
+          required: true
+          in: query
+          schema:
+            example: PTB-1
+            type: string
+        - name: from
+          required: false
+          in: query
+          description: First day; default the epic's creation day, at most 366 days back.
+          schema:
+            example: '2026-10-01'
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScopeSeriesDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: 'Epic burndown: scope and completed work of an epic''s children and their sub-tasks, day by day'
+      tags:
+        - reports
+  /api/v1/boards/{id}/reports/release-burndown:
+    get:
+      description: >-
+        Membership is replayed from fix version history. Visible to anyone who can browse the space; only items the
+        viewer may see are counted (P-71). "Done" is a final status (P-70). Figures follow the board's estimation
+        statistic (SC-20). Every figure carries item keys for drill-through (RP-05).
+      operationId: getReleaseBurndown
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+        - name: versionId
+          required: true
+          in: query
+          schema:
+            type: number
+        - name: from
+          required: false
+          in: query
+          description: First day; default the version's start date or its first item, at most 366 days back.
+          schema:
+            example: '2026-10-01'
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScopeSeriesDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: 'Release burndown: scope and completed work of the items with a fix version, day by day'
+      tags:
+        - reports
+  /api/v1/boards/{id}/reports/version-report:
+    get:
+      description: >-
+        Visible to anyone who can browse the space; only items the viewer may see are counted (P-71). "Done" is a final
+        status (P-70). Figures follow the board's estimation statistic (SC-20). Every figure carries item keys for
+        drill-through (RP-05).
+      operationId: getVersionReport
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+        - name: versionId
+          required: true
+          in: query
+          schema:
+            type: number
+        - name: from
+          required: false
+          in: query
+          description: First day; default the version's start date or its first item, at most 366 days back.
+          schema:
+            example: '2026-10-01'
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VersionReportDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: 'Version report: what is done, in progress and to do in a version, with the items'
+      tags:
+        - reports
+  /api/v1/boards/{id}/reports/cumulative-flow:
+    get:
+      description: >-
+        Visible to anyone who can browse the space; only items the viewer may see are counted (P-71). "Done" is a final
+        status (P-70). Figures follow the board's estimation statistic (SC-20). Every figure carries item keys for
+        drill-through (RP-05).
+      operationId: getCumulativeFlow
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+        - name: days
+          required: false
+          in: query
+          description: Days back from today when from is not given.
+          schema:
+            minimum: 1
+            maximum: 366
+            default: 30
+            type: number
+        - name: from
+          required: false
+          in: query
+          schema:
+            example: '2026-10-01'
+            type: string
+        - name: to
+          required: false
+          in: query
+          description: Default today.
+          schema:
+            example: '2026-11-17'
+            type: string
+        - name: groupBy
+          required: false
+          in: query
+          schema:
+            $ref: '#/components/schemas/ReportGroupBy'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CumulativeFlowDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: 'Cumulative flow: items per board column at the end of each day'
+      tags:
+        - reports
+  /api/v1/boards/{id}/reports/cumulative-flow/items:
+    get:
+      description: >-
+        The count equals that band's count in the cumulative flow. Visible to anyone who can browse the space; only
+        items the viewer may see are counted (P-71). "Done" is a final status (P-70). Figures follow the board's
+        estimation statistic (SC-20). Every figure carries item keys for drill-through (RP-05).
+      operationId: getCumulativeFlowItems
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+        - name: date
+          required: true
+          in: query
+          description: A day in the last 366 days, not in the future.
+          schema:
+            example: '2026-11-04'
+            type: string
+        - name: columnId
+          required: true
+          in: query
+          description: A column of the board, from the cumulative flow's columns.
+          schema:
+            type: number
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FlowItemsDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: 'The work items in one band of the cumulative flow: a day and a column (RP-05)'
+      tags:
+        - reports
+  /api/v1/boards/{id}/reports/control-chart:
+    get:
+      description: >-
+        Visible to anyone who can browse the space; only items the viewer may see are counted (P-71). "Done" is a final
+        status (P-70). Figures follow the board's estimation statistic (SC-20). Every figure carries item keys for
+        drill-through (RP-05).
+      operationId: getControlChart
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+        - name: days
+          required: false
+          in: query
+          description: Days back from today when from is not given.
+          schema:
+            minimum: 1
+            maximum: 366
+            default: 30
+            type: number
+        - name: from
+          required: false
+          in: query
+          schema:
+            example: '2026-10-01'
+            type: string
+        - name: to
+          required: false
+          in: query
+          description: Default today.
+          schema:
+            example: '2026-11-17'
+            type: string
+        - name: groupBy
+          required: false
+          in: query
+          schema:
+            $ref: '#/components/schemas/ReportGroupBy'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ControlChartDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: 'Control chart: lead and cycle time of items resolved in the period, with mean, median and deviation'
+      tags:
+        - reports
+  /api/v1/boards/{id}/reports/created-vs-resolved:
+    get:
+      description: >-
+        Visible to anyone who can browse the space; only items the viewer may see are counted (P-71). "Done" is a final
+        status (P-70). Figures follow the board's estimation statistic (SC-20). Every figure carries item keys for
+        drill-through (RP-05).
+      operationId: getCreatedVsResolved
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+        - name: days
+          required: false
+          in: query
+          description: Days back from today when from is not given.
+          schema:
+            minimum: 1
+            maximum: 366
+            default: 30
+            type: number
+        - name: from
+          required: false
+          in: query
+          schema:
+            example: '2026-10-01'
+            type: string
+        - name: to
+          required: false
+          in: query
+          description: Default today.
+          schema:
+            example: '2026-11-17'
+            type: string
+        - name: groupBy
+          required: false
+          in: query
+          schema:
+            $ref: '#/components/schemas/ReportGroupBy'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatedVsResolvedDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: 'Created vs resolved: items created and resolved per day, week or month'
+      tags:
+        - reports
+  /api/v1/boards/{id}/reports/average-age:
+    get:
+      description: >-
+        Visible to anyone who can browse the space; only items the viewer may see are counted (P-71). "Done" is a final
+        status (P-70). Figures follow the board's estimation statistic (SC-20). Every figure carries item keys for
+        drill-through (RP-05).
+      operationId: getAverageAge
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+        - name: days
+          required: false
+          in: query
+          description: Days back from today when from is not given.
+          schema:
+            minimum: 1
+            maximum: 366
+            default: 30
+            type: number
+        - name: from
+          required: false
+          in: query
+          schema:
+            example: '2026-10-01'
+            type: string
+        - name: to
+          required: false
+          in: query
+          description: Default today.
+          schema:
+            example: '2026-11-17'
+            type: string
+        - name: groupBy
+          required: false
+          in: query
+          schema:
+            $ref: '#/components/schemas/ReportGroupBy'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AverageAgeDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Average age of the items that were open at the end of each day, week or month
+      tags:
+        - reports
+  /api/v1/boards/{id}/reports/time-tracking:
+    get:
+      description: >-
+        Visible to anyone who can browse the space; only items the viewer may see are counted (P-71). "Done" is a final
+        status (P-70). Figures follow the board's estimation statistic (SC-20). Every figure carries item keys for
+        drill-through (RP-05).
+      operationId: getTimeTrackingReport
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+        - name: days
+          required: false
+          in: query
+          description: Days back from today when from is not given.
+          schema:
+            minimum: 1
+            maximum: 366
+            default: 30
+            type: number
+        - name: from
+          required: false
+          in: query
+          schema:
+            example: '2026-10-01'
+            type: string
+        - name: to
+          required: false
+          in: query
+          description: Default today.
+          schema:
+            example: '2026-11-17'
+            type: string
+        - name: groupBy
+          required: false
+          in: query
+          schema:
+            $ref: '#/components/schemas/ReportGroupBy'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TimeTrackingDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: 'Time tracking: original, remaining and logged time of the items that had work logged in the period'
+      tags:
+        - reports
+  /api/v1/boards/{id}/reports/workload:
+    get:
+      description: >-
+        Visible to anyone who can browse the space; only items the viewer may see are counted (P-71). "Done" is a final
+        status (P-70). Figures follow the board's estimation statistic (SC-20). Every figure carries item keys for
+        drill-through (RP-05).
+      operationId: getUserWorkload
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+        - name: sprintId
+          required: false
+          in: query
+          description: 'Scrum boards: only the open work in this sprint (its current members).'
+          schema:
+            type: number
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkloadDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: 'User workload: open work per assignee, with remaining time and story points'
+      tags:
+        - reports
+  /api/v1/boards/{id}/reports/pie-chart:
+    get:
+      description: >-
+        Visible to anyone who can browse the space; only items the viewer may see are counted (P-71). "Done" is a final
+        status (P-70). Figures follow the board's estimation statistic (SC-20). Every figure carries item keys for
+        drill-through (RP-05).
+      operationId: getPieChart
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+        - name: by
+          required: true
+          in: query
+          schema:
+            $ref: '#/components/schemas/PieField'
+        - name: customFieldId
+          required: false
+          in: query
+          description: 'Required for by=customField: a select, multiselect, checkbox, user, text, number or date custom field.'
+          schema:
+            type: number
+        - name: scope
+          required: false
+          in: query
+          description: open leaves out items in a final status.
+          schema:
+            default: all
+            type: string
+            enum:
+              - all
+              - open
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PieChartDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: >-
+        Pie chart: the board's items grouped by status, assignee, priority, type, component, version, label, resolution,
+        epic or a custom field
+      tags:
+        - reports
+  /api/v1/gadgets:
+    get:
+      description: Any signed-in person. The picker shows exactly this list.
+      operationId: getGadgetCatalogue
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GadgetCatalogueDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: The gadgets that exist, with their settings (P-72)
+      tags:
+        - dashboards
+  /api/v1/dashboards:
+    get:
+      description: >-
+        Dashboards are personal. Sharing with one space or group is view-only (P-73). Site admins see no one else's
+        dashboards. A dashboard you cannot see is 404; one you can see but not change is 403 DASHBOARD_VIEW_ONLY.
+      operationId: listDashboards
+      parameters:
+        - name: cursor
+          required: false
+          in: query
+          description: Opaque; pass back nextCursor from the previous page.
+          schema:
+            type: string
+        - name: limit
+          required: false
+          in: query
+          schema:
+            minimum: 1
+            maximum: 200
+            default: 50
+            type: number
+        - name: scope
+          required: false
+          in: query
+          description: >-
+            mine: dashboards you own. shared: dashboards other people shared with a space or group you belong to. Site
+            admins see no one else's dashboards (P-73).
+          schema:
+            default: mine
+            type: string
+            enum:
+              - mine
+              - shared
+        - name: sort
+          required: false
+          in: query
+          description: 'recent: mine puts the default first, then last viewed; shared by last viewed. No cursor.'
+          schema:
+            default: name
+            type: string
+            enum:
+              - name
+              - recent
+        - name: search
+          required: false
+          in: query
+          schema:
+            maxLength: 100
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardListDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Your dashboards, or the ones shared with you (RP-04)
+      tags:
+        - dashboards
+    post:
+      description: 409 NAME_TAKEN when you already have one with this name (ignoring case).
+      operationId: createDashboard
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateDashboardDto'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Create a dashboard. It is never made the default automatically
+      tags:
+        - dashboards
+  /api/v1/me/default-dashboard:
+    get:
+      description: 200 with dashboard null when you have not marked one.
+      operationId: getDefaultDashboard
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DefaultDashboardDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Your default dashboard with its gadgets, for For you (P-73)
+      tags:
+        - dashboards
+  /api/v1/dashboards/{id}:
+    get:
+      description: >-
+        Dashboards are personal. Sharing with one space or group is view-only (P-73). Site admins see no one else's
+        dashboards. A dashboard you cannot see is 404; one you can see but not change is 403 DASHBOARD_VIEW_ONLY.
+      operationId: getDashboard
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: A dashboard with its gadgets and layout; opening it counts as viewing it
+      tags:
+        - dashboards
+    patch:
+      description: >-
+        A layout with fewer columns folds the gadgets of the removed columns into the last, in order. 409
+        DASHBOARD_CHANGED when expectedUpdatedAt is stale. Dashboards are personal. Sharing with one space or group is
+        view-only (P-73). Site admins see no one else's dashboards. A dashboard you cannot see is 404; one you can see
+        but not change is 403 DASHBOARD_VIEW_ONLY.
+      operationId: updateDashboard
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateDashboardDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Rename, describe or change the layout of your own dashboard
+      tags:
+        - dashboards
+    delete:
+      description: >-
+        Dashboards are personal. Sharing with one space or group is view-only (P-73). Site admins see no one else's
+        dashboards. A dashboard you cannot see is 404; one you can see but not change is 403 DASHBOARD_VIEW_ONLY.
+      operationId: deleteDashboard
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      responses:
+        '204':
+          description: ''
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Delete your own dashboard; everyone it was shared with loses it. Deleting the default clears the default
+      tags:
+        - dashboards
+  /api/v1/dashboards/{id}/sharing:
+    put:
+      description: >-
+        Going private removes access at once: viewers get 404 on their next request. Dashboards are personal. Sharing
+        with one space or group is view-only (P-73). Site admins see no one else's dashboards. A dashboard you cannot
+        see is 404; one you can see but not change is 403 DASHBOARD_VIEW_ONLY.
+      operationId: setDashboardSharing
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetSharingDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Share your dashboard, view-only, with one space you belong to or one group; or make it private again
+      tags:
+        - dashboards
+  /api/v1/dashboards/{id}/default:
+    put:
+      description: >-
+        Dashboards are personal. Sharing with one space or group is view-only (P-73). Site admins see no one else's
+        dashboards. A dashboard you cannot see is 404; one you can see but not change is 403 DASHBOARD_VIEW_ONLY.
+      operationId: setDashboardDefault
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetDefaultDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Mark your own dashboard as your default (one at a time) or clear it
+      tags:
+        - dashboards
+  /api/v1/dashboards/{id}/copy:
+    post:
+      description: >-
+        Dashboards are personal. Sharing with one space or group is view-only (P-73). Site admins see no one else's
+        dashboards. A dashboard you cannot see is 404; one you can see but not change is 403 DASHBOARD_VIEW_ONLY.
+      operationId: copyDashboard
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CopyDashboardDto'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: 'Copy a dashboard you can see into your own: private, not the default, same gadgets'
+      tags:
+        - dashboards
+  /api/v1/dashboards/{id}/gadgets:
+    post:
+      description: >-
+        Settings may be empty or partial: the gadget then has configured false and its data says needs_setup. 409
+        TOO_MANY_GADGETS beyond 20. Dashboards are personal. Sharing with one space or group is view-only (P-73). Site
+        admins see no one else's dashboards. A dashboard you cannot see is 404; one you can see but not change is 403
+        DASHBOARD_VIEW_ONLY.
+      operationId: addGadget
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddGadgetDto'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GadgetDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Add a gadget at the top of the column with the fewest gadgets
+      tags:
+        - dashboards
+  /api/v1/dashboards/{id}/gadgets/{gadgetId}:
+    patch:
+      description: >-
+        Dashboards are personal. Sharing with one space or group is view-only (P-73). Site admins see no one else's
+        dashboards. A dashboard you cannot see is 404; one you can see but not change is 403 DASHBOARD_VIEW_ONLY.
+      operationId: updateGadget
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+        - name: gadgetId
+          required: true
+          in: path
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateGadgetDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GadgetDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: 'Configure a gadget: its title and its settings, required ones included'
+      tags:
+        - dashboards
+    delete:
+      description: >-
+        Dashboards are personal. Sharing with one space or group is view-only (P-73). Site admins see no one else's
+        dashboards. A dashboard you cannot see is 404; one you can see but not change is 403 DASHBOARD_VIEW_ONLY.
+      operationId: removeGadget
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+        - name: gadgetId
+          required: true
+          in: path
+          schema:
+            type: number
+      responses:
+        '204':
+          description: ''
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Remove a gadget from your dashboard
+      tags:
+        - dashboards
+  /api/v1/dashboards/{id}/layout:
+    put:
+      description: >-
+        columns lists gadget ids per column and must name every gadget once. 409 DASHBOARD_CHANGED when
+        expectedUpdatedAt is stale. Dashboards are personal. Sharing with one space or group is view-only (P-73). Site
+        admins see no one else's dashboards. A dashboard you cannot see is 404; one you can see but not change is 403
+        DASHBOARD_VIEW_ONLY.
+      operationId: saveDashboardLayout
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveLayoutDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict with current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Save the layout and every gadget's column and position together (edit mode)
+      tags:
+        - dashboards
+  /api/v1/dashboards/{id}/gadgets/{gadgetId}/data:
+    get:
+      description: >-
+        status is ok, needs_setup (a required setting is missing) or unavailable (the filter, board or sprint was
+        deleted or the viewer cannot see it; the same answer either way, P-14). One gadget failing never affects
+        another. Dashboards are personal. Sharing with one space or group is view-only (P-73). Site admins see no one
+        else's dashboards. A dashboard you cannot see is 404; one you can see but not change is 403 DASHBOARD_VIEW_ONLY.
+      operationId: getGadgetData
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+        - name: gadgetId
+          required: true
+          in: path
+          schema:
+            type: number
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GadgetDataDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not found, or not visible to this user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: 'The data of one gadget, for the viewer: their permissions and, for Assigned to me, their own items'
+      tags:
+        - dashboards
 info:
   title: iJIRA API
   description: >-
@@ -9656,7 +11446,7 @@ info:
 
     - Durations: whole minutes. Where a person types the value, the request may carry the text form, such as 2w 4d 6h
     45m.
-  version: 0.16.0
+  version: 0.20.0
   contact: {}
 tags: []
 servers: []
@@ -16106,7 +17896,7 @@ components:
       required:
         - workType
         - count
-    WorkloadDto:
+    SummaryWorkloadDto:
       type: object
       properties:
         assignee:
@@ -16149,7 +17939,7 @@ components:
           description: Top 10 people by open items, "Unassigned" last.
           type: array
           items:
-            $ref: '#/components/schemas/WorkloadDto'
+            $ref: '#/components/schemas/SummaryWorkloadDto'
         otherPeople:
           type: number
           description: People beyond the top 10 ("Other ({n} people)").
@@ -16961,6 +18751,1902 @@ components:
             $ref: '#/components/schemas/TypeFieldInputDto'
       required:
         - fields
+    ReportUnit:
+      type: string
+      enum:
+        - items
+        - points
+        - minutes
+      description: >-
+        items for issue count, points for story points and numeric custom fields, minutes for the original time
+        estimate.
+    ReportMetaDto:
+      type: object
+      properties:
+        boardId:
+          type: number
+        statistic:
+          type: string
+          enum:
+            - original_estimate
+            - story_points
+            - issue_count
+            - custom_field
+          description: The board's estimation statistic (SC-20) that the figures follow (P-71).
+        unit:
+          description: >-
+            items for issue count, points for story points and numeric custom fields, minutes for the original time
+            estimate.
+          allOf:
+            - $ref: '#/components/schemas/ReportUnit'
+        timeZone:
+          type: string
+          example: Europe/Berlin
+          description: Days are the viewer's local days.
+        generatedAt:
+          type: string
+          format: date-time
+        boardName:
+          type: string
+          description: The board the figures are about; empty for a dashboard gadget fed by a saved filter.
+        boardItemsOnly:
+          type: boolean
+          description: >-
+            True when the figures cover only this board's items (its filter), which is every board report. Versions are
+            space-wide, so a version report shows only the version's items on this board (see hiddenByBoardFilter).
+        lastColumnNotFinal:
+          type: boolean
+          description: >-
+            The board's last column holds a status that is not final. Reports count done as a final status (P-70), so
+            such a board needs the information banner: "{status} is in the last column but isn't final, so its work
+            items aren't counted as done in reports." The sprint report and Complete sprint follow the last column
+            instead (WF-11).
+        lastColumnNonFinalStatuses:
+          description: >-
+            Names of the non-final statuses in the last column, for the banner text. Empty when lastColumnNotFinal is
+            false.
+          type: array
+          items:
+            type: string
+        hiddenByBoardFilter:
+          type:
+            - number
+            - 'null'
+          description: >-
+            Version reports only: how many items carry the version but are left out because the board's filter does not
+            show them ("Showing work items on {boardName} only."). Null on every other report.
+        warnings:
+          description: >-
+            Things the history could not answer exactly, in words. Empty when every figure is exact. Never silently
+            approximated.
+          type: array
+          items:
+            type: string
+      required:
+        - boardId
+        - statistic
+        - unit
+        - timeZone
+        - generatedAt
+        - boardName
+        - boardItemsOnly
+        - lastColumnNotFinal
+        - lastColumnNonFinalStatuses
+        - hiddenByBoardFilter
+        - warnings
+    ReportEntryDto:
+      type: object
+      properties:
+        id:
+          type: string
+          example: burndown
+        name:
+          type: string
+        group:
+          type: string
+          enum:
+            - scrum
+            - general
+        count:
+          type:
+            - number
+            - 'null'
+          description: A headline count for the summary view, where one applies.
+      required:
+        - id
+        - name
+        - group
+        - count
+    ReportSprintDto:
+      type: object
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+        goal:
+          type:
+            - string
+            - 'null'
+        state:
+          allOf:
+            - $ref: '#/components/schemas/SprintState'
+        startDate:
+          type:
+            - string
+            - 'null'
+          example: '2026-11-02'
+        endDate:
+          type:
+            - string
+            - 'null'
+          example: '2026-11-06'
+        startedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+          description: The moment Start was pressed; scope added after it is a scope change.
+        completedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+      required:
+        - id
+        - name
+        - goal
+        - state
+        - startDate
+        - endDate
+        - startedAt
+        - completedAt
+    ReportSummaryDto:
+      type: object
+      properties:
+        meta:
+          $ref: '#/components/schemas/ReportMetaDto'
+        boardType:
+          type: string
+          enum:
+            - scrum
+            - kanban
+        reports:
+          description: 'Reports this board offers: Scrum boards RP-02 and RP-03, Kanban RP-03 only (P-71).'
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportEntryDto'
+        itemCount:
+          type: number
+          description: Items on the board.
+        openCount:
+          type: number
+        doneCount:
+          type: number
+        completedSprintCount:
+          type: number
+        activeSprint:
+          description: The active sprint, Scrum only.
+          type:
+            - object
+            - 'null'
+          allOf:
+            - $ref: '#/components/schemas/ReportSprintDto'
+      required:
+        - meta
+        - boardType
+        - reports
+        - itemCount
+        - openCount
+        - doneCount
+        - completedSprintCount
+        - activeSprint
+    CompletedSprintDto:
+      type: object
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+        goal:
+          type:
+            - string
+            - 'null'
+        state:
+          allOf:
+            - $ref: '#/components/schemas/SprintState'
+        startDate:
+          type:
+            - string
+            - 'null'
+          example: '2026-11-02'
+        endDate:
+          type:
+            - string
+            - 'null'
+          example: '2026-11-06'
+        startedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+          description: The moment Start was pressed; scope added after it is a scope change.
+        completedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        committedCount:
+          type: number
+        completedCount:
+          type: number
+        notCompletedCount:
+          type: number
+        completedEstimate:
+          type: number
+      required:
+        - id
+        - name
+        - goal
+        - state
+        - startDate
+        - endDate
+        - startedAt
+        - completedAt
+        - committedCount
+        - completedCount
+        - notCompletedCount
+        - completedEstimate
+    CompletedSprintListDto:
+      type: object
+      properties:
+        meta:
+          $ref: '#/components/schemas/ReportMetaDto'
+        items:
+          description: Newest first (SC-17). Membership stays queryable through the sprint report.
+          type: array
+          items:
+            $ref: '#/components/schemas/CompletedSprintDto'
+      required:
+        - meta
+        - items
+    UnestimatedDto:
+      type: object
+      properties:
+        count:
+          type: number
+          description: >-
+            Work items in the sprint (now, or at completion) with no value for the board's estimation statistic. They
+            count as 0. Always 0 when the statistic is issue count.
+        keys:
+          description: Their keys, for the "Show them" link.
+          type: array
+          items:
+            type: string
+      required:
+        - count
+        - keys
+    SprintPointDto:
+      type: object
+      properties:
+        date:
+          type: string
+          example: '2026-11-04'
+        working:
+          type: boolean
+          description: A working day of the board (SC-21). The ideal line only falls on these.
+        actual:
+          type: boolean
+          description: 'False for days after now (or after completion): the figures are null.'
+        scope:
+          type:
+            - number
+            - 'null'
+          description: Estimate in the sprint at the end of the day.
+        completed:
+          type:
+            - number
+            - 'null'
+          description: Estimate of items in a final status at the end of the day (P-70).
+        remaining:
+          type:
+            - number
+            - 'null'
+          description: scope minus completed.
+        ideal:
+          type:
+            - number
+            - 'null'
+          description: Ideal remaining at the end of the day; only working days make it fall. Null when the series has no ideal.
+        addedEstimate:
+          type: number
+          description: >-
+            Estimate added to the sprint during the day, including increases to the estimate of work already in it
+            (P-75).
+        removedEstimate:
+          type: number
+          description: Estimate removed from the sprint during the day, including decreases to the estimate of work that stayed.
+        remainingKeys:
+          description: Items in the sprint and not done at the end of the day (drill-through).
+          type: array
+          items:
+            type: string
+        completedKeys:
+          description: Items in a final status at the end of the day.
+          type: array
+          items:
+            type: string
+        addedKeys:
+          description: Items added during the day.
+          type: array
+          items:
+            type: string
+        removedKeys:
+          description: Items removed during the day.
+          type: array
+          items:
+            type: string
+      required:
+        - date
+        - working
+        - actual
+        - scope
+        - completed
+        - remaining
+        - ideal
+        - addedEstimate
+        - removedEstimate
+        - remainingKeys
+        - completedKeys
+        - addedKeys
+        - removedKeys
+    SprintSeriesDto:
+      type: object
+      properties:
+        meta:
+          $ref: '#/components/schemas/ReportMetaDto'
+        sprint:
+          $ref: '#/components/schemas/ReportSprintDto'
+        committed:
+          type: number
+          description: Estimate in the sprint at the moment it started.
+        committedKeys:
+          description: The items committed at the start.
+          type: array
+          items:
+            type: string
+        unestimated:
+          description: For the banner "{n} work items have no {statistic} and count as 0" (charts.md section 3).
+          allOf:
+            - $ref: '#/components/schemas/UnestimatedDto'
+        points:
+          description: One point per calendar day from the start date to the later of the end date and the completion day.
+          type: array
+          items:
+            $ref: '#/components/schemas/SprintPointDto'
+      required:
+        - meta
+        - sprint
+        - committed
+        - committedKeys
+        - unestimated
+        - points
+    SprintTotalDto:
+      type: object
+      properties:
+        count:
+          type: number
+        estimate:
+          type: number
+      required:
+        - count
+        - estimate
+    ReportItemDto:
+      type: object
+      properties:
+        key:
+          type: string
+        summary:
+          type: string
+        statusName:
+          type: string
+        done:
+          type: boolean
+          description: In a final status at the end of the sprint (P-70).
+        estimateAtStart:
+          type:
+            - number
+            - 'null'
+          description: Estimate when the sprint started; null if it was not in the sprint then.
+        estimateAtEnd:
+          type: number
+          description: Estimate at the end of the report period.
+        addedAfterStart:
+          type: boolean
+          description: Added after the sprint started.
+      required:
+        - key
+        - summary
+        - statusName
+        - done
+        - estimateAtStart
+        - estimateAtEnd
+        - addedAfterStart
+    SprintReportDto:
+      type: object
+      properties:
+        meta:
+          $ref: '#/components/schemas/ReportMetaDto'
+        sprint:
+          $ref: '#/components/schemas/ReportSprintDto'
+        committed:
+          description: In the sprint when it started.
+          allOf:
+            - $ref: '#/components/schemas/SprintTotalDto'
+        added:
+          description: Added after it started.
+          allOf:
+            - $ref: '#/components/schemas/SprintTotalDto'
+        completed:
+          description: In the sprint at the end and in a final status.
+          allOf:
+            - $ref: '#/components/schemas/SprintTotalDto'
+        notCompleted:
+          description: 'In the sprint at the end and not done: moved on at completion, or still open.'
+          allOf:
+            - $ref: '#/components/schemas/SprintTotalDto'
+        removed:
+          description: Taken out of the sprint before the end.
+          allOf:
+            - $ref: '#/components/schemas/SprintTotalDto'
+        completedItems:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportItemDto'
+        notCompletedItems:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportItemDto'
+        removedItems:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportItemDto'
+      required:
+        - meta
+        - sprint
+        - committed
+        - added
+        - completed
+        - notCompleted
+        - removed
+        - completedItems
+        - notCompletedItems
+        - removedItems
+    VelocitySprintDto:
+      type: object
+      properties:
+        sprintId:
+          type: number
+        name:
+          type: string
+        startDate:
+          type:
+            - string
+            - 'null'
+        endDate:
+          type:
+            - string
+            - 'null'
+        completedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        committed:
+          type: number
+          description: Estimate committed at the start.
+        completed:
+          type: number
+          description: Estimate completed by the end.
+        committedKeys:
+          type: array
+          items:
+            type: string
+        completedKeys:
+          type: array
+          items:
+            type: string
+      required:
+        - sprintId
+        - name
+        - startDate
+        - endDate
+        - completedAt
+        - committed
+        - completed
+        - committedKeys
+        - completedKeys
+    VelocityDto:
+      type: object
+      properties:
+        meta:
+          $ref: '#/components/schemas/ReportMetaDto'
+        sprints:
+          description: Closed sprints, oldest first.
+          type: array
+          items:
+            $ref: '#/components/schemas/VelocitySprintDto'
+        averageCompleted:
+          type: number
+          description: Mean completed over the sprints listed.
+      required:
+        - meta
+        - sprints
+        - averageCompleted
+    ScopeSubjectDto:
+      type: object
+      properties:
+        name:
+          type: string
+          description: Epic key, or version name.
+        key:
+          type:
+            - string
+            - 'null'
+          description: Epic key; null for a version.
+        versionId:
+          type:
+            - number
+            - 'null'
+          description: Version id; null for an epic.
+        releaseDate:
+          type:
+            - string
+            - 'null'
+          description: Version release date.
+      required:
+        - name
+        - key
+        - versionId
+        - releaseDate
+    ScopePointDto:
+      type: object
+      properties:
+        date:
+          type: string
+        actual:
+          type: boolean
+        scope:
+          type:
+            - number
+            - 'null'
+        completed:
+          type:
+            - number
+            - 'null'
+        remaining:
+          type:
+            - number
+            - 'null'
+        addedEstimate:
+          type: number
+        removedEstimate:
+          type: number
+        remainingKeys:
+          type: array
+          items:
+            type: string
+        completedKeys:
+          type: array
+          items:
+            type: string
+        addedKeys:
+          type: array
+          items:
+            type: string
+        removedKeys:
+          type: array
+          items:
+            type: string
+      required:
+        - date
+        - actual
+        - scope
+        - completed
+        - remaining
+        - addedEstimate
+        - removedEstimate
+        - remainingKeys
+        - completedKeys
+        - addedKeys
+        - removedKeys
+    ScopeSprintDto:
+      type: object
+      properties:
+        sprintId:
+          type: number
+        name:
+          type: string
+        state:
+          type: string
+          enum:
+            - active
+            - closed
+        at:
+          type: string
+          format: date-time
+          description: 'The state is as of this moment: completion for a closed sprint, now for the active one.'
+        scope:
+          type: number
+          description: Scope at that moment.
+        completed:
+          type: number
+        remaining:
+          type: number
+        addedEstimate:
+          type: number
+          description: Estimate that entered the scope during the sprint.
+        doneEstimate:
+          type: number
+          description: Estimate that reached a final status during the sprint.
+        addedKeys:
+          type: array
+          items:
+            type: string
+        doneKeys:
+          type: array
+          items:
+            type: string
+      required:
+        - sprintId
+        - name
+        - state
+        - at
+        - scope
+        - completed
+        - remaining
+        - addedEstimate
+        - doneEstimate
+        - addedKeys
+        - doneKeys
+    ScopeForecastDto:
+      type: object
+      properties:
+        sprintsNeeded:
+          type:
+            - number
+            - 'null'
+          description: >-
+            Sprints still needed at the average pace; null without enough history (fewer than 3 closed sprints with work
+            done on this subject).
+        averageDonePerSprint:
+          type:
+            - number
+            - 'null'
+          description: Mean estimate done per sprint over the last 3 closed sprints with work done.
+        sprintsUsed:
+          type: number
+          description: How many sprints the average rests on (at most 3).
+        remainingColumns:
+          description: Remaining after each forecast sprint, up to 6, stopping at 0.
+          type: array
+          items:
+            type: number
+        date:
+          type:
+            - string
+            - 'null'
+          example: '2026-12-20'
+          description: >-
+            Versions only: the day Completed meets scope at the average daily pace of the last 28 days. Null when
+            released, when nothing was completed in 28 days, or when nothing remains.
+      required:
+        - sprintsNeeded
+        - averageDonePerSprint
+        - sprintsUsed
+        - remainingColumns
+        - date
+    ScopeSeriesDto:
+      type: object
+      properties:
+        meta:
+          $ref: '#/components/schemas/ReportMetaDto'
+        subject:
+          $ref: '#/components/schemas/ScopeSubjectDto'
+        points:
+          description: One point per day, oldest first. Done is a final status (P-70).
+          type: array
+          items:
+            $ref: '#/components/schemas/ScopePointDto'
+        sprints:
+          description: >-
+            One entry per sprint of this board in which the work had a sprint, oldest first, up to the last 10: the
+            state at the end of each (the sprint columns of the epic and release charts).
+          type: array
+          items:
+            $ref: '#/components/schemas/ScopeSprintDto'
+        forecast:
+          $ref: '#/components/schemas/ScopeForecastDto'
+      required:
+        - meta
+        - subject
+        - points
+        - sprints
+        - forecast
+    VersionItemDto:
+      type: object
+      properties:
+        key:
+          type: string
+        summary:
+          type: string
+        statusName:
+          type: string
+        done:
+          type: boolean
+          description: In a final status at the end of the sprint (P-70).
+        estimateAtStart:
+          type:
+            - number
+            - 'null'
+          description: Estimate when the sprint started; null if it was not in the sprint then.
+        estimateAtEnd:
+          type: number
+          description: Estimate at the end of the report period.
+        addedAfterStart:
+          type: boolean
+          description: Added after the sprint started.
+        statusCategory:
+          type: string
+          enum:
+            - todo
+            - in_progress
+            - done
+      required:
+        - key
+        - summary
+        - statusName
+        - done
+        - estimateAtStart
+        - estimateAtEnd
+        - addedAfterStart
+        - statusCategory
+    VersionReportDto:
+      type: object
+      properties:
+        meta:
+          $ref: '#/components/schemas/ReportMetaDto'
+        subject:
+          $ref: '#/components/schemas/ScopeSubjectDto'
+        total:
+          type: number
+        done:
+          type: number
+        inProgress:
+          type: number
+        todo:
+          type: number
+        estimate:
+          type: number
+          description: Estimate of everything in the version now.
+        doneEstimate:
+          type: number
+          description: Estimate of what is done.
+        unestimated:
+          type: number
+          description: Items with no estimate (they add nothing to the totals).
+        percentDone:
+          type: number
+          description: Done as a share of the estimate (items for issue count), 0 to 100.
+        forecastDate:
+          type:
+            - string
+            - 'null'
+          example: '2026-12-20'
+          description: >-
+            Forecast completion for an unreleased version: the day Completed meets scope at the average daily pace of
+            the last 28 days. Null: "Not enough history to forecast".
+        items:
+          description: Every item in the version, up to 500.
+          type: array
+          items:
+            $ref: '#/components/schemas/VersionItemDto'
+        truncated:
+          type: boolean
+      required:
+        - meta
+        - subject
+        - total
+        - done
+        - inProgress
+        - todo
+        - estimate
+        - doneEstimate
+        - unestimated
+        - percentDone
+        - forecastDate
+        - items
+        - truncated
+    ReportGroupBy:
+      type: string
+      enum:
+        - day
+        - week
+        - month
+    FlowColumnDto:
+      type: object
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+      required:
+        - id
+        - name
+    FlowPointDto:
+      type: object
+      properties:
+        date:
+          type: string
+        counts:
+          description: Items per column at the end of the day, in the order of the columns list.
+          type: array
+          items:
+            type: number
+      required:
+        - date
+        - counts
+    CumulativeFlowDto:
+      type: object
+      properties:
+        meta:
+          $ref: '#/components/schemas/ReportMetaDto'
+        columns:
+          description: Board columns, first to last. Items in a status no column holds are not counted.
+          type: array
+          items:
+            $ref: '#/components/schemas/FlowColumnDto'
+        points:
+          type: array
+          items:
+            $ref: '#/components/schemas/FlowPointDto'
+      required:
+        - meta
+        - columns
+        - points
+    FlowItemsDto:
+      type: object
+      properties:
+        date:
+          type: string
+        columnId:
+          type: number
+        columnName:
+          type: string
+        count:
+          type: number
+          description: Work items in the column at the end of the day; equals the band's count in the cumulative flow.
+        keys:
+          description: Their keys, up to 500, oldest first.
+          type: array
+          items:
+            type: string
+        truncated:
+          type: boolean
+      required:
+        - date
+        - columnId
+        - columnName
+        - count
+        - keys
+        - truncated
+    ControlItemDto:
+      type: object
+      properties:
+        key:
+          type: string
+        summary:
+          type: string
+        resolvedAt:
+          type: string
+          format: date-time
+        leadMinutes:
+          type: number
+          description: Minutes from creation to resolution.
+        cycleMinutes:
+          type:
+            - number
+            - 'null'
+          description: Minutes from first entering an In progress status to resolution; null if it never did.
+      required:
+        - key
+        - summary
+        - resolvedAt
+        - leadMinutes
+        - cycleMinutes
+    ControlChartDto:
+      type: object
+      properties:
+        meta:
+          $ref: '#/components/schemas/ReportMetaDto'
+        items:
+          description: Items resolved in the period, oldest first, up to 1,000.
+          type: array
+          items:
+            $ref: '#/components/schemas/ControlItemDto'
+        meanCycleMinutes:
+          type:
+            - number
+            - 'null'
+          description: Mean cycle time in minutes.
+        medianCycleMinutes:
+          type:
+            - number
+            - 'null'
+          description: Median cycle time in minutes.
+        stdDevCycleMinutes:
+          type:
+            - number
+            - 'null'
+          description: Population standard deviation of cycle time in minutes.
+        truncated:
+          type: boolean
+      required:
+        - meta
+        - items
+        - meanCycleMinutes
+        - medianCycleMinutes
+        - stdDevCycleMinutes
+        - truncated
+    CreatedResolvedPointDto:
+      type: object
+      properties:
+        date:
+          type: string
+          description: First day of the group.
+        created:
+          type: number
+        resolved:
+          type: number
+        unresolvedCreated:
+          type: number
+          description: Items created and still unresolved by the end of the group, from the start of the period.
+        createdKeys:
+          description: Keys of items created in the group.
+          type: array
+          items:
+            type: string
+        resolvedKeys:
+          description: Keys of items resolved in the group.
+          type: array
+          items:
+            type: string
+        truncated:
+          type: boolean
+          description: A key list was cut at 500; count still holds the full number.
+      required:
+        - date
+        - created
+        - resolved
+        - unresolvedCreated
+        - createdKeys
+        - resolvedKeys
+        - truncated
+    CreatedVsResolvedDto:
+      type: object
+      properties:
+        meta:
+          $ref: '#/components/schemas/ReportMetaDto'
+        points:
+          type: array
+          items:
+            $ref: '#/components/schemas/CreatedResolvedPointDto'
+      required:
+        - meta
+        - points
+    AverageAgePointDto:
+      type: object
+      properties:
+        date:
+          type: string
+        averageDays:
+          type:
+            - number
+            - 'null'
+          description: Mean age in days of the items open at the end of the group; null when none were open.
+        openCount:
+          type: number
+      required:
+        - date
+        - averageDays
+        - openCount
+    AverageAgeDto:
+      type: object
+      properties:
+        meta:
+          $ref: '#/components/schemas/ReportMetaDto'
+        points:
+          type: array
+          items:
+            $ref: '#/components/schemas/AverageAgePointDto'
+      required:
+        - meta
+        - points
+    TimeTrackingItemDto:
+      type: object
+      properties:
+        key:
+          type: string
+        summary:
+          type: string
+        originalMinutes:
+          type:
+            - number
+            - 'null'
+        remainingMinutes:
+          type:
+            - number
+            - 'null'
+        spentMinutes:
+          type: number
+          description: All time logged on the item.
+        spentInPeriodMinutes:
+          type: number
+          description: Time logged within the period.
+        accuracy:
+          type:
+            - number
+            - 'null'
+          description: Spent divided by original; null without an original estimate.
+      required:
+        - key
+        - summary
+        - originalMinutes
+        - remainingMinutes
+        - spentMinutes
+        - spentInPeriodMinutes
+        - accuracy
+    TimeTrackingDto:
+      type: object
+      properties:
+        meta:
+          $ref: '#/components/schemas/ReportMetaDto'
+        items:
+          description: Items with time logged in the period, largest first, up to 200.
+          type: array
+          items:
+            $ref: '#/components/schemas/TimeTrackingItemDto'
+        totalSpentInPeriodMinutes:
+          type: number
+        totalOriginalMinutes:
+          type: number
+        totalRemainingMinutes:
+          type: number
+        truncated:
+          type: boolean
+      required:
+        - meta
+        - items
+        - totalSpentInPeriodMinutes
+        - totalOriginalMinutes
+        - totalRemainingMinutes
+        - truncated
+    WorkloadRowDto:
+      type: object
+      properties:
+        keys:
+          description: Item keys, up to 500; see truncated.
+          type: array
+          items:
+            type: string
+        truncated:
+          type: boolean
+        userId:
+          type:
+            - number
+            - 'null'
+          description: Null for Unassigned.
+        name:
+          type: string
+        openCount:
+          type: number
+        remainingMinutes:
+          type: number
+          description: Remaining time in minutes.
+        originalMinutes:
+          type: number
+        storyPoints:
+          type: number
+        unestimated:
+          type: number
+          description: Open items with no remaining estimate.
+      required:
+        - keys
+        - truncated
+        - userId
+        - name
+        - openCount
+        - remainingMinutes
+        - originalMinutes
+        - storyPoints
+        - unestimated
+    WorkloadDto:
+      type: object
+      properties:
+        meta:
+          $ref: '#/components/schemas/ReportMetaDto'
+        rows:
+          description: Open work (not in a final status) per assignee, busiest first.
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkloadRowDto'
+      required:
+        - meta
+        - rows
+    PieField:
+      type: string
+      enum:
+        - status
+        - statusCategory
+        - assignee
+        - reporter
+        - priority
+        - workType
+        - component
+        - fixVersion
+        - label
+        - resolution
+        - epic
+        - customField
+    PieSegmentDto:
+      type: object
+      properties:
+        keys:
+          description: Item keys, up to 500; see truncated.
+          type: array
+          items:
+            type: string
+        truncated:
+          type: boolean
+        label:
+          type: string
+        count:
+          type: number
+        query:
+          type:
+            - string
+            - 'null'
+          description: >-
+            A query-language filter for the segment inside the space, for when keys are truncated. The board's own
+            filter is not part of it.
+      required:
+        - keys
+        - truncated
+        - label
+        - count
+        - query
+    PieChartDto:
+      type: object
+      properties:
+        meta:
+          $ref: '#/components/schemas/ReportMetaDto'
+        by:
+          allOf:
+            - $ref: '#/components/schemas/PieField'
+        total:
+          type: number
+        segments:
+          description: >-
+            In the natural order of the field, not by size: statuses in the board's column order, priorities and
+            resolutions in their configured order, everything else A to Z, with the no-value segment ("Unassigned", "No
+            priority", "No epic", "No resolution", "No component", "No fix version", "No labels", "No {custom field}")
+            after the others. An item with several labels, components or versions counts in each.
+          type: array
+          items:
+            $ref: '#/components/schemas/PieSegmentDto'
+      required:
+        - meta
+        - by
+        - total
+        - segments
+    GadgetType:
+      type: string
+      enum:
+        - filter_results
+        - assigned_to_me
+        - sprint_burndown
+        - created_vs_resolved
+        - pie_chart
+        - recent_activity
+    GadgetSettingDto:
+      type: object
+      properties:
+        key:
+          type: string
+          example: filterId
+        label:
+          type: string
+          example: Filter
+        kind:
+          type: string
+          enum:
+            - filter
+            - board
+            - sprint
+            - source
+            - select
+            - multiselect
+            - boolean
+            - spaces
+          description: How the Configure dialog asks for it.
+        required:
+          type: boolean
+        default:
+          type:
+            - object
+            - 'null'
+          description: The default, any JSON.
+        options:
+          description: Allowed values for select and multiselect, as strings.
+          type: array
+          items:
+            type: string
+      required:
+        - key
+        - label
+        - kind
+        - required
+        - default
+        - options
+    GadgetCatalogueItemDto:
+      type: object
+      properties:
+        type:
+          allOf:
+            - $ref: '#/components/schemas/GadgetType'
+        name:
+          type: string
+        description:
+          type: string
+        category:
+          type: string
+          enum:
+            - Work items
+            - Charts
+            - Activity
+        settings:
+          type: array
+          items:
+            $ref: '#/components/schemas/GadgetSettingDto'
+      required:
+        - type
+        - name
+        - description
+        - category
+        - settings
+    GadgetCatalogueDto:
+      type: object
+      properties:
+        items:
+          description: Only what exists; the picker shows exactly these (P-02).
+          type: array
+          items:
+            $ref: '#/components/schemas/GadgetCatalogueItemDto'
+        maxGadgets:
+          type: number
+          description: Gadgets one dashboard can hold.
+      required:
+        - items
+        - maxGadgets
+    DashboardLayout:
+      type: string
+      enum:
+        - one
+        - two_equal
+        - two_wide_left
+        - two_wide_right
+        - three
+      description: one; two_equal 1:1 (default); two_wide_left 2:1; two_wide_right 1:2; three 1:1:1.
+    DashboardSharing:
+      type: string
+      enum:
+        - private
+        - space
+        - group
+      description: >-
+        private: only the owner. space: members of one space. group: members of one group. Always view-only (P-73);
+        there is no Everyone.
+    DashboardSharingDto:
+      type: object
+      properties:
+        level:
+          description: >-
+            private: only the owner. space: members of one space. group: members of one group. Always view-only (P-73);
+            there is no Everyone.
+          allOf:
+            - $ref: '#/components/schemas/DashboardSharing'
+        spaceKey:
+          type:
+            - string
+            - 'null'
+          example: PTB
+        spaceName:
+          type:
+            - string
+            - 'null'
+        groupId:
+          type:
+            - number
+            - 'null'
+        groupName:
+          type:
+            - string
+            - 'null'
+      required:
+        - level
+        - spaceKey
+        - spaceName
+        - groupId
+        - groupName
+    DashboardSummaryDto:
+      type: object
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+        description:
+          type:
+            - string
+            - 'null'
+        layout:
+          description: one; two_equal 1:1 (default); two_wide_left 2:1; two_wide_right 1:2; three 1:1:1.
+          allOf:
+            - $ref: '#/components/schemas/DashboardLayout'
+        isDefault:
+          type: boolean
+          description: The caller's default, which For you shows. Only ever true for your own dashboards.
+        owner:
+          $ref: '#/components/schemas/UserSummaryDto'
+        sharing:
+          $ref: '#/components/schemas/DashboardSharingDto'
+        gadgetCount:
+          type: number
+        canEdit:
+          type: boolean
+          description: The owner. Everyone else it is shared with has a view-only dashboard (P-73).
+        updatedAt:
+          type: string
+          format: date-time
+        lastViewedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+          description: When the caller last opened it.
+      required:
+        - id
+        - name
+        - description
+        - layout
+        - isDefault
+        - owner
+        - sharing
+        - gadgetCount
+        - canEdit
+        - updatedAt
+        - lastViewedAt
+    DashboardListDto:
+      type: object
+      properties:
+        nextCursor:
+          type:
+            - string
+            - 'null'
+          description: Null on the last page.
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/DashboardSummaryDto'
+      required:
+        - nextCursor
+        - items
+    GadgetDto:
+      type: object
+      properties:
+        id:
+          type: number
+        type:
+          allOf:
+            - $ref: '#/components/schemas/GadgetType'
+        title:
+          type:
+            - string
+            - 'null'
+          description: The owner's own title; null means the gadget's default name.
+        settings:
+          type: object
+          additionalProperties: true
+          description: Settings with defaults filled in. Shapes are in the gadget catalogue.
+        configured:
+          type: boolean
+          description: 'False while a required setting is missing: its data says needs_setup.'
+        column:
+          type: number
+          description: Zero-based column of the dashboard's layout.
+        position:
+          type: number
+          description: Zero-based position in the column.
+      required:
+        - id
+        - type
+        - title
+        - settings
+        - configured
+        - column
+        - position
+    DashboardDto:
+      type: object
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+        description:
+          type:
+            - string
+            - 'null'
+        layout:
+          description: one; two_equal 1:1 (default); two_wide_left 2:1; two_wide_right 1:2; three 1:1:1.
+          allOf:
+            - $ref: '#/components/schemas/DashboardLayout'
+        isDefault:
+          type: boolean
+          description: The caller's default, which For you shows. Only ever true for your own dashboards.
+        owner:
+          $ref: '#/components/schemas/UserSummaryDto'
+        sharing:
+          $ref: '#/components/schemas/DashboardSharingDto'
+        gadgetCount:
+          type: number
+        canEdit:
+          type: boolean
+          description: The owner. Everyone else it is shared with has a view-only dashboard (P-73).
+        updatedAt:
+          type: string
+          format: date-time
+        lastViewedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+          description: When the caller last opened it.
+        gadgets:
+          description: In column order, then position.
+          type: array
+          items:
+            $ref: '#/components/schemas/GadgetDto'
+        columns:
+          type: number
+          description: How many columns the layout has.
+      required:
+        - id
+        - name
+        - description
+        - layout
+        - isDefault
+        - owner
+        - sharing
+        - gadgetCount
+        - canEdit
+        - updatedAt
+        - lastViewedAt
+        - gadgets
+        - columns
+    DefaultDashboardDto:
+      type: object
+      properties:
+        dashboard:
+          description: The caller's default dashboard, or null when none is marked (For you then shows Assigned to me as before).
+          type:
+            - object
+            - 'null'
+          allOf:
+            - $ref: '#/components/schemas/DashboardDto'
+      required:
+        - dashboard
+    CreateDashboardDto:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+          description: Unique among your own dashboards, ignoring case.
+        description:
+          type:
+            - string
+            - 'null'
+          maxLength: 300
+        layout:
+          default: two_equal
+          allOf:
+            - $ref: '#/components/schemas/DashboardLayout'
+      required:
+        - name
+    UpdateDashboardDto:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        description:
+          type:
+            - string
+            - 'null'
+          maxLength: 300
+        layout:
+          description: >-
+            Fewer columns: gadgets in the removed columns go to the end of the last column in their order. More columns:
+            nothing moves.
+          allOf:
+            - $ref: '#/components/schemas/DashboardLayout'
+        expectedUpdatedAt:
+          type: string
+          format: date-time
+          description: The updatedAt you opened it with; 409 DASHBOARD_CHANGED if it has moved on.
+    SetSharingDto:
+      type: object
+      properties:
+        level:
+          allOf:
+            - $ref: '#/components/schemas/DashboardSharing'
+        spaceKey:
+          type: string
+          example: PTB
+          description: 'Required for space: a space you are a member of.'
+        groupId:
+          type: number
+          description: 'Required for group: an existing user group.'
+      required:
+        - level
+    SetDefaultDto:
+      type: object
+      properties:
+        isDefault:
+          type: boolean
+          description: >-
+            true makes this your default and clears the previous one; false clears it. Own dashboards only (403
+            otherwise).
+      required:
+        - isDefault
+    CopyDashboardDto:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 80
+          description: Default "{name} (copy)", numbered if you already have that name.
+    AddGadgetDto:
+      type: object
+      properties:
+        type:
+          allOf:
+            - $ref: '#/components/schemas/GadgetType'
+        title:
+          type:
+            - string
+            - 'null'
+          maxLength: 60
+        settings:
+          type: object
+          additionalProperties: true
+          description: >-
+            May be empty or partial: the gadget is then added with configured false, and the Configure dialog completes
+            it (cancelling there deletes it).
+      required:
+        - type
+    UpdateGadgetDto:
+      type: object
+      properties:
+        title:
+          type:
+            - string
+            - 'null'
+          maxLength: 60
+        settings:
+          type: object
+          additionalProperties: true
+          description: The whole settings object. Required settings must be present (400 with the field).
+    SaveLayoutDto:
+      type: object
+      properties:
+        layout:
+          allOf:
+            - $ref: '#/components/schemas/DashboardLayout'
+        columns:
+          type: array
+          items:
+            type: array
+            items:
+              type: integer
+          description: >-
+            Gadget ids per column, top to bottom. One list per column of the layout; together they name every gadget
+            exactly once.
+        expectedUpdatedAt:
+          type: string
+          format: date-time
+          description: The updatedAt you opened it with; 409 DASHBOARD_CHANGED if it has moved on.
+      required:
+        - layout
+        - columns
+    FilterResultsDataDto:
+      type: object
+      properties:
+        filterId:
+          type: number
+        filterName:
+          type: string
+        query:
+          type: string
+          description: The filter's query, for "Open in search".
+        total:
+          type: number
+          description: Matching items the viewer may see; can be fewer than the owner sees (P-14).
+        columns:
+          description: Columns chosen in the settings, besides key and summary.
+          type: array
+          items:
+            type: string
+        rows:
+          description: Up to rows, in the filter's own order.
+          type: array
+          items:
+            $ref: '#/components/schemas/SearchRowDto'
+      required:
+        - filterId
+        - filterName
+        - query
+        - total
+        - columns
+        - rows
+    AssignedDataDto:
+      type: object
+      properties:
+        items:
+          description: The viewer's own open items (P-34), as For you shows them.
+          type: array
+          items:
+            $ref: '#/components/schemas/ForYouItemDto'
+      required:
+        - items
+    GadgetBurndownPointDto:
+      type: object
+      properties:
+        date:
+          type: string
+        working:
+          type: boolean
+        actual:
+          type: boolean
+        scope:
+          type:
+            - number
+            - 'null'
+        completed:
+          type:
+            - number
+            - 'null'
+        remaining:
+          type:
+            - number
+            - 'null'
+        ideal:
+          type:
+            - number
+            - 'null'
+        addedEstimate:
+          type: number
+        removedEstimate:
+          type: number
+      required:
+        - date
+        - working
+        - actual
+        - scope
+        - completed
+        - remaining
+        - ideal
+        - addedEstimate
+        - removedEstimate
+    BurndownGadgetDto:
+      type: object
+      properties:
+        boardId:
+          type: number
+        boardName:
+          type: string
+        sprintId:
+          type:
+            - number
+            - 'null'
+          description: Null when the gadget follows the active sprint and none is active.
+        sprintName:
+          type:
+            - string
+            - 'null'
+        unit:
+          allOf:
+            - $ref: '#/components/schemas/ReportUnit'
+        remaining:
+          type:
+            - number
+            - 'null'
+          description: Remaining at the last actual point.
+        daysLeft:
+          type:
+            - number
+            - 'null'
+          description: Working days left including today; null for a completed sprint.
+        points:
+          type: array
+          items:
+            $ref: '#/components/schemas/GadgetBurndownPointDto'
+      required:
+        - boardId
+        - boardName
+        - sprintId
+        - sprintName
+        - unit
+        - remaining
+        - daysLeft
+        - points
+    GadgetPeriodPointDto:
+      type: object
+      properties:
+        date:
+          type: string
+        created:
+          type: number
+        resolved:
+          type: number
+        createdTotal:
+          type: number
+          description: Running total of created in the period when cumulative totals are on; otherwise the same as created.
+        resolvedTotal:
+          type: number
+      required:
+        - date
+        - created
+        - resolved
+        - createdTotal
+        - resolvedTotal
+    CreatedResolvedGadgetDto:
+      type: object
+      properties:
+        sourceName:
+          type: string
+        boardId:
+          type:
+            - number
+            - 'null'
+          description: The board, when the source is a board (for "Open full report").
+        filterId:
+          type:
+            - number
+            - 'null'
+        totalCreated:
+          type: number
+        totalResolved:
+          type: number
+        points:
+          type: array
+          items:
+            $ref: '#/components/schemas/GadgetPeriodPointDto'
+      required:
+        - sourceName
+        - boardId
+        - filterId
+        - totalCreated
+        - totalResolved
+        - points
+    GadgetPieSegmentDto:
+      type: object
+      properties:
+        label:
+          type: string
+        count:
+          type: number
+        query:
+          type:
+            - string
+            - 'null'
+          description: Search query for the segment; null for a filter source or the Other group.
+      required:
+        - label
+        - count
+        - query
+    PieGadgetDto:
+      type: object
+      properties:
+        sourceName:
+          type: string
+        boardId:
+          type:
+            - number
+            - 'null'
+        by:
+          type: string
+        total:
+          type: number
+        segments:
+          description: The first seven groups in the field's natural order, then "Other" when there are more.
+          type: array
+          items:
+            $ref: '#/components/schemas/GadgetPieSegmentDto'
+      required:
+        - sourceName
+        - boardId
+        - by
+        - total
+        - segments
+    ActivityGadgetDto:
+      type: object
+      properties:
+        spaceCount:
+          type: number
+          description: Spaces the feed covers.
+        allSpaces:
+          type: boolean
+          description: Every space the viewer can browse.
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ActivityDto'
+      required:
+        - spaceCount
+        - allSpaces
+        - items
+    GadgetDataDto:
+      type: object
+      properties:
+        gadgetId:
+          type: number
+        type:
+          allOf:
+            - $ref: '#/components/schemas/GadgetType'
+        status:
+          type: string
+          enum:
+            - ok
+            - needs_setup
+            - unavailable
+          description: >-
+            unavailable: the source (filter, board or sprint) was deleted or the viewer cannot see it; the same answer
+            either way, so nothing leaks (P-14).
+        subtitle:
+          type:
+            - string
+            - 'null'
+          description: The line under the gadget title, such as the filter name.
+        filterResults:
+          $ref: '#/components/schemas/FilterResultsDataDto'
+        assigned:
+          $ref: '#/components/schemas/AssignedDataDto'
+        burndown:
+          $ref: '#/components/schemas/BurndownGadgetDto'
+        createdVsResolved:
+          $ref: '#/components/schemas/CreatedResolvedGadgetDto'
+        pie:
+          $ref: '#/components/schemas/PieGadgetDto'
+        activity:
+          $ref: '#/components/schemas/ActivityGadgetDto'
+      required:
+        - gadgetId
+        - type
+        - status
+        - subtitle
     PageInfoDto:
       type: object
       properties:

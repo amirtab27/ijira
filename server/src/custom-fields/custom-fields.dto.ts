@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, IsArray, IsBoolean, IsEnum, IsInt, IsObject, IsOptional, IsString, Length, Matches, ValidateNested } from 'class-validator';
-import { OmitOnly, Trim } from '../common/dto-helpers';
+import { ArrayMaxSize, IsArray, IsBoolean, IsInt, IsObject, IsOptional, IsString, Length, Matches, ValidateNested } from 'class-validator';
+import { EmptyAsAbsent, IsEnum, OmitOnly, Trim } from '../common/dto-helpers';
 import { PageInfoDto, PageQueryDto } from '../common/pagination';
 import { FIELD_TYPES } from './values';
 
@@ -46,7 +46,7 @@ export class CustomFieldListDto extends PageInfoDto {
 }
 
 export class CustomFieldListQueryDto extends PageQueryDto {
-  @ApiPropertyOptional({ type: String, maxLength: 100 }) @IsOptional() @IsString() @Length(1, 100) search?: string;
+  @ApiPropertyOptional({ type: String, maxLength: 100 }) @EmptyAsAbsent() @IsOptional() @IsString() @Length(1, 100) search?: string;
   @ApiPropertyOptional({ enum: TYPE_ENUM, enumName: 'CustomFieldType' }) @IsOptional() @IsEnum(TYPE_ENUM) type?: string;
 }
 

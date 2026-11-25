@@ -106,7 +106,7 @@ export class ItemActionsService {
         .execute();
       if (item.level === 1) {
         const orphans = await trx.updateTable('work_items').set({ parent_id: null }).where('parent_id', '=', item.id).where('deleted_at', 'is', null).returning('id').execute();
-        for (const o of orphans) await recordHistory(trx, o.id, user.id, [{ field: 'parent', old: item.key, new: null }]);
+        for (const o of orphans) await recordHistory(trx, o.id, user.id, [{ field: 'parent', old: item.key, new: null, oldRefs: [item.id], newRefs: null }]);
       }
       await trx.updateTable('work_items').set({ deleted_at: now }).where('id', '=', item.id).execute();
       await this.audit.record({ actorId: user.id, action: 'work_item.delete', entity: 'work_item', entityId: item.id, detail: { key: item.key, subtasks: subtasks.length } }, trx);
@@ -247,11 +247,11 @@ export class ItemActionsService {
         if (row.parent_id !== null) {
           const parent = await trx.selectFrom('work_items').select('key').where('id', '=', row.parent_id).executeTakeFirst();
           set.parent_id = null;
-          changes.push({ field: 'parent', old: parent?.key ?? null, new: null });
+          changes.push({ field: 'parent', old: parent?.key ?? null, new: null, oldRefs: [row.parent_id], newRefs: null });
         }
         if (item.level === 1) {
           const orphans = await trx.updateTable('work_items').set({ parent_id: null }).where('parent_id', '=', item.id).where('deleted_at', 'is', null).returning('id').execute();
-          for (const o of orphans) await recordHistory(trx, o.id, user.id, [{ field: 'parent', old: item.key, new: null }]);
+          for (const o of orphans) await recordHistory(trx, o.id, user.id, [{ field: 'parent', old: item.key, new: null, oldRefs: [item.id], newRefs: null }]);
         }
       }
       await trx.updateTable('work_items').set(set).where('id', '=', item.id).execute();
@@ -350,7 +350,7 @@ export class ItemActionsService {
       changes.push({ field: 'work_type', old: oldType.name, new: type.name });
       if (row.parent_id !== parentId) {
         const keys = new Map((await trx.selectFrom('work_items').select(['id', 'key']).where('id', 'in', [row.parent_id, parentId].filter((i): i is number => i !== null)).execute()).map((k) => [k.id, k.key]));
-        changes.push({ field: 'parent', old: row.parent_id ? (keys.get(row.parent_id) ?? null) : null, new: parentId ? (keys.get(parentId) ?? null) : null });
+        changes.push({ field: 'parent', old: row.parent_id ? (keys.get(row.parent_id) ?? null) : null, new: parentId ? (keys.get(parentId) ?? null) : null, oldRefs: row.parent_id ? [row.parent_id] : null, newRefs: parentId ? [parentId] : null });
       }
       await trx.updateTable('work_items').set({ type_id: type.id, parent_id: parentId }).where('id', '=', item.id).execute();
       changes.push(...(await this.custom.pruneUncovered(trx, item.id, item.space_id, type.id)));

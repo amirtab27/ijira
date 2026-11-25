@@ -62,10 +62,12 @@ export async function createHarness() {
   }
 
   let keyCounter = 0;
-  /** Two to ten uppercase letters, unique per run. */
+  const letters = (n: number, width: number) => Array.from({ length: width }, (_, i) => String.fromCharCode(65 + (Math.floor(n / 26 ** i) % 26))).reverse().join('');
+  // Each harness draws its own random prefix, so two test files running in one suite cannot hand out the same key.
+  const salt = letters(Math.floor(Math.random() * 26 ** 4), 4);
+  /** Two to ten uppercase letters, unique per run: Z, four random letters per harness, four for the counter. */
   function spaceKey(): string {
-    const letters = (Date.now() + ++keyCounter * 7919).toString(26).toUpperCase().replace(/[0-9]/g, (d) => 'QRSTUVWXYZ'[Number(d)]);
-    return `Z${letters.slice(-7)}`.slice(0, 10);
+    return `Z${salt}${letters(++keyCounter, 4)}`;
   }
 
   return { app, db, person, item, spaceKey, http: () => request(app.getHttpServer()) };

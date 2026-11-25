@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { ArrayMaxSize, IsArray, IsEnum, IsInt, IsOptional, IsString, Length, Matches } from 'class-validator';
-import { OmitOnly, Trim } from '../common/dto-helpers';
+import { ArrayMaxSize, IsArray, IsInt, IsOptional, IsString, Length, Matches } from 'class-validator';
+import { IsEnum, OmitOnly, Trim } from '../common/dto-helpers';
 import { PageInfoDto, PageQueryDto } from '../common/pagination';
 import { UserSummaryDto } from '../users/users.dto';
 import { ItemPriorityDto, ItemStatusDto, ItemWorkTypeDto } from './work-items.dto';

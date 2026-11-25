@@ -38,8 +38,8 @@ export async function moveItems(
   const moved = rows.filter((r) => r.old_status !== to.id);
   if (moved.length) {
     await sql`
-      INSERT INTO history (work_item_id, user_id, field, old_value, new_value)
-      SELECT m.id, ${actorId}::int, 'status', s.name, ${to.name}::text
+      INSERT INTO history (work_item_id, user_id, field, old_value, new_value, old_refs, new_refs)
+      SELECT m.id, ${actorId}::int, 'status', s.name, ${to.name}::text, ARRAY[s.id], ARRAY[${to.id}::int]
       FROM unnest(${moved.map((r) => r.id)}::int[], ${moved.map((r) => r.old_status)}::int[]) AS m(id, old_status)
       JOIN statuses s ON s.id = m.old_status
       ORDER BY m.id

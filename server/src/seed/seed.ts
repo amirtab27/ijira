@@ -1,3 +1,4 @@
+import { spreadHistory } from './seed-history';
 import { hashPassword } from '../auth/password';
 import type { Database } from '../db/database.module';
 import { SeedApi } from './seed-api';
@@ -73,6 +74,31 @@ export function weekDay(weeks: number, dayOfWeek: number, now: Date = new Date()
   const toMonday = dow === 0 ? 1 : dow === 6 ? 2 : 1 - dow;
   return new Date(today + (toMonday + weeks * 7 + dayOfWeek) * 86_400_000).toISOString().slice(0, 10);
 }
+/** Story points in a Fibonacci-like spread; some work is left unestimated on purpose, so "n work items have no story points" has something to show. */
+const POINTS = [1, 2, 3, 5, 8, 3, 2, 5, 1, 13];
+const points = (i: number, skipEvery = 9, skipAt = 7) => (i % skipEvery === skipAt ? {} : { storyPoints: POINTS[i % POINTS.length] });
+export type SprintWindows = { closed: [string, string]; active: [string, string]; hotfix: [string, string]; future: [string, string] };
+
+/**
+ * Where each demo sprint sits, so the active sprint has days behind it whatever day the seed runs. Tuesday to Friday it is
+ * this working week, Monday to Friday, as the sprint presets would make it. On a Monday (nothing has happened yet that week)
+ * or a weekend it is the seven days from the last Wednesday that has already passed two days, to the following Tuesday:
+ * Monday is then in its fifth day with Wednesday to Friday behind it, and a weekend has Wednesday to Friday behind it
+ * with the sprint ending next Tuesday. The other sprints keep their places around it.
+ */
+export function sprintWindows(now: Date = new Date()): SprintWindows {
+  const dow = now.getDay();
+  if (dow >= 2 && dow <= 5) {
+    return { closed: [weekDay(-1, 0, now), weekDay(-1, 4, now)], active: [weekDay(0, 0, now), weekDay(0, 4, now)], hotfix: [weekDay(0, 1, now), weekDay(1, 0, now)], future: [weekDay(1, 0, now), weekDay(1, 4, now)] };
+  }
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  const day = (n: number) => new Date(today + n * 86_400_000).toISOString().slice(0, 10);
+  // Days back to the Wednesday that began this stretch: Monday 5, Saturday 3, Sunday 4.
+  const back = dow === 1 ? 5 : dow === 6 ? 3 : 4;
+  const start = -back;
+  return { closed: [day(start - 7), day(start - 1)], active: [day(start), day(start + 6)], hotfix: [day(start + 1), day(start + 7)], future: [day(start + 7), day(start + 13)] };
+}
+
 const iso = (offsetDays: number) => new Date(Date.now() + offsetDays * 86_400_000).toISOString().slice(0, 10);
 
 export type SeedSummary = { users: number; spaces: string[]; items: number; sprints: string[]; password: string; admin: string };
@@ -184,10 +210,11 @@ export async function seedPhase1(db: Database, baseUrl: string, log: (m: string)
   for (let i = 0; i < 27; i++) {
     const owner = pick(crew, i);
     const type = i % 5 === 4 ? 'Bug' : 'Story';
-    const kid = await make(owner, type, { parentKey: epic.key, assigneeId: id(owner), originalEstimate: pick(estimates, i), componentIds: [comp['Web portal']], priorityId: i % 4 === 0 ? prio.High : prio.Medium });
+    const kid = await make(owner, type, { parentKey: epic.key, assigneeId: id(owner), originalEstimate: pick(estimates, i), ...points(i, 8, 5), componentIds: [comp['Web portal']], priorityId: i % 4 === 0 ? prio.High : prio.Medium });
     epicKids.push({ key: kid.key, owner });
   }
 
+  const windows = sprintWindows();
   // ---------- Sprints: 1 closed, 1 active (87 items), 1 parallel active, 1 future ----------
   const mkSprint = (name: string) => priya.post(`/boards/${scrumBoard}/sprints`, { name });
   const s2 = await mkSprint('PTB Sprint 2');
@@ -200,7 +227,7 @@ export async function seedPhase1(db: Database, baseUrl: string, log: (m: string)
   const done14 = epicKids.slice(0, 14);
   const rollover = epicKids.slice(14, 16);
   await plan(s2.id, [...done14, ...rollover].map((k) => k.key));
-  await priya.post(`/sprints/${s2.id}/start`, { startDate: weekDay(-1, 0), endDate: weekDay(-1, 4), goal: 'Portal sign-up and billing pages' });
+  await priya.post(`/sprints/${s2.id}/start`, { startDate: windows.closed[0], endDate: windows.closed[1], goal: 'Portal sign-up and billing pages' });
   for (const k of done14) {
     await move(k.owner, k.key, 'In Progress');
     await move(k.owner, k.key, 'Done');
@@ -221,6 +248,7 @@ export async function seedPhase1(db: Database, baseUrl: string, log: (m: string)
     const extra: Record<string, unknown> = { assigneeId: id(owner), priorityId: pick([prio.Medium, prio.High, prio.Low, prio.Highest], i), componentIds: [comp[pick(['Web portal', 'API', 'Reporting'], i)]] };
     // Incomplete tickets on purpose: no estimate, no description, no due date.
     if (i % 9 !== 4) extra.originalEstimate = pick(estimates, i);
+    Object.assign(extra, points(i));
     if (i % 6 === 2) extra.description = null;
     if (i % 3 === 0) extra.dueDate = iso((i % 4) - 1 + (i % 7));
     if (i === 3) extra.labels = ['cost-savings'];
@@ -234,6 +262,8 @@ export async function seedPhase1(db: Database, baseUrl: string, log: (m: string)
   await (await as(s3Items[1].owner)).patch(`/work-items/${s3Items[1].key}`, { dueDate: iso(0) });
   await (await as(s3Items[2].owner)).patch(`/work-items/${s3Items[2].key}`, { dueDate: iso(5) });
   await (await as(s3Items[5].owner)).patch(`/work-items/${s3Items[5].key}`, { flagged: true });
+  // Estimates revised once work was under way: they show in the burndown as the estimate changing.
+  for (const i of [10, 11, 12, 14]) await (await as(s3Items[i].owner)).patch(`/work-items/${s3Items[i].key}`, { originalEstimate: '6h' });
   await plan(s3.id, s3Keys);
   // 27 sub-tasks under 12 parents of the sprint.
   const parents = [...done7, ...doing3, ...s3Items.slice(0, 8)].slice(0, 12);
@@ -244,7 +274,7 @@ export async function seedPhase1(db: Database, baseUrl: string, log: (m: string)
     const sub = await make(owner, 'Sub-task', { parentKey: parent.key, assigneeId: id(owner), originalEstimate: pick(['1h', '2h', '30m', '3h'], i) });
     subtasks.push({ key: sub.key, owner, parentKey: parent.key });
   }
-  await priya.post(`/sprints/${s3.id}/start`, { startDate: weekDay(0, 0), endDate: weekDay(0, 4), goal: 'Finish the portal revamp and clear review feedback' });
+  await priya.post(`/sprints/${s3.id}/start`, { startDate: windows.active[0], endDate: windows.active[1], goal: 'Finish the portal revamp and clear review feedback' });
   // Statuses spread across the three defaults.
   for (const k of done7) {
     await move(k.owner, k.key, 'In Progress');
@@ -279,11 +309,11 @@ export async function seedPhase1(db: Database, baseUrl: string, log: (m: string)
   const hotItems: string[] = [];
   for (const [i, type] of ['PROD-Bug', 'PROD-Bug', 'UAT-Bug', 'UAT-Bug', 'Bug'].entries()) {
     const owner = pick(crew, i);
-    const it = await make(testers[i % 2], type, { assigneeId: id(owner), priorityId: prio.Highest, originalEstimate: pick(['2h', '4h'], i), dueDate: iso(i - 1) });
+    const it = await make(testers[i % 2], type, { assigneeId: id(owner), priorityId: prio.Highest, originalEstimate: pick(['2h', '4h'], i), ...points(i, 5, 3), dueDate: iso(i - 1) });
     hotItems.push(it.key);
   }
   await plan(hot.id, hotItems);
-  await priya.post(`/sprints/${hot.id}/start`, { startDate: weekDay(0, 1), endDate: weekDay(1, 0), goal: 'Production fixes before the 2.4 cut' });
+  await priya.post(`/sprints/${hot.id}/start`, { startDate: windows.hotfix[0], endDate: windows.hotfix[1], goal: 'Production fixes before the 2.4 cut' });
   await move('ravi.menon', hotItems[0], 'In Progress');
   // Scenario 3: a bug found in UAT, linked to the story it tests.
   await (await as(testers[0])).post(`/work-items/${hotItems[2]}/links`, { wording: 'relates_to', targetKey: done7[0].key });
@@ -293,10 +323,10 @@ export async function seedPhase1(db: Database, baseUrl: string, log: (m: string)
   const futureKeys: string[] = [];
   for (let i = 0; i < 6; i++) {
     const owner = pick(crew, i + 1);
-    futureKeys.push((await make(owner, pick(['Story', 'Task'], i), { assigneeId: id(owner), originalEstimate: pick(estimates, i + 2), dueDate: iso(10 + i) })).key);
+    futureKeys.push((await make(owner, pick(['Story', 'Task'], i), { assigneeId: id(owner), originalEstimate: pick(estimates, i + 2), ...points(i, 6, 4), dueDate: iso(10 + i) })).key);
   }
   await plan(s4.id, futureKeys);
-  await priya.patch(`/sprints/${s4.id}`, { startDate: weekDay(1, 0), endDate: weekDay(1, 4) });
+  await priya.patch(`/sprints/${s4.id}`, { startDate: windows.future[0], endDate: windows.future[1] });
 
   // ---------- Backlog: undated, blocked or low priority; a due date alone brings nothing in (D-04) ----------
   const backlogKeys: string[] = [];
@@ -441,6 +471,36 @@ export async function seedPhase1(db: Database, baseUrl: string, log: (m: string)
   await asha.post('/filters', { name: 'Everything updated this week', query: 'updated >= startOfWeek() ORDER BY updated DESC' });
   log('groups and saved filters');
 
+  // ---------- Dashboards (RP-04): a default one for the leads, one shared with the space, one with a group ----------
+  const dash = async (who: SeedApi, body: Record<string, unknown>, gadgets: Record<string, unknown>[], extra: { default?: boolean; share?: Record<string, unknown> } = {}) => {
+    const d = await who.post('/dashboards', body);
+    for (const g of gadgets) await who.post(`/dashboards/${d.id}/gadgets`, g);
+    if (extra.share) await who.put(`/dashboards/${d.id}/sharing`, extra.share);
+    if (extra.default) await who.put(`/dashboards/${d.id}/default`, { isDefault: true });
+    return d;
+  };
+  await dash(priya, { name: 'Sprint overview', description: 'How the sprint is going', layout: 'two_equal' }, [
+    { type: 'sprint_burndown', settings: { boardId: scrumBoard } },
+    { type: 'assigned_to_me' },
+    { type: 'created_vs_resolved', settings: { source: { type: 'board', id: scrumBoard }, days: 30, groupBy: 'week' } },
+    { type: 'pie_chart', settings: { source: { type: 'board', id: scrumBoard }, by: 'status' } },
+    { type: 'recent_activity', settings: { rows: 10 } },
+  ], { default: true, share: { level: 'space', spaceKey: SEED_SPACE } });
+  await dash(priya, { name: 'Quality watch', description: 'For the QA team', layout: 'two_wide_left' }, [
+    { type: 'filter_results', title: 'QA queue', settings: { filterId: qaQueue.id, rows: 10, columns: ['status', 'assignee', 'priority'] } },
+    { type: 'pie_chart', title: 'Work by assignee', settings: { source: { type: 'board', id: scrumBoard }, by: 'assignee' } },
+    { type: 'created_vs_resolved', title: 'Kanban requests', settings: { source: { type: 'board', id: kanban.id }, days: 30, cumulative: true } },
+  ], { share: { level: 'group', groupId: qaGroup } });
+  await dash(asha, { name: 'Everything at a glance', layout: 'three' }, [
+    { type: 'pie_chart', settings: { source: { type: 'board', id: scrumBoard }, by: 'priority' } },
+    { type: 'recent_activity', settings: { rows: 15 } },
+    { type: 'assigned_to_me', settings: { rows: 5 } },
+  ], { default: true });
+  const ravi = await as('ravi.menon');
+  const raviOpen = await ravi.post('/filters', { name: 'My open work (Ravi)', query: 'assignee = currentUser() AND status != Done ORDER BY updated DESC' });
+  await dash(ravi, { name: 'My day', layout: 'one' }, [{ type: 'assigned_to_me', settings: { rows: 15 } }, { type: 'filter_results', settings: { filterId: raviOpen.id } }], { default: true });
+  log('dashboards');
+
   // ---------- Attachments on three items ----------
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
   await (await as(done7[0].owner)).upload(`/work-items/${done7[0].key}/attachments`, 'screenshot.png', png, 'image/png');
@@ -461,6 +521,10 @@ export async function seedPhase1(db: Database, baseUrl: string, log: (m: string)
   const forPriya = (await (await as('priya.nair')).get(`/search?q=${encodeURIComponent('Quick request')}`)).items?.[0];
   if (forPriya) await (await as('ravi.menon')).patch(`/work-items/${forPriya.key}`, { assigneeId: id('priya.nair') });
   log('attachments and notifications');
+
+  // Spread what the API just recorded over the weeks it belongs to, so reports have a shape (BE-16).
+  const spread = await spreadHistory(db);
+  log(`history spread over ${spread.sprints} sprints and ${spread.items} items`);
 
   // Everyone starts with a few notifications read, so the bell is not empty or overwhelming.
   const items = await db.selectFrom('work_items').select((eb) => eb.fn.countAll<number>().as('n')).executeTakeFirstOrThrow();

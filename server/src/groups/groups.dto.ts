@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { ArrayMaxSize, IsArray, IsInt, IsOptional, IsString, Length } from 'class-validator';
-import { Trim } from '../common/dto-helpers';
+import { EmptyAsAbsent, Trim } from '../common/dto-helpers';
 import { PageInfoDto, PageQueryDto } from '../common/pagination';
 import { UserSummaryDto } from '../users/users.dto';
 
@@ -16,7 +16,7 @@ export class GroupListDto extends PageInfoDto {
 }
 
 export class GroupListQueryDto extends PageQueryDto {
-  @ApiPropertyOptional({ type: String, maxLength: 100 }) @IsOptional() @IsString() @Length(1, 100) search?: string;
+  @ApiPropertyOptional({ type: String, maxLength: 100 }) @EmptyAsAbsent() @IsOptional() @IsString() @Length(1, 100) search?: string;
 }
 
 export class CreateGroupDto {

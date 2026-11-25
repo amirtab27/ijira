@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { ArrayMaxSize, IsArray, IsEnum, IsInt, IsOptional, IsString, Length, Matches } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsInt, IsOptional, IsString, Length, Matches } from 'class-validator';
+import { IsEnum } from '../common/dto-helpers';
 
 export const BULK_OPERATIONS = ['status', 'assignee', 'sprint', 'labels', 'priority', 'delete'] as const;
 export type BulkOperation = (typeof BULK_OPERATIONS)[number];

@@ -1,22 +1,7 @@
 import { ApiProperty, ApiPropertyOptional, OmitType } from '@nestjs/swagger';
-import {
-  IsEmail,
-  IsEnum,
-  IsNumber,
-  IsObject,
-  IsOptional,
-  IsString,
-  IsUrl,
-  Length,
-  Matches,
-  Max,
-  Min,
-  Validate,
-  ValidatorConstraint,
-  ValidatorConstraintInterface,
-} from 'class-validator';
+import { IsEmail, IsNumber, IsObject, IsOptional, IsString, IsUrl, Length, Matches, Max, Min, Validate, ValidatorConstraint, ValidatorConstraintInterface } from 'class-validator';
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '../auth/password';
-import { OmitOnly, Trim } from '../common/dto-helpers';
+import { EmptyAsAbsent, IsEnum, OmitOnly, Trim } from '../common/dto-helpers';
 import { PageInfoDto, PageQueryDto } from '../common/pagination';
 
 const SITE_ROLES = ['admin', 'user'] as const;
@@ -87,7 +72,7 @@ export class UserSummaryListDto extends PageInfoDto {
 
 export class ListUsersQueryDto extends PageQueryDto {
   @ApiPropertyOptional({ type: String, description: 'Matches part of the display name, username or email.', maxLength: 100 })
-  @IsOptional() @IsString() @Length(1, 100)
+  @EmptyAsAbsent() @IsOptional() @IsString() @Length(1, 100)
   search?: string;
 
   @ApiPropertyOptional({ enum: ['all', 'active', 'deactivated'], default: 'all' })
@@ -97,7 +82,7 @@ export class ListUsersQueryDto extends PageQueryDto {
 
 export class UserLookupQueryDto extends PageQueryDto {
   @ApiPropertyOptional({ type: String, description: 'Matches part of the display name, username or email.', maxLength: 100 })
-  @IsOptional() @IsString() @Length(1, 100)
+  @EmptyAsAbsent() @IsOptional() @IsString() @Length(1, 100)
   search?: string;
 
   @ApiPropertyOptional({ type: String, description: 'Only members of this space, such as for an assignee picker. 404 if the caller cannot see it.' })

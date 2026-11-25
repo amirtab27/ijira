@@ -299,7 +299,7 @@ export class WorkItemsService {
         if (parentId !== row.parent_id) {
           const keys = await this.keysOf(trx, [row.parent_id, parentId]);
           set.parent_id = parentId;
-          changes.push({ field: 'parent', old: row.parent_id ? (keys.get(row.parent_id) ?? null) : null, new: parentId ? (keys.get(parentId) ?? null) : null });
+          changes.push({ field: 'parent', old: row.parent_id ? (keys.get(row.parent_id) ?? null) : null, new: parentId ? (keys.get(parentId) ?? null) : null, oldRefs: row.parent_id ? [row.parent_id] : null, newRefs: parentId ? [parentId] : null });
           if (parentId === null) clears.push('parent');
         }
       }
@@ -416,7 +416,7 @@ export class WorkItemsService {
       const after = ids.length ? await db.selectFrom('versions').select(['id', 'name']).where('id', 'in', ids).execute() : [];
       await db.deleteFrom('item_versions').where('work_item_id', '=', itemId).where('kind', '=', kind).execute();
       if (ids.length) await db.insertInto('item_versions').values(ids.map((version_id) => ({ work_item_id: itemId, version_id, kind }))).execute();
-      changes.push({ field, old: join(sortedNames(before)), new: join(sortedNames(after)) });
+      changes.push({ field, old: join(sortedNames(before)), new: join(sortedNames(after)), oldRefs: before.map((b) => b.id), newRefs: after.map((a) => a.id) });
       if (!after.length) clears.push(field);
     }
     return changes;

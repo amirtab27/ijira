@@ -1,18 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import {
-  ArrayMaxSize,
-  IsArray,
-  IsBoolean,
-  IsEnum,
-  IsInt,
-  IsOptional,
-  IsString,
-  Length,
-  ValidateIf,
-  ValidateNested,
-} from 'class-validator';
-import { OmitOnly, Trim } from '../common/dto-helpers';
+import { ArrayMaxSize, IsArray, IsBoolean, IsInt, IsOptional, IsString, Length, ValidateIf, ValidateNested } from 'class-validator';
+import { EmptyAsAbsent, IsEnum, OmitOnly, Trim } from '../common/dto-helpers';
 import { PageInfoDto, PageQueryDto } from '../common/pagination';
 import { UserSummaryDto } from '../users/users.dto';
 
@@ -58,7 +47,7 @@ export class StatusListDto extends PageInfoDto {
 }
 
 export class ListStatusesQueryDto extends PageQueryDto {
-  @ApiPropertyOptional({ type: String, maxLength: 100 }) @IsOptional() @IsString() @Length(1, 100) search?: string;
+  @ApiPropertyOptional({ type: String, maxLength: 100 }) @EmptyAsAbsent() @IsOptional() @IsString() @Length(1, 100) search?: string;
   @ApiPropertyOptional({ enum: CATEGORIES, enumName: 'StatusCategory' }) @IsOptional() @IsEnum(CATEGORIES) category?: Category;
 }
 
