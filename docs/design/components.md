@@ -209,3 +209,36 @@ Button, text field, select and multi-select, date picker, lozenge, avatar and gr
 ## 5. Assumptions
 
 Marked † above, or best effort as stated at the top. Those a reviewer is most likely to change: toast position and timing, tooltip delay, Ctrl/Cmd+Enter to submit, and the variants added to Button (Danger, Icon).
+
+## 6. Chart components (DS-11)
+
+Used by reports and dashboard gadgets. Rules for use, accessibility and states are in `screens/charts.md`; this is the inventory.
+
+### Chart frame
+| Aspect | Spec |
+|--------|------|
+| Anatomy | Title (`h2`), subtitle with unit and period, options row, optional Message banners, summary figures, plot, legend, collapsible data table |
+| States | Loading (skeleton, spinner after 200 ms), refreshing (60% opacity, `aria-busy`), empty, error with Try again |
+| Keyboard | Options and the Show data table button are in normal Tab order before the plot |
+
+### Chart (plot)
+| Aspect | Spec |
+|--------|------|
+| Role | One focus stop: `role="group"`, `aria-roledescription="chart"`, labelled by its title, described by a generated summary sentence |
+| Keyboard | Left and Right move along the x axis, Up and Down between series, Home and End to the ends, Enter or Space drills, Esc hides the tooltip. A polite live region speaks each step |
+| Marks | Lines 2 px, markers 8 px with a 2 px ring, bars at most 24 px with a 4 px rounded data end, 2 px gaps between touching marks, `color.chart.*` only |
+
+### Chart tooltip
+Card, not the dark Tooltip: `surface.default`, 1 px `border.default`, `shadow.overlay`, padding 8 px 12 px, max 280 px. Shows on hover and focus, hides on Esc, never the only place a value appears.
+
+### Chart legend
+Under the plot, `small`. A swatch or line sample, then the name. Entries may be toggle buttons (`aria-pressed`); hiding a series keeps it in the table. Required for two or more series.
+
+### Stat tile
+Number in `sectionTitle` (or `pageTitle` for a headline), label in `small`, unit always named. A link when it stands for work items, with `aria-label` "{value} {label}, show the work items". Hover `surface.hovered`.
+
+### Drill-through panel
+Side panel, `layout.drillPanelWidth`: header naming the segment and its count, a table of work items (key, summary, status, assignee, statistic), "Load more", optional "Open in search". Focus returns to the mark on close.
+
+### Gadget card
+`surface.default`, 1 px `border.default`, `radius.container`, header 40 px with `h2` title, Refresh and "More actions", body, optional footer link. States: loading, empty, error, unavailable. Detailed in `screens/dashboards.md` 3.4.

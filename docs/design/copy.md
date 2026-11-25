@@ -215,3 +215,28 @@ Strings FE wrote without a source. Unlisted ones are accepted as written, and be
 | `menu.empty`, `table.empty` | Accepted as fallbacks. Specs hide empty menus and give tables their own empty states, so these shouldn't normally show |
 | `app.placeholderTitle`, `placeholderBody` | Development only. No route may show them at a gate (P-02): unbuilt routes are absent |
 | `progress.time*` | Confirmed by DS-9 (`screens/time-tracking.md` section 6) |
+
+## 11. Reports and dashboards labels (DS-11) †
+
+Quoted text in `screens/reports-tab.md`, `scrum-reports.md`, `general-reports.md`, `charts.md` and `dashboards.md` is exact (section 9). FE keeps it under `reports.*` and `dashboards.*`. Shared wording:
+
+| Where | Text |
+|-------|------|
+| Tab | Reports |
+| Report names | Burndown chart; Burnup chart; Sprint report; Velocity chart; Completed sprints; Epic burndown; Release burndown; Version report; Cumulative flow diagram; Control chart; Created vs resolved; Average age; Time tracking report; User workload; Pie chart |
+| Report groups | Sprint reports; Epics and releases; Flow and delivery; Work and people |
+| Navigation | All reports; Report |
+| Chart controls | Show data table; Hide data table; Refresh; Period; Group by; Show cumulative totals; Include done work items; Include backlog |
+| Period options | Last 7 days; Last 14 days; Last 30 days; Last 90 days; Last 365 days; Custom range; Choose a range of 365 days or less. |
+| Units | story points; hours; work items; the custom field's name |
+| Series | Remaining; Guideline; Done; Total scope; Work done; Committed; Completed; Not completed; Created; Resolved; Scope; Forecast; Average; Other; None |
+| Scope-change legend | Added to the sprint; Removed from the sprint; Estimate changed |
+| Banners | {status} is in the last column but isn't final, so its work items aren't counted as done in reports.; {n} work items have no {statistic} and count as 0.; This list changed since the chart was drawn. {n} work items now.; Showing weekly totals. |
+| Chart states | Couldn't load this chart.; Try again; Chart updated |
+| Drill | {n} work items; Open in search; Couldn't load these work items.; Refresh chart |
+| Dashboards | Dashboards; Create dashboard; My dashboards; Shared with me; Add gadget; Add a gadget; Edit layout; Save layout; Share; Set as default; Remove as default; Copy dashboard; Default; Shared; Layout; Configure; Remove |
+| Gadgets | Filter results; Assigned to me; Sprint burndown; Created vs resolved; Pie chart; Recent activity |
+| Shared view-only line | {owner} shared this dashboard with {Group or Space: name}. You can view it but not change it. Work items shown follow your own permissions. |
+| Unavailable gadget | This gadget's {filter or board} isn't available. |
+| Dashboard empty | This dashboard is empty / Add gadgets to see your work at a glance. |
+| Live region | {name} added.; {title} moved to column {n}, position {m} of {total}; Editing layout; Layout saved |

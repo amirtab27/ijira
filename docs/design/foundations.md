@@ -93,6 +93,14 @@ Shown as a 16 px tile, radius 3 px, tile colour from `color.workType`, white gly
 | Show password | `Eye` | Hide password | `EyeOff` |
 | Move up | `ArrowUp` | Move down | `ArrowDown` |
 | Not found, no results | `SearchX` | Permission denied | `ShieldAlert` |
+| Dashboards | `LayoutDashboard` | Refresh | `RefreshCw` |
+| Show data table | `Table` | Burndown | `TrendingDown` |
+| Burnup | `TrendingUp` | Sprint report | `ListChecks` |
+| Velocity, columns chart | `ChartColumn` | Cumulative flow, area chart | `ChartArea` |
+| Control chart | `ChartScatter` | Line chart | `ChartLine` |
+| Pie chart | `ChartPie` | Average age | `Timer` |
+| Completed sprints | `History` | Version report | `Tags` |
+| Activity feed | `Activity` | Unavailable gadget | `Lock` |
 
 ## 6. Colour use and accessibility
 

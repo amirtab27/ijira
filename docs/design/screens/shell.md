@@ -43,11 +43,12 @@ P-02 hides anything with nothing behind it. **The element is absent from the DOM
 | + Create, `C` shortcut | FE-5 | |
 | Bell and notification panel | FE-6 | |
 | Search field, `/` shortcut | FE-8 | |
+| Dashboards flyout, `/dashboards` | FE-16 (P-69) | Absent until then |
 | Recent, Starred flyouts; star controls | FE-6 | Needs BE-5's recents and stars; see section 9 |
 | Filters | FE-13, Phase 2 | Absent for all of Phase 1 |
 | My timesheet in profile menu | FE-12, Phase 2 | Route `/timesheet`, `time-tracking.md` section 5 |
 
-**Never built in this build (P-02):** app switcher, help, Dashboards, Plans, Improve or feedback. They must not exist as hidden code paths or empty routes.
+**Never built in this build (P-02):** app switcher, help, Plans, Improve or feedback. They must not exist as hidden code paths or empty routes.
 
 ## 3. Top bar (NV-01)
 
@@ -99,11 +100,12 @@ Background `surface.sunken`. 1 px right border `border.default`. Inner padding 8
 | 2 | Recent | `Clock` | Flyout | Section 4.3 |
 | 3 | Starred | `Star` | Flyout | Section 4.3 |
 | 4 | Filters (Phase 2) | `ListFilter` | Flyout | Section 4.3 |
-| 5 | Spaces | `FolderKanban` | Section heading | Section 4.2 |
-| 6 | More spaces | `LayoutGrid` | Link | `/spaces` |
-| 7 | Customize sidebar, collapse | `SlidersHorizontal`, `PanelLeftClose` | Pinned footer | Section 4.4 |
+| 5 | Dashboards (Phase 3, P-69) | `LayoutDashboard` | Flyout | Section 4.3; `dashboards.md` section 1 |
+| 6 | Spaces | `FolderKanban` | Section heading | Section 4.2 |
+| 7 | More spaces | `LayoutGrid` | Link | `/spaces` |
+| 8 | Customize sidebar, collapse | `SlidersHorizontal`, `PanelLeftClose` | Pinned footer | Section 4.4 |
 
-Items 1 to 6 scroll together; the footer does not. 16 px gap above the Spaces heading.
+Items 1 to 7 scroll together; the footer does not. 16 px gap above the Spaces heading.
 
 ### 4.1 Item row
 
@@ -155,6 +157,7 @@ A click, or Enter, opens a Popover to the right of the row: `layout.flyoutWidth`
 | Recent | Up to 8 † recently viewed work items, newest first: type tile, key in `small`, summary. Click opens `/browse/KEY` | View all → `/for-you/recent` | Nothing viewed yet. |
 | Starred | Group headings "Spaces" and "Boards", plus "Filters" in Phase 2 (SE-04). Click opens the target | View all → `/for-you/starred` | Nothing starred yet. Star a space or board to find it here. |
 | Filters (Phase 2) | Starred filters. Click opens the filter's results | View all filters → `/filters` (`search.md` section 4.4) | No starred filters. |
+| Dashboards (Phase 3) | "Create dashboard" row, then "Your dashboards" and "Shared with you" | View all dashboards → `/dashboards` (`dashboards.md` section 1) | No dashboards yet. Create one to see your work at a glance. |
 
 Loading: 3 skeleton rows. Error: "Couldn't load this list." with Try again.
 
@@ -162,7 +165,7 @@ Loading: 3 skeleton rows. Error: "Couldn't load this list." with Try again.
 
 **Footer.** 1 px top border `border.default`. 40 px high: the "Customize sidebar" row fills the width, with a 24 px Icon button at the far right labelled "Collapse sidebar". This is off the top bar so the logo stays top left, as BR-02 and the mockup have it †.
 
-**Customize sidebar †.** The spec gives it no content, so it is the minimum: a Popover above the row titled "Customize sidebar", with checkboxes Recent, Starred, and Filters (Phase 2). Unticked items disappear from the sidebar; ticking restores them at their fixed place. Applies at once, no Save. For you, Spaces, More spaces and the footer aren't optional.
+**Customize sidebar †.** The spec gives it no content, so it is the minimum: a Popover above the row titled "Customize sidebar", with checkboxes Recent, Starred, Filters (Phase 2) and Dashboards (Phase 3). Unticked items disappear from the sidebar; ticking restores them at their fixed place. Applies at once, no Save. For you, Spaces, More spaces and the footer aren't optional.
 
 **Collapse.** Width becomes `layout.sidebarCollapsedWidth`. Each row becomes a centred 40 by 32 px Icon button with a tooltip to its right. Order is unchanged. Selected icon uses `brand.selectedBg`. Spaces becomes a button opening a flyout with the full Spaces tree, then More spaces is its own icon. The footer stacks: `SlidersHorizontal`, then `PanelLeftOpen`, labelled "Expand sidebar". Animate over `motion.medium`; instant under reduced motion. There is no hover-to-expand †.
 
@@ -193,6 +196,7 @@ The three spec forms are exact. The others are designer proposals † built to s
 | `/spaces/KEY/summary`, `/components`, `/list` | The same tabs for a space with no boards | `tab-bar.md` |
 | **`/browse/KEY`** | Work item | DS-4 |
 | `/search`, `/filters` | Search page, saved filters (Phase 2) | `search.md` |
+| `/dashboards`, `/dashboards/ID` | Dashboards list and a dashboard (Phase 3) | `dashboards.md` |
 | `/timesheet` | My timesheet (Phase 2) | `time-tracking.md` |
 | `/spaces/KEY/settings/*`, `/settings/*`, `/profile` | Admin and profile | DS-3, DS-5, DS-9, DS-10 |
 

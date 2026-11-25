@@ -23,6 +23,7 @@ Inside the shell's main area, content width up to `layout.contentMaxWidth`, left
 | Assigned to me | `/for-you/assigned` (`/for-you` shows this) | Work items assigned to the user |
 | Recent | `/for-you/recent` | Work items the user recently viewed |
 | Starred | `/for-you/starred` | Starred spaces and boards |
+| Dashboard (Phase 3, only when the user has a default dashboard, P-69) | `/for-you/dashboard` | The default dashboard in view mode (`dashboards.md` section 8). It is the first tab, and `/for-you` opens it †; without a default dashboard the tab is absent |
 | Watching | `/for-you/watching` | Work items the user watches |
 
 ## Work item tables (Assigned to me, Recent, Watching)

@@ -29,13 +29,14 @@ The same header shows on every tab, so switching tabs doesn't move anything. **T
 | Summary | `summary` | Summary | `/summary` | Yes | Yes | Yes | Phase 1 (FE-8) |
 | Backlog | `backlog` | Backlog | `/backlog` | | Yes | Yes | With KB-04 in Phase 1 (FE-7); for Scrum, Phase 2 (FE-10) |
 | Board | `board` | **Kanban board** or **Active sprints** | none: `/spaces/KEY/boards/ID` | Yes, "Kanban board" | Yes, "Kanban board" | Yes, "Active sprints" | Phase 1 (FE-7); Scrum, Phase 2 (FE-11) |
+| Reports | `reports` | Reports | `/reports` | Yes (general reports) | Yes (general reports) | Yes (Scrum and general reports) | Phase 3 (FE-15, P-68); `reports-tab.md` |
 | List | `list` | List | `/list` | Yes | Yes | Yes | Phase 2 (FE-13) |
 | Components | `components` | Components | `/components` | Yes | Yes | Yes | Phase 1 |
 | Releases | `releases` | Releases | `/releases` | Yes | Yes | Yes (P-35) | Phase 1 |
 
 The table's order is the default order, and follows SP-05.
 
-**Nothing else is rendered (P-02).** Timeline, Calendar and Forms are backlog; Reports and Development are hidden. The same rule from `shell.md` section 2 applies between packages: a tab exists only once its view does. So the first Phase 1 build shows only the tabs whose packages have landed.
+**Nothing else is rendered (P-02).** Timeline, Calendar and Forms are backlog; Development is hidden. Reports joins in Phase 3 (P-68). The same rule from `shell.md` section 2 applies between packages: a tab exists only once its view does. So the first Phase 1 build shows only the tabs whose packages have landed.
 
 **Space with no boards.** Can't arise in normal use, as creation makes a board (SP-02) and the last board can't be deleted (P-37). Kept as a fallback for bad data: Summary, List (Phase 2) and Components, under `/spaces/KEY/summary` and so on. The title is the space name alone, and there is no star. Summary is the default. Its body carries a compact Message banner: "This space has no boards yet."
 
