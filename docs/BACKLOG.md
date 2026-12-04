@@ -18,7 +18,7 @@ Phase 2 must record what these need: sprint membership history, status change hi
 - NT-04 Microsoft Teams notifications (should)
 - AU-01 to AU-03 Automation rule builder, execution logs, built-in rules
 - IN-01, IN-02 Git integration, Development panel and tab
-- IN-04 Jira importer. One-time, for cut-over after the pilot; no sync (P-10).
+- IN-04 Jira importer: moved into this build as the final cut-over step (P-90, PLAN.md BE-20). One-time, no sync (P-10).
 - IN-05 REST API with token authentication. The future dashboard depends on it.
 - Dark theme (should). Tokens in this build are structured to allow it.
 - Space settings pages and panels hidden until now: Notifications, Automation, Development tools, the item's Automation panel, the Development tab (P-02)
@@ -42,7 +42,7 @@ The team's internal dashboard, from JIP pages 3 and 4, is out of this build.
 This build keeps the data it needs: work logs, estimates, due dates, the US-03 weekly capacity field, and the custom fields. The existing dashboard reads from Jira, so it cannot read iJIRA until IN-05 exists or it is rebuilt (P-10).
 
 ## Should items and spec gaps, with no phase set (P-02, P-04)
-- US-01 Entra ID SSO: decided before the pilot (P-11), may come forward
+- US-01 Entra ID SSO: moved into this build (P-89, PLAN.md BE-19), built by the intern
 - US-08 Work-item security levels
 - SE-05 Filter subscriptions (needs email, so not before Phase 4)
 - SP-05 tabs: Timeline, Calendar, Forms

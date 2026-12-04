@@ -32,7 +32,7 @@ Spec section 1 defines "must" as version 1 and "should" as movable to a later ph
 | ID | Item | Position |
 |----|------|----------|
 | TT-08 | My timesheet | **In**, last in Phase 2 |
-| US-01 (SSO part) | Entra ID SSO | Out for now; decided before the pilot (P-11) |
+| US-01 (SSO part) | Entra ID SSO | **In this build (P-89)**, built by the intern; four product questions open in docs/intern-brief.md |
 | US-08 | Item security levels | Out, backlog |
 | SE-05 | Filter subscriptions | Out, backlog |
 | NT-04 | Teams notifications | Out, Phase 4 |
@@ -68,7 +68,7 @@ Spec section 1 defines "must" as version 1 and "should" as movable to a later ph
 - WF-01 against WF-11 and SC-16 on the meaning of done: P-07, detailed by P-17 to P-21.
 - SC-16 against SC-15 on open sub-tasks: P-09; "open" means not in the last column (P-19).
 - SP-01, SP-05, KB-01 and section 14 against SP-04 and JIP on board types: P-03, board type belongs to the board.
-- US-01 "should" against the Security NFR on SSO: P-11, password now, decided before the pilot.
+- US-01 "should" against the Security NFR on SSO: P-11, password now; SSO with Entra ID now in this build (P-89).
 - SC-04 "ranked by priority" against SC-05 drag ranking: assumption A-07. SC-04 "overdue" against SC-12 "due today or overdue": assumption A-08, off-switch P-17.
 
 **Reports (P-70):** reports count done as a final status, dated by resolved time. A last-column item with a non-final status is not done in reports.
@@ -119,6 +119,8 @@ Order within a role is the build order, except that P-59 (PO, 2026-11-03) pulls 
 | BE-15 | Phase 2 seed, performance fixes, hardening | All above |
 | BE-16 | Reports data API (P-68, P-70 to P-77). Burndown, burnup and velocity use each board's estimation statistic (P-71) and show mid-sprint scope changes (P-75). Reports are open to members who can browse, filtered by permissions; Scrum boards get RP-02 and RP-03, Kanban boards RP-03 only (P-74). Adds demo history to the seed, with no backfill (P-77). Reports follow the final flag, with an information banner on a board whose last column is not final; the sprint report and Complete sprint follow the last column (P-78). The version report covers this board's items only, with a note (P-79). The Scope changes table has no "By" column for now (P-82). Cumulative flow uses the board's current columns and carries a note that column changes redraw earlier days (P-83). BE-16 documents, as engineering choices: the control chart's cycle time, how created vs resolved counts a reopened item, the forecast averages, and whether sub-tasks follow their parent in epic and version scope. Scrum first (RP-02): burndown using the SC-21 working days and the board's estimation statistic (SC-20), burnup, sprint report, velocity, epic burndown, release burndown, version report, and the SC-17 completed-sprints list; then RP-03 reports and the RP-01 summary; every figure carries the item keys for drill-through (RP-05). "Done" is a final status dated by resolved time. Reads sprint membership history and status history; if that history is missing from BE-11 and BE-4, adds it. Permission filtering always on. Check: each report matches a hand calculation on the seed; 100,000-item timing within P-12 | BE-15, final Phase 2 fixes |
 | BE-18 | Email notifications (P-84 to P-87). SMTP settings from environment variables (host, port, user, password, secure flag, from address, public base URL for links); with no SMTP host set, nothing is sent and the app works as before. Queue in the database with retries and backoff; a failure to send never blocks or slows the user's action, and is logged. Short grouping delay (default 60 seconds, configurable): one email per recipient lists a burst of assignments. Only "assigned to me" emails by default, behind an event list that can be widened later. Skips: the actor's own action, a user with no email address, a deactivated user, and an item the recipient can no longer see. Check: assigning an item creates one email to the assignee only; three assignments within the delay give one email listing all three; assigning to yourself sends nothing; a user with no email gets nothing and no error; with SMTP down the assign succeeds, the email is retried then marked failed and logged; the demo inbox catches every email; no email ever goes to a real address when the test inbox is configured | BE-5, DS-12 |
+| BE-19 | **Intern.** Microsoft Entra ID single sign-on (US-01, P-89) in `server/src/sso/`, `server/src/auth/` and the sign-in page, migrations 0030 to 0039 (P-91). Starts after the intern's testing week (P-88), and its rules wait on the four open questions in docs/intern-brief.md. Check: an Entra ID user signs in and lands on For you; a refused or unmatched user sees a clear message; session rules (8 h idle) apply; the outcome of each of the four questions is tested once decided | BE-1R, PO answers |
+| BE-20 | Jira importer (IN-04), the final cut-over step (P-90) | All other packages built and tested |
 | BE-17 | Dashboards and gadgets API (P-69, P-72, P-73): several personal dashboards per user, a default dashboard flag, first gadgets Filter results, Assigned to me, Sprint burndown, Created vs resolved, Pie chart and Recent activity, layout, view-only sharing to one group or space at a time, no Everyone; only your own dashboard can be default and the first is not default automatically; site admins cannot see others' dashboards (P-81); Copy dashboard for viewers of a shared one (P-80); For you reads the default dashboard, gadget data (reusing BE-16 and filters), permissions. Check: sharing and viewer-permission rules enforced; non-members get 404 | BE-16 |
 
 ### Frontend
@@ -186,7 +188,7 @@ Spec IDs are as printed. **U- IDs are issued by the PM** for section-level requi
 ### 4.2 Users, roles, permissions
 | ID | Requirement | Ph | Owner | Sequence | Depends on | Acceptance check |
 |----|-------------|----|-------|----------|------------|------------------|
-| US-01 | Password sign-in; SSO (should) | 1; SSO out (P-11) | BE, FE | BE-1, FE-1 | BE-0 | Username or email both work; wrong password gets a generic error; passwords under 8 or over 128 refused, no other rule (P-30); after an admin reset or on a new admin-created account, nothing else is usable until the password is changed (P-30) |
+| US-01 | Password sign-in; SSO (should) | 1; SSO in this build (P-89), BE-19 | BE, FE | BE-1, FE-1 | BE-0 | Username or email both work; wrong password gets a generic error; passwords under 8 or over 128 refused, no other rule (P-30); after an admin reset or on a new admin-created account, nothing else is usable until the password is changed (P-30) |
 | US-02 | Change, reset, deactivate, delete | 1 | BE, FE | BE-1, BE-1R, FE-2 | US-01 | Deactivated user cannot sign in or be assigned, and their history remains. Deleted user shows as "Former user" everywhere, with credentials, username, employee ID and avatar cleared and text others wrote untouched (P-38), no restore path, and two deleted users can coexist (P-29). Last active site admin can't be deactivated or deleted (P-33) |
 | US-03 | Profile | 1 | BE, FE | BE-1, BE-1R, BE-5, FE-2, FE-6 | | Self-edit: display name, avatar, time zone. Admin only: email, employee ID, weekly capacity, refused at API level for others (P-31). Avatar upload works; initials by default (P-32). Capacity defaults to 40 |
 | US-04 | Last sign-in | 1 | BE, FE | BE-1, FE-2 | | Updated on sign-in; visible in admin list |
@@ -315,7 +317,8 @@ Spec IDs are as printed. **U- IDs are issued by the PM** for section-level requi
 | AU-01, AU-02, AU-03 | 4 | Out |
 | IN-01, IN-02 | 4 | Out |
 | IN-03 | **2, in this build (P-04)** | BE-14, FE-13. Check: link added and listed under "Linked pages" |
-| IN-04, IN-05 | 4 | Out. The pilot runs alongside Jira with no sync (P-10) |
+| IN-04 | 4; **final cut-over step (P-90)** | Built only after all features are built and tested; one-time, no sync (P-10) |
+| IN-05 | 4 | Out |
 
 ### 4.11 Non-functional requirements (section 15; applied as P-12)
 | ID | Area | Owner | Sequence | Acceptance check |
@@ -325,7 +328,7 @@ Spec IDs are as printed. **U- IDs are issued by the PM** for section-level requi
 | N-LIVE | Live updates | BE, FE | BE-6, FE-7, then all boards | A second browser sees a change within 5 s on board, backlog and item view |
 | N-SEC | Security, minus SSO | BE, QA | BE-0 onward, QA-5 | bcrypt or argon2; permission test on each API; OWASP Top 10 review; 8 h idle timeout; HTTPS at deployment |
 | N-AUDIT | Audit | BE | BE-0 onward | Changes to items, permissions, workflows and users logged with who and when; 3-year retention deferred (P-12) |
-| N-DATA | Backups, hosting | PM | Before pilot (P-11) | Deferred (P-12); containers run locally until then |
+| N-DATA | Backups, hosting | PM | Before pilot (P-11) | Deferred (P-12). A test deployment exists (P-92: Vercel, Render, Neon, demo data only); production hosting is still P-11 |
 | N-A11Y | WCAG 2.1 AA | DS, FE, QA | DS-0 onward, FE-14, QA-5 | Keyboard use everywhere, including board drag; focus visible; labels; 4.5:1 contrast. Automated scan plus manual pass |
 | N-BROWSER | Browsers, tablet | FE, QA | FE-14, QA-5 | Latest two Chrome, Edge, Firefox, Safari; usable at 768 px |
 | N-KEYS | Shortcuts | FE | FE-1 onward | All eight listed shortcuts work and do not fire inside text inputs |

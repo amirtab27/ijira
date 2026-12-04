@@ -102,6 +102,11 @@ The Product Owner (PO) makes all product decisions. The project manager records 
 | P-85 | 2026-12-01 | **Emails go out through any SMTP server, set by environment configuration.** The demo uses a local test inbox that catches every email, so nothing real is sent. | Refines P-84. |
 | P-86 | 2026-12-01 | **By default the only event that sends an email is "assigned to me".** Mentions, comments on watched items, and status or due-date changes do not email by default. | Narrower than the backlog's NT-02 implies; the PO can widen it later. |
 | P-87 | 2026-12-01 | **Emails go out immediately, with a short delay that groups bursts of changes into one email.** | Refines P-84. |
+| P-88 | 2026-12-03 | **A second developer, an intern, joins.** Their first week is manual testing on the test site https://ijira.vercel.app. They log defects as GitHub Issues on amirtab27/ijira, not in docs/DEFECTS.md. | Ways of working. |
+| P-89 | 2026-12-03 | **Single sign-on with Microsoft Entra ID (US-01, SSO part) comes into this build, built by the intern after the testing week.** It stays a PO-owned product question. Four questions are open in docs/intern-brief.md: how people are matched, whether accounts are created automatically, whether password sign-in stays, and who can use it. | Supersedes the "SSO out for now" part of P-04 and the SSO part of P-11. |
+| P-90 | 2026-12-03 | **The Jira importer (IN-04) waits until all features are built and tested.** It runs as the final cut-over step. | Refines P-10. |
+| P-91 | 2026-12-03 | **Working rules are in CONTRIBUTING.md.** The intern owns `server/src/sso/`, `server/src/auth/` and the sign-in page. Migration numbers are split: 0019 to 0029 for the PO's work, 0030 to 0039 for the intern's. Changes go through pull requests on branches. | Ways of working; supersedes "only the orchestrator commits" for the intern's work. |
+| P-92 | 2026-12-03 | **Test deployment is live:** web on Vercel (https://ijira.vercel.app), API on Render's free plan in Singapore (https://ijira-api.onrender.com), database on Neon in Singapore, created through Vercel, demo data only. The repository amirtab27/ijira is private. | A test deployment only; not the P-11 production hosting decision. |
 | P-G | 2026-11-01 | **Local git approved, no remote.** The orchestrator commits per work package. Agents run sequentially where they touch the same files. | |
 
 ### Reference only: status categories from P-06
@@ -116,7 +121,7 @@ The Product Owner (PO) makes all product decisions. The project manager records 
 
 ## Pending PO decisions
 
-None. P-01 to P-87 are closed and reflected in PLAN.md.
+None. P-01 to P-92 are closed. P-89's four SSO questions are open (docs/intern-brief.md) and reflected in PLAN.md.
 
 ## Outstanding inputs and actions (not decisions)
 - **A named reviewer for the side-by-side review.** With no reference (P-01), the review rests on that person's knowledge of Jira. Needed by QA-2.
