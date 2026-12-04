@@ -1,0 +1,26 @@
+# Render Blueprint for the iJIRA API (test deployment, demo data only).
+# The database is Neon, created through Vercel; paste its unpooled connection string as DATABASE_URL when Render asks.
+services:
+  - type: web
+    name: ijira-api
+    runtime: node
+    region: singapore
+    plan: free
+    # Dev dependencies are needed to build (Nest CLI) and to run migrations (tsx).
+    buildCommand: npm ci --include=dev && npm run build -w server
+    startCommand: npm run migrate -w server && node server/dist/main.js
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL
+        sync: false
+      # The site is served over HTTPS, so the session cookie is marked Secure.
+      - key: COOKIE_SECURE
+        value: "true"
+      # Requests arrive through Vercel's proxy and Render's load balancer.
+      - key: TRUST_PROXY
+        value: "true"
+      # The free plan has no persistent disk: attachments are lost when the service restarts.
+      - key: UPLOAD_DIR
+        value: /tmp/ijira-uploads
