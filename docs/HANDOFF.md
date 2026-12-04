@@ -4,7 +4,7 @@ Read this, then docs/PLAN.md and docs/DECISIONS.md. To run the app, see **docs/R
 
 ## What exists, built and committed
 
-- Plan and decisions: PLAN.md, DECISIONS.md (D-01 to D-07, P-01 to P-77), BACKLOG.md. Test plan in docs/qa/test-plan.md, defects in docs/DEFECTS.md.
+- Plan and decisions: PLAN.md, DECISIONS.md (D-01 to D-07, P-01 to P-87), BACKLOG.md. Test plan in docs/qa/test-plan.md, defects in docs/DEFECTS.md.
 - Backend BE-0 to BE-15: accounts and roles, spaces, workflows, work items, collaboration, Kanban and Scrum boards, sprints, time tracking, search, For you, Summary, the query language, saved filters, groups, custom fields, bulk edit, CSV, hardening and the run guide. OpenAPI in docs/api/.
 - Frontend FE-0 to FE-14, first pass.
 - Design DS-0 to DS-10 in docs/design/.
@@ -22,9 +22,23 @@ Frontend, backend and tester are on a final fix-and-finish pass. The latest comm
 - **Hosting and SSO** before the pilot (P-11); NFR proof at full scale deferred (P-12).
 - **Phase 3 reports and dashboards are now in scope (P-68 to P-77)** and not started: BE-16 (reports API), BE-17 (dashboards API), DS-11, FE-15, FE-16, QA-6 (Gate 3), in that dependency order, Scrum reports (RP-02) first. Reports count done as a final status (P-70). Dashboards are personal, shareable with a group or a space (P-69). Phase 4 (email, automation, integrations, Jira importer, dark theme), Excel export and the D-05 team dashboard stay in BACKLOG.md, with a P-62 follow-up on workflow propagation.
 
-## Phase 3 decisions (P-68 to P-77)
+## Phase 3 decisions (P-68 to P-83)
 
-Reports follow each board's estimation statistic (P-71) and show mid-sprint scope change (P-75); visible to members who can browse, Scrum boards RP-02 and RP-03, Kanban RP-03 only (P-74). Dashboards: several per user, view-only sharing, a default shown on For you (P-73), six first gadgets (P-72). Excel stays in the backlog (P-76). BE-16 adds demo history to the seed, with no backfill (P-77).
+Reports follow each board's estimation statistic (P-71) and show mid-sprint scope change (P-75); visible to members who can browse, Scrum boards RP-02 and RP-03, Kanban RP-03 only (P-74). Dashboards: several per user, view-only sharing, a default shown on For you (P-73), six first gadgets (P-72). Excel stays in the backlog (P-76). BE-16 adds demo history to the seed, with no backfill (P-77). Reports follow the final flag with an information banner (P-78); version report is this board only (P-79); default dashboard is the first For you tab and viewers can copy a shared one (P-80); dashboard defaults per P-81; no By column in Scope changes (P-82); cumulative flow uses current columns with a note (P-83).
+
+**Known limits (Phase 3):** the Time tracking report has no sprint or version scope and no sub-task roll-up (TT-07); a status or version renamed before migration 0016 can't be matched in older history; on a weekend the demo seed's burndown has little to draw, so seed on a weekday.
+
+## Email notifications (P-84 to P-87)
+
+Not started: BE-18 (sending, queue, SMTP settings), DS-12 (email content), QA-7. No screen is needed, so no FE package (no preferences screen, P-84). Demo uses a local test inbox. **Flag for the PO: by default only "assigned to me" sends an email (P-86). This is narrower than the backlog's NT-02 implies**; mentions, watched-item comments and status or due-date changes do not email until the PO widens it. Unsubscribe link: not needed for internal mail with no preferences screen; the SMTP settings are the on/off switch (no host set means no email). Open questions for the PO: see the list below.
+
+**Questions for the PO (email, not decided):**
+1. Sender name and address, and a reply-to (recommend a no-reply address on the team's domain).
+2. How much item content goes in the email: key, title, who assigned and link only (recommend), or also a description excerpt.
+3. "Assigned to me": also when an item is created already assigned to you, and when it is assigned to you by a bulk edit (recommend yes to both); an email when you are unassigned (recommend no).
+4. Grouping delay length (recommend 60 seconds).
+5. Plain text only, or HTML as well (recommend both).
+6. Whether a site admin needs an on/off switch in the app beyond the SMTP environment setting (recommend no).
 
 ## Open PO inputs
 

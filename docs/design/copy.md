@@ -240,3 +240,43 @@ Quoted text in `screens/reports-tab.md`, `scrum-reports.md`, `general-reports.md
 | Unavailable gadget | This gadget's {filter or board} isn't available. |
 | Dashboard empty | This dashboard is empty / Add gadgets to see your work at a glance. |
 | Live region | {name} added.; {title} moved to column {n}, position {m} of {total}; Editing layout; Layout saved |
+
+## 12. Email strings (DS-12) †
+
+Server-side resource strings (N-I18N), kept under `email.assignment.*` in the backend's `en-US` resource file, not in the client's `en-US.json`. Placeholders use `{name}`. The voice follows sections 1 to 4: sentence case, "work item", no "please" or "sorry", dates as "4 Nov" (with the year when it isn't the current one), middle dot "·" between parts, plural by count. Quoted text in `screens/email-notifications.md` is exact.
+
+| Key | Text |
+|-----|------|
+| `subject.single` | [{productName}] {actor} assigned you {key}: {summary} |
+| `subject.singleNoActor` | [{productName}] {key} was assigned to you: {summary} |
+| `subject.groupedOneActor` | [{productName}] {actor} assigned you {count} work items |
+| `subject.groupedManyActors` | [{productName}] {count} work items were assigned to you |
+| `senderName` | {productName} |
+| `preheader.single` | {key} · {summary} |
+| `preheader.grouped` | {count} work items assigned to you |
+| `heading.single` | {actor} assigned {key} to you |
+| `heading.singleNoActor` | {key} was assigned to you |
+| `heading.groupedOneActor` | {actor} assigned {count} work items to you |
+| `heading.groupedManyActors` | {count} work items were assigned to you |
+| `label.assignedBy` | Assigned by |
+| `label.space` | Space |
+| `label.priority` | Priority |
+| `label.dueDate` | Due date |
+| `value.noPriority` | No priority |
+| `value.noDueDate` | No due date |
+| `value.overdue` | (overdue) |
+| `value.formerUser` | Former user |
+| `button.openItem` | Open {key} |
+| `button.viewAll` | View all assigned to me |
+| `row.assignedBy` | Assigned by {actor} |
+| `row.priority` | {priority} priority |
+| `row.due` | Due {date} |
+| `row.noDueDate` | No due date |
+| `row.more` | and {count} more |
+| `text.openItem` | Open {key}: |
+| `text.viewAll` | View all assigned to me: |
+| `text.more` | and {count} more: |
+| `footer.single` | You received this email because a work item was assigned to you in {productName}. |
+| `footer.grouped` | You received this email because work items were assigned to you in {productName}. |
+
+**Truncation.** A summary or name that is cut ends in one "…" character, never three dots and never mid-word where a space is available.

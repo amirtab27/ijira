@@ -53,4 +53,37 @@ Password for everyone: `ijira-demo-pass1`. Seed data is fictional (P-15).
 | `UPLOAD_DIR` | `./uploads` | Attachment and avatar storage |
 | `TEST_DATABASE_URL` | local `ijira_test` | Name must end in `_test` |
 
+## Email (BE-18)
+
+Email is off until `MAIL_HOST` is set. One event sends email today: a work item **assigned to you** (when someone else assigns it, at creation or by editing; bulk edit too). Nobody is emailed about their own action, and people with no usable address or who are deactivated are skipped. There are no per-person or per-space email settings. More events can be added in `server/src/mail/mail-events.ts` (an entry and its template) without touching the queue.
+
+Emails never run inside a request. The action writes a row and returns; a runner in the API process (every 5 seconds) groups what is waiting for one person into one message once the first of it has waited the batch delay, and sends the queue with retries (after 1, 5, 15, 60, 180, 360 and then 720 minutes, up to `MAIL_MAX_ATTEMPTS`; a message that never goes stays in the table with status `failed` and its last error). The queue is in the database, so a restart or a down SMTP server loses nothing. Items that were handed on, deleted, archived or hidden from the person before the email goes out are left out of it.
+
+| Variable | Default | Meaning |
+|----------|---------|---------|
+| `MAIL_HOST` | unset (email off) | SMTP server. Any server: your provider, a relay, or the test inbox below |
+| `MAIL_PORT` | 587 | SMTP port (465 with `MAIL_SECURE=true`, 25 or 1025 for plain relays) |
+| `MAIL_SECURE` | false | `true` for TLS from the first byte (port 465). Otherwise the connection upgrades with STARTTLS when the server offers it |
+| `MAIL_USER`, `MAIL_PASSWORD` | unset | Sign-in to the SMTP server, when it needs one. The password is never returned by the API |
+| `MAIL_FROM` | `iJIRA <no-reply@localhost>` | The From address. Use an address your server may send as |
+| `MAIL_BASE_URL` | `http://localhost:5173` | The address people use to reach the app; links in emails are built from it (`/browse/KEY`) |
+| `MAIL_BATCH_DELAY_SECONDS` | 30 | A burst of assignments to one person within this many seconds of the first goes out as one email. 0 sends on the next pass |
+| `MAIL_MAX_ATTEMPTS` | 8 | Attempts before a message is given up on |
+
+**Test inbox for the demo (no real email is sent).** Mailpit catches everything on SMTP port 1025 and shows it in a web page.
+
+```
+npm run mail:up              # starts Mailpit (docker compose profile "mail"); npm run mail:down stops it
+# in server/.env, then restart the API:
+MAIL_HOST=127.0.0.1
+MAIL_PORT=1025
+MAIL_BASE_URL=http://localhost:5173
+```
+
+Open http://localhost:8025. Sign in as priya.nair, assign a work item to ravi.menon, and the message appears in Mailpit within the batch delay plus 5 seconds (set `MAIL_BATCH_DELAY_SECONDS=0` for a snappier demo). The seed's people use `@example.test` addresses, so nothing reaches a real person even without Mailpit.
+
+**Seed:** `npm run db:seed` never sends or queues email, whatever `MAIL_HOST` says, because it assigns hundreds of work items. Set the mail variables after seeding.
+
+**Check the settings:** as a site admin, `GET /api/v1/settings/email` shows whether email is on, the non-secret settings and the queue (waiting, pending, sent, failed, last error), and `POST /api/v1/settings/email/test` with `{ "to": "you@example.com" }` sends one message now and says why when it cannot.
+
 Sessions end after 8 hours with no request (N-SEC); the browser cookie is HttpOnly, SameSite=Lax and lasts the same 8 hours.

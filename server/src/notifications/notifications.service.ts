@@ -4,6 +4,7 @@ import type { AuthUser } from '../auth/auth.types';
 import { ApiError } from '../common/api-error';
 import { decodeCursor, encodeCursor } from '../common/pagination';
 import { DATABASE, Database } from '../db/database.module';
+import { EmailQueueService } from '../mail/email-queue.service';
 import { canSeeSpace } from '../spaces/space-access.service';
 import { SUMMARY_COLUMNS, toSummary } from '../users/users.service';
 import type { UserSummaryDto } from '../users/users.dto';
@@ -22,7 +23,10 @@ export type ItemEvent = {
 /** NT-01, P-05. In-app only. Rows are made in the caller's transaction so they commit with the change. */
 @Injectable()
 export class NotificationsService {
-  constructor(@Inject(DATABASE) private readonly db: Database) {}
+  constructor(
+    @Inject(DATABASE) private readonly db: Database,
+    private readonly email: EmailQueueService,
+  ) {}
 
   /**
    * Nobody is told about their own action, and nobody gets the same event on both tabs (notification-panel.md section 4).
@@ -46,6 +50,8 @@ export class NotificationsService {
       }
     }
     if (rows.length) await db.insertInto('notifications').values(rows).execute();
+    // The same recipients may also be emailed, for the events that send mail (BE-18); the queue applies its own rules.
+    if (e.direct && rows.length) await this.email.raise(db, { userIds: rows.filter((r) => r.tab === 'direct').map((r) => r.user_id), actorId: e.actorId, event: e.direct.event, workItemId: e.workItemId, detail: e.detail });
   }
 
   private visible(user: AuthUser) {

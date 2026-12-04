@@ -13,6 +13,7 @@ import { GroupsModule } from './groups/groups.module';
 import { IqlModule } from './iql/iql.module';
 import { LiveModule } from './live/live.module';
 import { DashboardsModule } from './dashboards/dashboards.module';
+import { MailModule } from './mail/mail.module';
 import { ReportsModule } from './reports/reports.module';
 import { SprintsModule } from './sprints/sprints.module';
 import { SearchModule } from './search/search.module';
@@ -28,7 +29,7 @@ import { WorkItemsModule } from './work-items/work-items.module';
 import { WorkflowsModule } from './workflows/workflows.module';
 
 @Module({
-  imports: [DatabaseModule, AuditModule, IqlModule, LiveModule, StorageModule, NotificationsModule, PersonalModule, AuthModule, SpaceAccessModule, UsersModule, SettingsModule, WorkflowsModule, SpacesModule, WorkItemsModule, BoardsModule, SprintsModule, SearchModule, GroupsModule, FiltersModule, BulkModule, CustomFieldsModule, ReportsModule, DashboardsModule],
+  imports: [DatabaseModule, AuditModule, IqlModule, LiveModule, StorageModule, NotificationsModule, PersonalModule, AuthModule, SpaceAccessModule, UsersModule, SettingsModule, WorkflowsModule, SpacesModule, WorkItemsModule, BoardsModule, SprintsModule, SearchModule, GroupsModule, FiltersModule, BulkModule, CustomFieldsModule, ReportsModule, DashboardsModule, MailModule],
   controllers: [HealthController],
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },

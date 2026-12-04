@@ -4,6 +4,8 @@
   "workspaces": ["server", "client", "e2e"],
   "scripts": {
     "db:up": "docker compose up -d --wait",
+    "mail:up": "docker compose --profile mail up -d mail",
+    "mail:down": "docker compose --profile mail stop mail",
     "db:migrate": "npm run migrate -w server",
     "db:reset": "npm run migrate:reset -w server",
     "db:seed": "npm run seed -w server",

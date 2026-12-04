@@ -14,7 +14,7 @@ Moved into this build by P-68 to P-70 (PLAN.md BE-16, BE-17, DS-11, FE-15, FE-16
 Phase 2 must record what these need: sprint membership history, status change history, work logs.
 
 ## Phase 4: Connect and automate (spec section 16)
-- NT-02, NT-03 Email notifications, schemes, batching, per-user opt-out
+- NT-02, NT-03 Email notifications beyond P-84 to P-87: notification schemes, per-space settings, per-user opt-out and preferences screen, and widening the default events beyond "assigned to me" (mentions, comments on watched items, status and due-date changes)
 - NT-04 Microsoft Teams notifications (should)
 - AU-01 to AU-03 Automation rule builder, execution logs, built-in rules
 - IN-01, IN-02 Git integration, Development panel and tab

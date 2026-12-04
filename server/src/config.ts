@@ -44,3 +44,39 @@ export function rateLimitPerMinute(): number {
   if (value !== undefined && value !== '') return Math.max(0, Number(value) || 0);
   return process.env.NODE_ENV === 'production' ? 600 : 0;
 }
+
+/**
+ * Outgoing email (BE-18). Any SMTP server, by environment: MAIL_HOST turns email on, and unset means no email is made or
+ * sent at all. Read when used, so tests and the seed can change it.
+ */
+export type MailConfig = {
+  host: string;
+  port: number;
+  /** Implicit TLS from the first byte (port 465). Otherwise the connection upgrades with STARTTLS when the server offers it. */
+  secure: boolean;
+  user: string | null;
+  password: string | null;
+  from: string;
+  /** Where links in emails point: the address people use to reach the app. */
+  baseUrl: string;
+  /** Assignments to one person within this many seconds of the first go out as one email. */
+  batchDelaySeconds: number;
+  maxAttempts: number;
+};
+
+export function mailConfig(): MailConfig | null {
+  const host = process.env.MAIL_HOST?.trim();
+  if (!host) return null;
+  const num = (v: string | undefined, def: number) => (v !== undefined && v !== '' && Number.isFinite(Number(v)) ? Number(v) : def);
+  return {
+    host,
+    port: num(process.env.MAIL_PORT, 587),
+    secure: process.env.MAIL_SECURE === 'true',
+    user: process.env.MAIL_USER?.trim() || null,
+    password: process.env.MAIL_PASSWORD || null,
+    from: process.env.MAIL_FROM?.trim() || 'iJIRA <no-reply@localhost>',
+    baseUrl: (process.env.MAIL_BASE_URL?.trim() || 'http://localhost:5173').replace(/\/+$/, ''),
+    batchDelaySeconds: Math.max(0, num(process.env.MAIL_BATCH_DELAY_SECONDS, 30)),
+    maxAttempts: Math.max(1, num(process.env.MAIL_MAX_ATTEMPTS, 8)),
+  };
+}

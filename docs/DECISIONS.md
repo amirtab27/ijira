@@ -98,6 +98,10 @@ The Product Owner (PO) makes all product decisions. The project manager records 
 | P-81 | 2026-11-17 | **Dashboard defaults accepted:** only your own dashboards can be the default; sharing goes to one group or space at a time, with no Everyone; site admins cannot see other people's dashboards; a user's first dashboard is not made default automatically. | Refines P-69, P-73. |
 | P-82 | 2026-11-18 | **The Scope changes table in the sprint reports drops the "By" column for now**, because the history records no actor. It can be added later. | Refines P-75. |
 | P-83 | 2026-11-18 | **Cumulative flow stays on the board's current columns.** The chart carries a note that column changes redraw earlier days. | Refines RP-03. |
+| P-84 | 2026-12-01 | **Email notifications are in this build, email only.** In-app notifications already exist (P-05, NT-01). Per-user notification preferences, space notification settings (schemes) and Microsoft Teams are not in this build and stay in BACKLOG.md. | Moves part of NT-02, NT-03 from Phase 4. Packages BE-18, DS-12. |
+| P-85 | 2026-12-01 | **Emails go out through any SMTP server, set by environment configuration.** The demo uses a local test inbox that catches every email, so nothing real is sent. | Refines P-84. |
+| P-86 | 2026-12-01 | **By default the only event that sends an email is "assigned to me".** Mentions, comments on watched items, and status or due-date changes do not email by default. | Narrower than the backlog's NT-02 implies; the PO can widen it later. |
+| P-87 | 2026-12-01 | **Emails go out immediately, with a short delay that groups bursts of changes into one email.** | Refines P-84. |
 | P-G | 2026-11-01 | **Local git approved, no remote.** The orchestrator commits per work package. Agents run sequentially where they touch the same files. | |
 
 ### Reference only: status categories from P-06
@@ -112,7 +116,7 @@ The Product Owner (PO) makes all product decisions. The project manager records 
 
 ## Pending PO decisions
 
-None. P-01 to P-83 are closed and reflected in PLAN.md.
+None. P-01 to P-87 are closed and reflected in PLAN.md.
 
 ## Outstanding inputs and actions (not decisions)
 - **A named reviewer for the side-by-side review.** With no reference (P-01), the review rests on that person's knowledge of Jira. Needed by QA-2.

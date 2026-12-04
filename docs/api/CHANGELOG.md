@@ -4,6 +4,17 @@ Owned by BE, read by FE (PLAN.md section 6.1). The newest entry comes first. Eve
 
 Each entry ends with the line `Contract: <hash>`, which `npm run openapi` prints. `npm run openapi:check` and `npm test` fail if `openapi.yaml` is out of date or the current contract has no entry.
 
+## 0.21.0 (BE-18, email notifications)
+
+Additive: two admin endpoints. Email itself has no API surface for users: no preferences and no space notification settings.
+
+- `GET /settings/email` (site admins): `enabled`, `host`, `port`, `from`, `batchDelaySeconds`, `events` (today `["assigned"]`) and the queue: `waiting` (events inside the batch delay), `pending` (to send or retry), `sent`, `failed`, `lastError`. The password is never returned.
+- `POST /settings/email/test` (site admins) with `{ "to" }`: sends one message now, outside the queue. Always 200 with `{ sent, error }`: a refusing or unreachable SMTP server, a bad address, or email being off are answered in `error`, not as a failure of the request.
+
+Behaviour: when `MAIL_HOST` is set, assigning a work item to someone else queues an email to the new assignee (creation, edit and bulk edit alike). A burst to one person within the batch delay goes out as one email; items handed on, deleted, archived or hidden by then are left out. Nobody is emailed about their own action; people with no usable address and deactivated people are skipped. Sending happens in a runner in the API process with retries and backoff, from a queue in the database (migration 0018), so it never slows a request and survives restarts. Settings, the test inbox (Mailpit) and the seed note are in `docs/RUN.md`.
+
+Contract: cfd2679a6e18c319
+
 ## 0.20.0 (QA-6 Gate 3 items)
 
 - **Validation messages name the allowed values** (DEF-027). Every enumerated field now says `{field} must be one of: a, b, c` (it used to end after the colon). Example: `GET /boards/{id}/reports/pie-chart?by=type` answers 400 with "by must be one of: status, statusCategory, assignee, reporter, priority, workType, component, fixVersion, label, resolution, epic, customField". The status code and error shape are unchanged.

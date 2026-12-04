@@ -14,5 +14,12 @@ services:
       interval: 2s
       timeout: 3s
       retries: 20
+  # A catch-all test inbox for the demo: it accepts any mail on SMTP 1025 and shows it at http://localhost:8025. Nothing leaves the machine. Not started by db:up; use npm run mail:up.
+  mail:
+    image: axllent/mailpit:latest
+    profiles: ["mail"]
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
 volumes:
   ijira-db:

@@ -212,6 +212,36 @@ export interface DescriptionMentions {
   work_item_id: number;
 }
 
+export interface EmailEvents {
+  actor_id: number | null;
+  created_at: Generated<Timestamp>;
+  detail: Json | null;
+  done_at: Timestamp | null;
+  event: string;
+  id: Generated<number>;
+  outbox_id: number | null;
+  send_after: Timestamp;
+  user_id: number;
+  work_item_id: number | null;
+}
+
+export interface EmailOutbox {
+  attempts: Generated<number>;
+  body_html: string;
+  body_text: string;
+  created_at: Generated<Timestamp>;
+  event: string;
+  id: Generated<number>;
+  last_error: string | null;
+  message_id: string | null;
+  next_attempt_at: Generated<Timestamp>;
+  sent_at: Timestamp | null;
+  status: Generated<string>;
+  subject: string;
+  to_address: string;
+  user_id: number | null;
+}
+
 export interface History {
   changed_at: Generated<Timestamp>;
   field: string;
@@ -617,6 +647,8 @@ export interface DB {
   dashboard_views: DashboardViews;
   dashboards: Dashboards;
   description_mentions: DescriptionMentions;
+  email_events: EmailEvents;
+  email_outbox: EmailOutbox;
   history: History;
   item_components: ItemComponents;
   item_links: ItemLinks;

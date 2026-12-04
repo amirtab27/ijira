@@ -23,7 +23,7 @@ Spec section 1 defines "must" as version 1 and "should" as movable to a later ph
 - **Phase 2:** backlog, sprints, parallel sprints; Scrum board and board settings; estimation, time tracking, work log; custom fields; query language and saved filters.
 
 ### 2.2 Out of this build
-- **Phase 3:** RP-01, RP-02, RP-03, RP-05 and RP-04 are now in this build (P-68 to P-70), after Phases 1 and 2. Excel export stays in the backlog.
+- **Phase 3:** RP-01, RP-02, RP-03, RP-05 and RP-04 are now in this build (P-68 to P-83), after Phases 1 and 2. Excel export stays in the backlog.
 - **Phase 4:** NT-02, NT-03, NT-04; AU-01 to AU-03; IN-01, IN-02, IN-04, IN-05; dark theme.
 - The dashboard (D-05). See BACKLOG.md.
 
@@ -94,7 +94,8 @@ Order within a role is the build order, except that P-59 (PO, 2026-11-03) pulls 
 | DS-8 | Active sprints, swimlanes, board settings | DS-7 |
 | DS-9 | Time tracking bar, Log work dialog, work log tab, timesheet | DS-4 |
 | DS-10 | Custom field admin, search page, query editor, saved filters, bulk edit, List tab, linked pages, user groups admin | DS-3 |
-| DS-11 | Reports tab and report screens (RP-01 to RP-03, RP-05; Kanban boards show RP-03 only, P-74), the completed-sprints list, burndown with scope-change marks (P-75) and the board's estimate unit (P-71), and dashboards: list, default marker, For you dashboard section, gadget picker for the six P-72 gadgets, layout, view-only share dialog (P-73), sidebar entry (P-69) | DS-10 |
+| DS-12 | Email content: subject and body for the "assigned to me" email and its grouped form, plain text and HTML, with the item key, title, who changed it, and a link (P-86, P-87). No preferences screen (P-84) | DS-4 |
+| DS-11 | Reports tab and report screens (RP-01 to RP-03, RP-05; Kanban boards show RP-03 only, P-74), the completed-sprints list, burndown with scope-change marks (P-75) and the board's estimate unit (P-71), and dashboards: list, default marker, the default dashboard as the first For you tab with /for-you opening it (P-80), Copy dashboard, the information banner for a board whose last column is not final (P-78), the version report's this-board note (P-79), the Scope changes table without a By column (P-82), the cumulative flow note (P-83), gadget picker for the six P-72 gadgets, layout, view-only share dialog (P-73), sidebar entry (P-69) | DS-10 |
 
 ### Backend
 | WP | Content | Needs |
@@ -116,8 +117,9 @@ Order within a role is the build order, except that P-59 (PO, 2026-11-03) pulls 
 | BE-13 | Time settings, estimates (parser from BE-4), work logs, roll-up, timesheet. Built before BE-7 (P-59) | BE-4, BE-12 |
 | BE-14 | Search page data, inline edit, bulk edit, CSV, linked pages | BE-9, BE-10, BE-11 |
 | BE-15 | Phase 2 seed, performance fixes, hardening | All above |
-| BE-16 | Reports data API (P-68, P-70 to P-77). Burndown, burnup and velocity use each board's estimation statistic (P-71) and show mid-sprint scope changes (P-75). Reports are open to members who can browse, filtered by permissions; Scrum boards get RP-02 and RP-03, Kanban boards RP-03 only (P-74). Adds demo history to the seed, with no backfill (P-77). Scrum first (RP-02): burndown using the SC-21 working days and the board's estimation statistic (SC-20), burnup, sprint report, velocity, epic burndown, release burndown, version report, and the SC-17 completed-sprints list; then RP-03 reports and the RP-01 summary; every figure carries the item keys for drill-through (RP-05). "Done" is a final status dated by resolved time. Reads sprint membership history and status history; if that history is missing from BE-11 and BE-4, adds it. Permission filtering always on. Check: each report matches a hand calculation on the seed; 100,000-item timing within P-12 | BE-15, final Phase 2 fixes |
-| BE-17 | Dashboards and gadgets API (P-69, P-72, P-73): several personal dashboards per user, a default dashboard flag, first gadgets Filter results, Assigned to me, Sprint burndown, Created vs resolved, Pie chart and Recent activity, layout, view-only sharing with a group or a space, For you reads the default dashboard, gadget data (reusing BE-16 and filters), permissions. Check: sharing and viewer-permission rules enforced; non-members get 404 | BE-16 |
+| BE-16 | Reports data API (P-68, P-70 to P-77). Burndown, burnup and velocity use each board's estimation statistic (P-71) and show mid-sprint scope changes (P-75). Reports are open to members who can browse, filtered by permissions; Scrum boards get RP-02 and RP-03, Kanban boards RP-03 only (P-74). Adds demo history to the seed, with no backfill (P-77). Reports follow the final flag, with an information banner on a board whose last column is not final; the sprint report and Complete sprint follow the last column (P-78). The version report covers this board's items only, with a note (P-79). The Scope changes table has no "By" column for now (P-82). Cumulative flow uses the board's current columns and carries a note that column changes redraw earlier days (P-83). BE-16 documents, as engineering choices: the control chart's cycle time, how created vs resolved counts a reopened item, the forecast averages, and whether sub-tasks follow their parent in epic and version scope. Scrum first (RP-02): burndown using the SC-21 working days and the board's estimation statistic (SC-20), burnup, sprint report, velocity, epic burndown, release burndown, version report, and the SC-17 completed-sprints list; then RP-03 reports and the RP-01 summary; every figure carries the item keys for drill-through (RP-05). "Done" is a final status dated by resolved time. Reads sprint membership history and status history; if that history is missing from BE-11 and BE-4, adds it. Permission filtering always on. Check: each report matches a hand calculation on the seed; 100,000-item timing within P-12 | BE-15, final Phase 2 fixes |
+| BE-18 | Email notifications (P-84 to P-87). SMTP settings from environment variables (host, port, user, password, secure flag, from address, public base URL for links); with no SMTP host set, nothing is sent and the app works as before. Queue in the database with retries and backoff; a failure to send never blocks or slows the user's action, and is logged. Short grouping delay (default 60 seconds, configurable): one email per recipient lists a burst of assignments. Only "assigned to me" emails by default, behind an event list that can be widened later. Skips: the actor's own action, a user with no email address, a deactivated user, and an item the recipient can no longer see. Check: assigning an item creates one email to the assignee only; three assignments within the delay give one email listing all three; assigning to yourself sends nothing; a user with no email gets nothing and no error; with SMTP down the assign succeeds, the email is retried then marked failed and logged; the demo inbox catches every email; no email ever goes to a real address when the test inbox is configured | BE-5, DS-12 |
+| BE-17 | Dashboards and gadgets API (P-69, P-72, P-73): several personal dashboards per user, a default dashboard flag, first gadgets Filter results, Assigned to me, Sprint burndown, Created vs resolved, Pie chart and Recent activity, layout, view-only sharing to one group or space at a time, no Everyone; only your own dashboard can be default and the first is not default automatically; site admins cannot see others' dashboards (P-81); Copy dashboard for viewers of a shared one (P-80); For you reads the default dashboard, gadget data (reusing BE-16 and filters), permissions. Check: sharing and viewer-permission rules enforced; non-members get 404 | BE-16 |
 
 ### Frontend
 | WP | Content | Needs |
@@ -149,6 +151,7 @@ Order within a role is the build order, except that P-59 (PO, 2026-11-03) pulls 
 | QA-3 | Phase 2 API tests, including a large IQL test set | BE-9 to BE-14 |
 | QA-4 | Phase 2 end-to-end and JIP scenarios | FE-9 to FE-13, BE-15 |
 | QA-5 | NFR tests per P-12, regression; **Gate 2 report (P-60)** | QA-4, FE-14 |
+| QA-7 | Email tests against the BE-18 checks, using the local test inbox, including SMTP down, no email address, self-assignment, grouping and permissions | BE-18 |
 | QA-6 | Phase 3 tests: report numbers against hand calculations on seed data (including working days and completed sprints), permission filtering, dashboard sharing, drill-through counts, end-to-end of the demo path for reports; **Gate 3 report** | BE-16, BE-17, FE-15, FE-16 |
 
 ### Project manager
@@ -306,7 +309,8 @@ Spec IDs are as printed. **U- IDs are issued by the PM** for section-level requi
 | RP-04 | 3, **in this build (P-69)** | BE-17, FE-16. Check: a user creates several personal dashboards, marks one as default (shown on For you, P-73),  adds, moves and removes gadgets, shares one view-only with a group or a space (only members see it; they cannot edit), and sees Dashboards in the sidebar; gadget data respects the viewer's permissions |
 | RP-05 | 3, **in this build (P-68)** | BE-16, FE-15, FE-16. Check: every chart segment opens its work items, and the count matches |
 | NT-01 | **1, in this build (P-05)** | BE-5, DS-2, FE-6. Check: unread count, Direct and Watching tabs, mark read and mark all read; mention, assignment and watched-item events appear |
-| NT-02, NT-03 | 4 | Out |
+| NT-02 | 4; **email part in this build (P-84 to P-87)** | BE-18, DS-12. Only "assigned to me" emails by default (P-86). Per-user preferences and space notification settings stay in the backlog |
+| NT-03 | 4 | Out. Notification schemes and per-user opt-out stay in the backlog (P-84) |
 | NT-04 | 4, should | Out |
 | AU-01, AU-02, AU-03 | 4 | Out |
 | IN-01, IN-02 | 4 | Out |

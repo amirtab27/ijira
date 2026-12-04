@@ -11424,6 +11424,72 @@ paths:
       summary: 'The data of one gadget, for the viewer: their permissions and, for Assigned to me, their own items'
       tags:
         - dashboards
+  /api/v1/settings/email:
+    get:
+      description: Settings come from the environment (docs/RUN.md); the password is never returned.
+      operationId: getEmailStatus
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailStatusDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Whether email is on, its non-secret settings and the queue. Site admins only
+      tags:
+        - settings
+  /api/v1/settings/email/test:
+    post:
+      description: 200 with sent false and the reason when the SMTP server refuses; the request itself does not fail.
+      operationId: sendTestEmail
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendTestEmailDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SendTestEmailResultDto'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Signed in but not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Send one test message now, outside the queue, to check the settings. Site admins only
+      tags:
+        - settings
 info:
   title: iJIRA API
   description: >-
@@ -11446,7 +11512,7 @@ info:
 
     - Durations: whole minutes. Where a person types the value, the request may carry the text form, such as 2w 4d 6h
     45m.
-  version: 0.20.0
+  version: 0.21.0
   contact: {}
 tags: []
 servers: []
@@ -20647,6 +20713,86 @@ components:
         - type
         - status
         - subtitle
+    EmailStatusDto:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+          description: MAIL_HOST is set. When false nothing is queued or sent.
+        host:
+          type:
+            - string
+            - 'null'
+          example: smtp.example.com
+        port:
+          type:
+            - number
+            - 'null'
+        from:
+          type:
+            - string
+            - 'null'
+          description: The From address.
+        batchDelaySeconds:
+          type:
+            - number
+            - 'null'
+          description: Seconds a burst of assignments to one person is held to go out as one email.
+        events:
+          description: The events that send email. Only "assigned" for now.
+          type: array
+          items:
+            type: string
+        waiting:
+          type: number
+          description: Events waiting out the batch delay.
+        pending:
+          type: number
+          description: Messages waiting to be sent or retried.
+        sent:
+          type: number
+        failed:
+          type: number
+          description: Messages given up on after every attempt failed.
+        lastError:
+          type:
+            - string
+            - 'null'
+          description: The most recent send error.
+      required:
+        - enabled
+        - host
+        - port
+        - from
+        - batchDelaySeconds
+        - events
+        - waiting
+        - pending
+        - sent
+        - failed
+        - lastError
+    SendTestEmailDto:
+      type: object
+      properties:
+        to:
+          type: string
+          example: asha@example.com
+          description: Where to send the test message.
+      required:
+        - to
+    SendTestEmailResultDto:
+      type: object
+      properties:
+        sent:
+          type: boolean
+        error:
+          type:
+            - string
+            - 'null'
+          description: Why it was not sent, in words, from the SMTP server or the settings.
+      required:
+        - sent
+        - error
     PageInfoDto:
       type: object
       properties:
