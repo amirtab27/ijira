@@ -275,6 +275,8 @@ describe('reports (BE-16)', () => {
       expect(res.body.code).toBe('NOT_A_SCRUM_BOARD');
       const summary = (await boss.agent.get(`/api/v1/boards/${kanban.id}/reports`).expect(200)).body;
       expect(summary.boardType).toBe('kanban');
+      expect(summary.activity).toHaveLength(summary.doneCount + summary.openCount);
+      expect(summary.activity.filter((r: {completed: boolean}) => r.completed)).toHaveLength(summary.doneCount);
       expect(summary.reports.every((r: { group: string }) => r.group === 'general')).toBe(true);
       await boss.agent.get(`/api/v1/boards/${kanban.id}/reports/workload`).expect(200);
     });
@@ -456,6 +458,37 @@ describe('reports (BE-16)', () => {
       await dev.agent.get(url('/created-vs-resolved', { from: '2024-01-01', to: '2026-11-02' })).expect(400);
       await dev.agent.get(url('/created-vs-resolved', { from: 'soon' })).expect(400);
     });
+  });
+
+  it('reconciles Scrum and label-filtered Kanban activity and pie totals after item mutations', async () => {
+    const types = (await admin.agent.get(`/api/v1/spaces/${key}/work-types`)).body.items as {name:string; id:number}[];
+    const kanban = (await boss.agent.post(`/api/v1/spaces/${key}/boards`).send({
+      type:'kanban', name:'Quick requests', filterQuery:'labels = quick-request',
+    }).expect(201)).body.id;
+    const baseline = (await get(viewer, '')).itemCount;
+    const check = async (added: number, quick: number) => {
+      for (const [id, expected] of [[boardId, baseline + added], [kanban, quick]]) {
+        const path = `/api/v1/boards/${id}/reports`;
+        const summary = (await viewer.agent.get(path).expect(200)).body;
+        expect(summary.itemCount).toBe(expected);
+        expect(summary.activity).toHaveLength(expected);
+        expect(summary.doneCount + summary.openCount).toBe(expected);
+        const pie = (await viewer.agent.get(path + '/pie-chart?by=status&scope=all').expect(200)).body;
+        expect(pie.total).toBe(expected);
+      }
+    };
+    await check(0, 0);
+    const item = (await dev.agent.post(`/api/v1/spaces/${key}/work-items`).send({
+      workTypeId:types.find(t => t.name === 'Task')!.id, summary:'Report lifecycle', labels:['quick-request'],
+    }).expect(201)).body;
+    const path = `/api/v1/work-items/${item.key}`;
+    await check(1, 1);
+    await dev.agent.patch(path).send({labels:[]}).expect(200);
+    await check(1, 0);
+    await dev.agent.patch(path).send({labels:['quick-request']}).expect(200);
+    await check(1, 1);
+    await boss.agent.delete(path).expect(204);
+    await check(0, 0);
   });
 
   describe('permissions (P-14, P-71)', () => {

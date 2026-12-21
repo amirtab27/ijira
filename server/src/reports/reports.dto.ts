@@ -326,7 +326,19 @@ export class ReportEntryDto {
   @ApiProperty({ type: Number, nullable: true, description: 'A headline count for the summary view, where one applies.' }) count!: number | null;
 }
 
+export class AgentReportRowDto {
+  @ApiProperty() sprint!: string;
+  @ApiProperty() kind!: string;
+  @ApiProperty() assignee!: string;
+  @ApiProperty() team!: string;
+  @ApiProperty() completed!: boolean;
+  @ApiProperty({ type: Number, nullable: true }) cycle!: number | null;
+  @ApiProperty({ type: Number, nullable: true }) lead!: number | null;
+  @ApiProperty({ type: 'object', additionalProperties: { type: 'number' } }) days!: Record<string, number>;
+}
+
 export class ReportSummaryDto {
+  @ApiPropertyOptional({ type: [AgentReportRowDto] }) activity?: AgentReportRowDto[];
   @ApiProperty({ type: ReportMetaDto }) meta!: ReportMetaDto;
   @ApiProperty({ enum: ['scrum', 'kanban'] }) boardType!: string;
   @ApiProperty({ type: [ReportEntryDto], description: 'Reports this board offers: Scrum boards RP-02 and RP-03, Kanban RP-03 only (P-71).' }) reports!: ReportEntryDto[];

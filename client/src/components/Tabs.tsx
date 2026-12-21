@@ -48,10 +48,11 @@ export interface PageTabsProps {
   'aria-label': string;
   /** Marks a tab current when its URL alone can't, as /for-you showing Assigned to me. */
   activeId?: string;
+  priorityId?: string;
 }
 
 /** Links with URLs in a nav (NV-04); those that don't fit move into a "More" menu (SP-05). */
-export function PageTabs({ tabs, 'aria-label': ariaLabel, activeId }: PageTabsProps) {
+export function PageTabs({ tabs, 'aria-label': ariaLabel, activeId, priorityId }: PageTabsProps) {
   const navRef = useRef<HTMLElement>(null);
   const measureRef = useRef<HTMLDivElement>(null);
   const [fit, setFit] = useState(tabs.length);
@@ -74,7 +75,13 @@ export function PageTabs({ tabs, 'aria-label': ariaLabel, activeId }: PageTabsPr
       }
       let used = moreWidth;
       let count = 0;
-      for (const w of widths) {
+      const priority = tabs.findIndex(t => t.id === priorityId);
+      if (priority >= 0) {
+        used += widths[priority];
+        count++;
+      }
+      for (const [index, w] of widths.entries()) {
+        if (index === priority) continue;
         if (used + w > available) break;
         used += w;
         count += 1;
@@ -85,10 +92,13 @@ export function PageTabs({ tabs, 'aria-label': ariaLabel, activeId }: PageTabsPr
     const observer = new ResizeObserver(recalc);
     observer.observe(nav);
     return () => observer.disconnect();
-  }, [tabs]);
+  }, [tabs, priorityId]);
 
-  const visible = tabs.slice(0, fit);
-  const overflow = tabs.slice(fit);
+  const ordered = [...tabs];
+  const pin = ordered.findIndex(t => t.id === priorityId);
+  if (pin >= fit && fit > 0) ordered.splice(fit - 1, 0, ...ordered.splice(pin, 1));
+  const visible = ordered.slice(0, fit);
+  const overflow = ordered.slice(fit);
   const overflowActive = overflow.some((tab) => (activeId === undefined ? tab.to === pathname : tab.id === activeId));
 
   return (

@@ -1,0 +1,54 @@
+.root{container-type:inline-size;font-size:14px;color:var(--color-text-default);line-height:1.45}
+.root button,.root select{cursor:pointer;font:inherit;color:inherit}
+.root button{border:0;background:none;padding:0}
+.root a,.banner button{color:var(--color-link,#0c66e4);text-decoration:underline}
+.banner,.toolbar,.button,.tiles>div,.action,.chart,.badges,.chart li{display:flex;align-items:center}
+.banner{position:relative;isolation:isolate;overflow:hidden;background:#e9f2ff;color:#172b4d;padding:16px 24px;gap:14px;border-radius:6px;align-items:flex-start}
+.banner svg{color:#0c66e4;margin-top:2px;flex:none}
+.banner p{margin:6px 0;font-size:13px}
+.art{margin-left:auto;width:200px;display:flex;align-self:center;position:relative}
+.art:before{content:'';position:absolute;background:#99bff7;inset:-40px 50px;transform:skew(-20deg);z-index:-1}
+.art i{background:white;border:6px solid white;width:62px;height:62px;box-shadow:0 3px 12px #091e4214;border-radius:6px}
+.art i:first-child{background:linear-gradient(#ff991f 0 0) 4px bottom/11px 34px,linear-gradient(#82b536 0 0) 19px bottom/11px 23px,linear-gradient(#a655da 0 0) 34px bottom/11px 39px,white;background-repeat:no-repeat}
+.art i:nth-child(2){display:grid;place-items:center;color:#8993a4;background:#f7f8fa}
+.art i:nth-child(2):after{content:'+'}
+.art i:last-child{transform:rotate(12deg) translateY(-10px);background:radial-gradient(circle,transparent 52%,white 53%),conic-gradient(#82b536 26%,#1868db 26%)}
+.toolbar{margin:16px 0;flex-wrap:wrap;row-gap:8px}
+.root .face{display:grid;place-items:center;min-width:28px;height:28px;padding:0 4px;border-radius:50%;border:2px solid white;background:#e9ebef;color:#344563;font-size:11px;font-weight:600;margin-left:-3px}
+.face[aria-pressed=true],.face:hover{outline:2px solid #1868db;z-index:1}
+.root .button,.toolbar select{border:1px solid var(--color-border-default);padding:5px 12px;border-radius:5px;gap:6px;font-weight:500;white-space:nowrap}
+.toolbar :is(.button,select){margin-left:10px;max-width:90%}
+.root .button:hover{background:#80899420}
+.tiles,.grid{display:grid;gap:22px;grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:22px}
+.tiles>div,.card,.root dialog{border:1px solid var(--color-border-default);border-radius:9px;padding:12px;gap:10px;background:var(--color-surface-default)}
+.tiles span,.action>svg:first-child{display:grid;place-items:center;background:#8993a41a;border-radius:8px;width:40px;height:40px;flex:none}
+.tiles>div:first-child svg{color:#639120}
+.tiles>div:last-child svg{color:#cf6700}
+.tiles strong,.root h2{font-size:16px;font-weight:650;margin:0}
+.root small{display:block;font-size:12px;color:var(--color-text-subtle)}
+.grid{grid-template-columns:repeat(2,minmax(0,1fr));margin:0}
+.card{padding:16px;min-width:0}
+.card a{text-decoration:none;font-weight:500}
+.chart{justify-content:space-evenly;gap:14px;margin-top:20px;flex-wrap:wrap}
+.ring{width:min(210px,100%);aspect-ratio:1;border-radius:50%;display:grid;place-items:center}
+.ring>div{display:grid;place-content:center;text-align:center;background:var(--color-surface-default);width:77%;height:77%;border-radius:50%;font-size:14px;font-weight:600}
+.ring strong{font-size:30px}
+.chart ul{list-style:none;margin:0;padding:0;max-height:216px;overflow:auto}
+.chart li{font-size:13px;gap:8px;margin:12px 0}
+.chart li i{width:12px;height:12px;border-radius:2px;flex:none}
+.badges{justify-content:center;margin:12px 0 17px;gap:6px}
+.badges svg{width:42px;height:42px;background:#b960e6;padding:9px;color:white;border-radius:9px;transform:rotate(-6deg)}
+.badges svg+svg{background:#1868db;transform:rotate(8deg)}
+.card:last-child h2,.card:last-child p{text-align:center}
+.card:last-child p{margin:5px 0 20px}
+.action{gap:12px;margin:14px 0}
+.action>svg:first-child{padding:5px;width:26px;height:26px}
+.action>svg:nth-last-child(2){margin-left:auto;color:#1868db;flex:none}
+.action .button{padding:2px 12px}
+.root dialog{width:min(520px,90vw);padding:24px;color:inherit}
+.root dialog::backdrop{background:#091e4266}
+.root textarea{display:block;width:100%;height:240px;margin-bottom:14px;padding:10px;font:inherit}
+.close{float:right}
+@container(max-width:970px){.tiles,.grid{gap:12px}.tiles strong{font-size:14px}.art{display:none}.chart{gap:6px}.ring{width:175px}}
+@container(max-width:815px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:1fr}}
+@container(max-width:430px){.tiles{grid-template-columns:1fr}.banner{padding:12px}.action svg{display:none!important}.action button{margin-left:auto}}

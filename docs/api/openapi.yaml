@@ -18817,6 +18817,40 @@ components:
             $ref: '#/components/schemas/TypeFieldInputDto'
       required:
         - fields
+    AgentReportRowDto:
+      type: object
+      properties:
+        sprint:
+          type: string
+        kind:
+          type: string
+        assignee:
+          type: string
+        team:
+          type: string
+        completed:
+          type: boolean
+        cycle:
+          type:
+            - number
+            - 'null'
+        lead:
+          type:
+            - number
+            - 'null'
+        days:
+          type: object
+          additionalProperties:
+            type: number
+      required:
+        - sprint
+        - kind
+        - assignee
+        - team
+        - completed
+        - cycle
+        - lead
+        - days
     ReportUnit:
       type: string
       enum:
@@ -18970,6 +19004,10 @@ components:
     ReportSummaryDto:
       type: object
       properties:
+        activity:
+          type: array
+          items:
+            $ref: '#/components/schemas/AgentReportRowDto'
         meta:
           $ref: '#/components/schemas/ReportMetaDto'
         boardType:

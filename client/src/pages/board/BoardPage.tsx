@@ -384,6 +384,7 @@ export function BoardPage() {
 
         {tabs.length > 0 && (
           <PageTabs
+            priorityId={scrum ? 'reports' : undefined}
             aria-label={b.spaceKey}
             tabs={tabs}
             activeId={
@@ -420,7 +421,7 @@ export function BoardPage() {
           }
         />
         <Route path="reports/*" element={<ReportsRoutes board={b} />} />
-        <Route path="summary" element={<SummaryTab spaceKey={b.spaceKey} />} />
+        <Route path="summary" element={<SummaryTab board={b} />} />
         <Route path="releases" element={<ReleasesTab spaceKey={b.spaceKey} canAdminister={b.canAdminister} />} />
         <Route path="*" element={<Navigate to={base} replace />} />
       </Routes>

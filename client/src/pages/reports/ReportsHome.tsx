@@ -1,3 +1,5 @@
+import { AgentsReport } from './AgentsReport';
+import { useMe } from '../../app/session';
 import { Link } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button, MessageBanner, Skeleton } from '../../components';
@@ -11,6 +13,7 @@ import styles from './reports.module.css';
 
 /** Reports home (reports-tab.md 2): tiles that add up, and the cards for the reports this board type offers. */
 export function ReportsHome({ board }: { board: Board }) {
+  const viewer = useMe().data?.id;
   const summary = useReportSummary(board.id);
   const queryClient = useQueryClient();
   const scrum = board.type === 'scrum';
@@ -25,6 +28,7 @@ export function ReportsHome({ board }: { board: Board }) {
   };
   return (
     <div className={styles.page}>
+      {s?.activity && <AgentsReport scrum={scrum} key={board.id + "/" + viewer} rows={s.activity ?? []} />}
       <div className={styles.homeRow}>
         <div>
           <h2 className={styles.homeTitle}>{t('reports.title')}</h2>

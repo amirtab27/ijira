@@ -5,6 +5,7 @@ import { axeViolations } from '../../test/axe';
 import { error, fakeApi, userFixture } from '../../test/fakeApi';
 import { renderApp } from '../../test/renderApp';
 import { fireEvent, render } from '@testing-library/react';
+import { AgentsReport } from './AgentsReport';
 import { ChartSurface } from './chart/ChartSurface';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -43,6 +44,58 @@ const mock = (type: 'scrum' | 'kanban', extra: Routes = {}, boardOver: object = 
 };
 
 describe('Reports tab and home', () => {
+  it.each(['scrum', 'kanban'] as const)('refreshes an open %s report when the space changes', async type => {
+    const id = type === 'scrum' ? 1 : 3;
+    let count = 4;
+    const events = new EventTarget();
+    vi.stubGlobal('EventSource', class {
+      addEventListener = events.addEventListener.bind(events);
+      close() {}
+    });
+    try {
+      mock(type, {
+        [`GET /api/v1/boards/${id}/reports`]: () => ({status:200, body:{
+          meta:meta('points'), boardType:type, reports:[], itemCount:count, openCount:count,
+          doneCount:0, completedSprintCount:0, activeSprint:null,
+        }}),
+      });
+      renderApp(`/spaces/PTB/boards/${id}/reports`);
+      const tile = (await screen.findByText('work items on this board')).previousElementSibling;
+      expect(tile).toHaveTextContent('4');
+      for (count of [5, 4]) {
+        events.dispatchEvent(new Event('changed'));
+        await waitFor(() => expect(tile).toHaveTextContent(String(count)), {timeout:2500});
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+  it('groups Kanban completions by type and keeps exact cycle values in the table', async () => {
+    const user = userEvent.setup();
+    const row = { sprint:'No sprint', kind:'Task', assignee:'Grace', team:'Unit A', completed:true, cycle:1.234567, lead:3, days:{Doing:2} };
+    render(<AgentsReport scrum={false} rows={[row, {...row,cycle:null}, {...row,completed:false}]} />);
+    expect(screen.queryByRole('button',{name:'Sprint'})).toBeNull();
+    expect(screen.getByText('2 work items')).toBeVisible();
+    await user.click(screen.getAllByTitle('Show data table')[0]);
+    expect(screen.getByRole('cell',{name:'1.234567'})).toBeVisible();
+  });
+  it('filters completed work and cycle times, combines exclusions and resets', async () => {
+    const user = userEvent.setup();
+    const row = { sprint:'No sprint', kind:'Task', assignee:'Asha', team:'Unit A', completed:true, cycle:2, lead:3, days:{Doing:2} };
+    render(<AgentsReport rows={[row, {...row,sprint:'Sprint 3',assignee:'Priya',cycle:6}]} />);
+    expect(screen.getByText('4 days')).toBeVisible();
+    await user.click(screen.getByRole('button',{name:'Sprint'}));
+    await user.type(screen.getByRole('textbox'),'3');
+    await user.click(screen.getByLabelText('Sprint 3'));
+    expect(screen.getByText('6 days')).toBeVisible();
+    await user.selectOptions(screen.getByRole('combobox'),'!=');
+    expect(screen.getByText('2 days')).toBeVisible();
+    await user.click(screen.getByRole('button',{name:'Work item assignee'}));
+    await user.click(screen.getByLabelText('Priya'));
+    expect(screen.getByText('0 work items')).toBeVisible();
+    await user.click(screen.getByRole('button',{name:'Reset to default'}));
+    expect(screen.getByText('2 work items')).toBeVisible();
+  });
   it('Scrum boards show the Reports tab, tiles that add up, and every report group', async () => {
     mock('scrum');
     renderApp('/spaces/PTB/boards/1/reports');

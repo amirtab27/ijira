@@ -4,6 +4,12 @@ Owned by BE, read by FE (PLAN.md section 6.1). The newest entry comes first. Eve
 
 Each entry ends with the line `Contract: <hash>`, which `npm run openapi` prints. `npm run openapi:check` and `npm test` fail if `openapi.yaml` is out of date or the current contract has no entry.
 
+## Scrum and Kanban report activity
+
+Board summaries include activity rows scoped to the viewer and board filter. The dashboard groups completed work by sprint on Scrum boards and by work type on Kanban boards. Activity does not measure agent delegation.
+
+Contract: 62a0d5925f31abdd
+
 ## 0.21.0 (BE-18, email notifications)
 
 Additive: two admin endpoints. Email itself has no API surface for users: no preferences and no space notification settings.

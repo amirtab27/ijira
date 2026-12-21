@@ -6312,6 +6312,18 @@ export interface components {
             /** @description The shown fields, in order. Fields left out are hidden; their values are kept. */
             fields: components["schemas"]["TypeFieldInputDto"][];
         };
+        AgentReportRowDto: {
+            sprint: string;
+            kind: string;
+            assignee: string;
+            team: string;
+            completed: boolean;
+            cycle: number | null;
+            lead: number | null;
+            days: {
+                [key: string]: number;
+            };
+        };
         /**
          * @description items for issue count, points for story points and numeric custom fields, minutes for the original time estimate.
          * @enum {string}
@@ -6373,6 +6385,7 @@ export interface components {
             completedAt: string | null;
         };
         ReportSummaryDto: {
+            activity?: components["schemas"]["AgentReportRowDto"][];
             meta: components["schemas"]["ReportMetaDto"];
             /** @enum {string} */
             boardType: "scrum" | "kanban";

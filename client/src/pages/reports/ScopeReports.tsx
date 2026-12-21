@@ -66,8 +66,8 @@ function ScopeChart({ board, series, id, title, subtitle, current, options, refe
           {tilesExtra}
         </>)}
         plot={series && (sprints.length > 0
-          ? <BarChart labelledBy={`${id}-title`} summary={summary} categories={cats} series={barSeries} stacked yTitle={axisName(unit)} tickFormat={(v) => plain('items', v)} onDrill={open} />
-          : <XYChart labelledBy={`${id}-title`} summary={summary} xs={pts.map((p) => ({ key: p.date, label: shortDay(p.date), title: dayLabel(p.date) }))} series={chartSeries} yTitle={axisName(unit)} tickFormat={(v) => plain('items', v)} height={360} today={lastActual >= 0 && lastActual < pts.length - 1 ? lastActual : null} referenceX={refIndex >= 0 ? { index: refIndex, label: t('reports.releaseOn', { date: formatDate(referenceDate as string) }) } : null} onDrill={open} endLabelSpace={72} />)}
+          ? <BarChart labelledBy={`${id}-title`} summary={summary} categories={cats} series={barSeries} stacked yTitle={axisName(unit)} tickFormat={String} onDrill={open} />
+          : <XYChart labelledBy={`${id}-title`} summary={summary} xs={pts.map((p) => ({ key: p.date, label: shortDay(p.date), title: dayLabel(p.date) }))} series={chartSeries} yTitle={axisName(unit)} tickFormat={String} height={360} today={lastActual >= 0 && lastActual < pts.length - 1 ? lastActual : null} referenceX={refIndex >= 0 ? { index: refIndex, label: t('reports.releaseOn', { date: formatDate(referenceDate as string) }) } : null} onDrill={open} endLabelSpace={72} />)}
         legend={sprints.length > 0
           ? <Legend items={[{ id: 'done', name: t('reports.done'), color: 'var(--color-chart-done)' }, { id: 'remaining', name: t('reports.remaining'), color: 'var(--color-chart-in-progress)' }, ...(forecastCols.length ? [{ id: 'forecast', name: t('reports.forecast'), color: 'var(--color-chart-guideline)', shape: 'dashed' as const }] : [])]} />
           : <Legend items={chartSeries.map((s) => ({ id: s.id, name: s.name, color: s.color, shape: 'line' as const }))} />}
@@ -190,7 +190,7 @@ export function VersionReportPage({ board }: { board: Board }) {
           <StatTile value={`${Math.round(d.percentDone)}%`} label={t('reports.percentDone')} />
           <StatTile value={d.forecastDate ? formatDate(d.forecastDate, { withYear: true }) : t('reports.noForecast')} label={t('reports.forecast')} />
         </>)}
-        plot={<XYChart labelledBy="version-title" summary={summary} xs={pts.map((p) => ({ key: p.date, label: shortDay(p.date), title: dayLabel(p.date) }))} series={lines} yTitle={axisName(unit)} tickFormat={(v) => plain('items', v)} height={360} referenceX={d?.subject.releaseDate && pts.findIndex((p) => p.date === d.subject.releaseDate) >= 0 ? { index: pts.findIndex((p) => p.date === d.subject.releaseDate), label: t('reports.releaseOn', { date: formatDate(d.subject.releaseDate) }) } : null} onDrill={open} />}
+        plot={<XYChart labelledBy="version-title" summary={summary} xs={pts.map((p) => ({ key: p.date, label: shortDay(p.date), title: dayLabel(p.date) }))} series={lines} yTitle={axisName(unit)} tickFormat={String} height={360} referenceX={d?.subject.releaseDate && pts.findIndex((p) => p.date === d.subject.releaseDate) >= 0 ? { index: pts.findIndex((p) => p.date === d.subject.releaseDate), label: t('reports.releaseOn', { date: formatDate(d.subject.releaseDate) }) } : null} onDrill={open} />}
         legend={<Legend items={lines.map((s) => ({ id: s.id, name: s.name, color: s.color, shape: 'line' as const }))} />}
         after={<>{listTable(t('reports.listCompletedItems'), doneItems)}{listTable(t('reports.listNotCompletedItems'), openItems)}</>}
         tableCaption={summary}

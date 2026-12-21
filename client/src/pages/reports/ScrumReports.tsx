@@ -185,7 +185,7 @@ export function BurnPage({ board, kind }: { board: Board; kind: 'burndown' | 'bu
         onRefresh={() => void queryClient.invalidateQueries({ queryKey: ['reports', board.id] })} refreshing={report.isFetching && !report.isPending}
         banners={<ReportBanners board={board} meta={data.meta} extra={noEstimate} />}
         tiles={tiles}
-        plot={<XYChart labelledBy={`${id}-title`} summary={summary} xs={xs} series={series} yTitle={axisName(unit)} tickFormat={(v) => plain('items', v)} height={CHART_HEIGHT} today={active && lastActual >= 0 ? lastActual : null} markers={markers} onDrill={open} endLabelSpace={72} />}
+        plot={<XYChart labelledBy={`${id}-title`} summary={summary} xs={xs} series={series} yTitle={axisName(unit)} tickFormat={String} height={CHART_HEIGHT} today={active && lastActual >= 0 ? lastActual : null} markers={markers} onDrill={open} endLabelSpace={72} />}
         legend={<Legend items={legend} />}
         after={(
           <section aria-labelledby={`${id}-changes`}>
@@ -320,7 +320,7 @@ export function VelocityPage({ board }: { board: Board }) {
           <StatTile value={sprints.length} label={t('reports.sprintsShown')} />
         </>)}
         plot={d && <BarChart
-          labelledBy="velocity-title" summary={summary} yTitle={axisName(unit)} tickFormat={(v) => plain('items', v)}
+          labelledBy="velocity-title" summary={summary} yTitle={axisName(unit)} tickFormat={String}
           categories={sprints.map((s) => ({ key: String(s.sprintId), label: short(s.name), title: s.name }))}
           series={[
             { id: 'committed', name: t('reports.committed'), color: 'var(--color-chart-todo)', values: sprints.map((s) => scaled(unit, s.committed)), format: fmt, drill: (i) => (sprints[i].committedKeys.length ? drillOf(`${sprints[i].name}: ${t('reports.committed')}`, sprints[i].committedKeys, unit, sprints[i].committed) : undefined) },

@@ -70,6 +70,46 @@ export class FlowReportsService {
     if (bad.rows[0]?.n) ctx.warnings.push('Some status changes recorded before ids were kept no longer match a status name, so those items are counted as having no status for that period.');
   }
 
+  private async activity(ctx: ReportContext) {
+    // Keep one row per visible item, even when it has carried over across sprints.
+    const result = await sql<NonNullable<ReportSummaryDto['activity']>[number]>`
+      WITH ${this.withPeriods(ctx)},
+      durations AS (
+        SELECT p.id, s.name, min(p.f) FILTER (WHERE s.category = 'in_progress') AS started,
+          sum(greatest(0, extract(epoch FROM (coalesce(p.t, now()) - p.f)))) / 86400 AS duration
+        FROM periods p JOIN statuses s ON s.id = p.sid GROUP BY p.id, s.name
+      ), times AS (
+        SELECT id, min(started) AS started, jsonb_object_agg(name, duration) AS days FROM durations GROUP BY id
+      )
+      SELECT coalesce(sprint.name, 'No sprint') AS sprint, wt.name AS kind,
+        coalesce(u.name, 'Unassigned') AS assignee, coalesce(team.label, 'No team') AS team,
+        s.is_final AS completed, coalesce(times.days, '{}'::jsonb) AS days,
+        CASE WHEN s.is_final AND i.resolved_at >= times.started
+          THEN extract(epoch FROM (i.resolved_at - times.started))::float8 / 86400 END AS cycle,
+        CASE WHEN s.is_final AND i.resolved_at >= i.created_at
+          THEN extract(epoch FROM (i.resolved_at - i.created_at))::float8 / 86400 END AS lead
+      FROM pop JOIN work_items i ON i.id = pop.id JOIN work_types wt ON wt.id = i.type_id
+      JOIN statuses s ON s.id = i.status_id LEFT JOIN users u ON u.id = i.assignee_id
+      LEFT JOIN times ON times.id = i.id
+      LEFT JOIN LATERAL (
+        SELECT sp.name, sp.id FROM sprint_items si JOIN sprints sp ON sp.id = si.sprint_id
+        WHERE si.work_item_id = CASE WHEN wt.level = -1 THEN i.parent_id ELSE i.id END
+          AND si.removed_at IS NULL AND sp.deleted_at IS NULL AND ${visibleToBoard(ctx.boardId)}
+        ORDER BY si.added_at DESC, sp.id DESC LIMIT 1
+      ) sprint ON true
+      LEFT JOIN LATERAL (
+        SELECT CASE WHEN f.type = 'select' THEN
+          (SELECT opt->>'name' FROM jsonb_array_elements(f.options) opt WHERE opt->>'id' = cv.value #>> '{}' LIMIT 1)
+          ELSE cv.value #>> '{}' END AS label
+        FROM custom_field_values cv JOIN custom_fields f ON f.id = cv.field_id
+        WHERE cv.work_item_id = i.id AND f.deleted_at IS NULL AND f.type IN ('text','select')
+          AND lower(f.name) IN ('team','delivery unit')
+        ORDER BY lower(f.name) = 'team' DESC LIMIT 1
+      ) team ON true
+      WHERE i.archived_at IS NULL ORDER BY sprint.id NULLS FIRST, i.id`.execute(this.db);
+    return result.rows;
+  }
+
   async summary(boardId: number, user: AuthUser): Promise<ReportSummaryDto> {
     const ctx = await this.data.context(boardId, user);
     const r = await sql<{ n: number; done: number }>`
@@ -89,6 +129,7 @@ export class FlowReportsService {
     return {
       meta: this.data.meta(ctx),
       boardType: ctx.boardType,
+      activity: await this.activity(ctx),
       reports: [
         ...(scrum
           ? entries([['burndown', 'Sprint burndown'], ['burnup', 'Sprint burnup'], ['sprint-report', 'Sprint report'], ['velocity', 'Velocity'], ['epic-burndown', 'Epic burndown'], ['release-burndown', 'Release burndown'], ['version-report', 'Version report']], 'scrum').map((e) => (e.id === 'sprint-report' ? { ...e, count: completedSprintCount } : e))

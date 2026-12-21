@@ -9,6 +9,8 @@ import { formatRelativeTime } from '../../lib/format';
 import { PriorityGlyph, WorkTypeTile, toAvatarUser } from '../spaces/shared';
 import { itemUrl } from '../workItem/data';
 import styles from './summary.module.css';
+import { BoardOverview } from './BoardOverview';
+import type { Board } from './data';
 
 const LOZENGE = { todo: 'todo', in_progress: 'inProgress', done: 'done' } as const;
 const CATEGORY_VAR = { todo: 'var(--color-chart-todo)', in_progress: 'var(--color-chart-in-progress)', done: 'var(--color-chart-done)' } as const;
@@ -45,7 +47,8 @@ function Bars({ rows }: { rows: Array<{ id: string; label: ReactNode; text: stri
 }
 
 /** Summary tab (U-SUM): the whole space, not the board's filter. */
-export function SummaryTab({ spaceKey }: { spaceKey: string }) {
+export function SummaryTab({ board }: { board: Board }) {
+  const { spaceKey } = board;
   const q = useQuery({ queryKey: ['space', spaceKey, 'summary-tab'], queryFn: () => unwrap(api.GET('/api/v1/spaces/{key}/summary', { params: { path: { key: spaceKey } } })), retry: false, refetchOnWindowFocus: true });
   const d = q.data;
   const tiles = [
@@ -60,6 +63,8 @@ export function SummaryTab({ spaceKey }: { spaceKey: string }) {
   ] : [];
   return (
     <div className={styles.page}>
+      <BoardOverview key={board.id} board={board} />
+      <h2 className={styles.cardTitle}>Space summary · {spaceKey}</h2>
       <div className={styles.tiles}>
         {tiles.map(({ icon: Icon, n, label }) => (
           <div key={label} className={styles.tile}>

@@ -27,6 +27,9 @@ export function useSpaceEvents(spaceKey: string | undefined): void {
       clearTimeout(timer.current);
       timer.current = setTimeout(() => {
         void queryClient.invalidateQueries({ queryKey: ['board'] });
+        void queryClient.invalidateQueries({ queryKey: ['reports'] });
+        void queryClient.invalidateQueries({ queryKey: ['space', spaceKey, 'summary-tab'] });
+        void queryClient.invalidateQueries({ queryKey: ['space', spaceKey, 'activity'] });
         void queryClient.invalidateQueries({ queryKey: ['item'] });
         void queryClient.invalidateQueries({ queryKey: ['children'] });
       }, 300);
