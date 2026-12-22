@@ -31,6 +31,7 @@ describe('sprints and Scrum boards (BE-11)', () => {
   async function scrum(template: 'scrum' | 'kanban' = 'scrum') {
     const key = h.spaceKey();
     await admin.agent.post('/api/v1/spaces').send({ template, name: key, key }).expect(201);
+    await h.legacyAdministrator(admin.agent, key);
     const types = (await admin.agent.get(`/api/v1/spaces/${key}/work-types`)).body.items as { id: number; name: string }[];
     const roles = (await admin.agent.get(`/api/v1/spaces/${key}/roles`)).body.items as { id: number; name: string }[];
     const join = async (role: string): Promise<Person> => {

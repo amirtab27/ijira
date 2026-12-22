@@ -29,6 +29,8 @@ if (target() === 'head') {
 } else {
   dirty = execFileSync('git', ['-C', repo, 'status', '--porcelain', 'server']).toString().trim().length > 0;
   mkdirSync(join(out, 'server'), { recursive: true });
+  // The build is CommonJS; without this, e2e's own "type": "module" makes Node load dist/*.js as ES modules.
+  writeFileSync(join(out, 'server/package.json'), JSON.stringify({ type: 'commonjs' }));
   execFileSync(tsc, ['-p', join(repo, 'server/tsconfig.build.json'), '--outDir', join(out, 'server/dist')], { stdio: 'inherit' });
   // The migrator finds migrations at dist/../migrations.
   symlinkSync(join(repo, 'server/migrations'), join(out, 'server/migrations'));

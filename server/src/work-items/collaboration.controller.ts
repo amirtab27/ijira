@@ -62,7 +62,7 @@ export class CommentsController {
 
   @Delete('comments/:id')
   @HttpCode(204)
-  @ApiOperation({ operationId: 'deleteComment', summary: 'Delete your own comment, or any comment as an Administrator of the space (A-10)' })
+  @ApiOperation({ operationId: 'deleteComment', summary: 'Delete your own comment, or any comment with the Delete work items permission, which only site admins hold by default (A-10, P-93)' })
   @ApiNoContentResponse()
   @ApiErrors(401, 403, 404, 409)
   async remove(@Param('id', IdParamPipe) id: number, @CurrentUser() user: AuthUser): Promise<void> {

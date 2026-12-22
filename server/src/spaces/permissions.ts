@@ -19,15 +19,23 @@ export const MEMBER = 'Member';
 export const VIEWER = 'Viewer';
 export const DEFAULT_ROLES = [ADMINISTRATOR, MEMBER, VIEWER];
 
-/** The spec's table, copied into each new space (A-05). */
+/**
+ * The spec's table, copied into each new space (A-05), with one deliberate change (P-93): like Integra's Project Manager, Project Lead and
+ * Administrators, a space Administrator runs sprints and the space's settings and people, but does not delete work items or edit other
+ * people's work logs. Those belong to the site admin (SITE_ADMIN_PERMISSIONS).
+ */
 export const DEFAULT_GRANTS: Record<string, readonly Permission[]> = {
-  [ADMINISTRATOR]: PERMISSIONS,
+  [ADMINISTRATOR]: ['browse_space', 'create_items', 'edit_items', 'assign_items', 'transition_items', 'manage_own_comments', 'log_work', 'manage_sprints', 'administer_space'],
   [MEMBER]: ['browse_space', 'create_items', 'edit_items', 'assign_items', 'transition_items', 'manage_own_comments', 'log_work'],
   [VIEWER]: ['browse_space'],
 };
 
-/** What a site admin holds in any space without a role: enough to see it (P-14) and run it. Item work needs a role. */
-export const SITE_ADMIN_PERMISSIONS: readonly Permission[] = ['browse_space', 'administer_space'];
+/**
+ * What a site admin holds in any space without a role: enough to see it (P-14) and run it, plus the clean-up rights Integra keeps for its Jira
+ * admins (P-93): delete or archive work items, edit or delete other people's work logs, and delete other people's comments. Everyday item
+ * work, and sprints, still need a role.
+ */
+export const SITE_ADMIN_PERMISSIONS: readonly Permission[] = ['browse_space', 'administer_space', 'delete_items', 'edit_all_worklogs'];
 
 export const PRIORITY_ICONS = ['chevrons-up', 'chevron-up', 'equal', 'chevron-down', 'chevrons-down'] as const;
 /** Medium is the default (space-settings.md section 7). */

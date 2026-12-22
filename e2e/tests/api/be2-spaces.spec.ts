@@ -8,9 +8,10 @@ import { createSpace, insertItem, member, person, roleId, spaceKey } from '../..
 test.afterAll(disposeAll);
 
 // The 11 permissions of US-07 and the default grants. The spec's table is not in the text documents the team may read
-// (CLAUDE.md), so this is the matrix as documented in server/src/spaces/permissions.ts; the PM should confirm it.
+// (CLAUDE.md), so this is the matrix as documented in server/src/spaces/permissions.ts. P-93: Administrator no longer holds delete_items
+// or edit_all_worklogs, as in Integra's Jira; the site admin does.
 const MATRIX: Record<string, string[]> = {
-  Administrator: ['browse_space', 'create_items', 'edit_items', 'assign_items', 'transition_items', 'delete_items', 'manage_own_comments', 'log_work', 'edit_all_worklogs', 'manage_sprints', 'administer_space'],
+  Administrator: ['browse_space', 'create_items', 'edit_items', 'assign_items', 'transition_items', 'manage_own_comments', 'log_work', 'manage_sprints', 'administer_space'],
   Member: ['browse_space', 'create_items', 'edit_items', 'assign_items', 'transition_items', 'manage_own_comments', 'log_work'],
   Viewer: ['browse_space'],
 };
@@ -60,7 +61,7 @@ test.describe('SP-01 and SP-02 creating a space', () => {
     const scheme = await (await (await admin()).get(`/api/v1/spaces/${key}/permissions`)).json();
     expect(scheme.permissions).toHaveLength(11);
     for (const [role, expected] of Object.entries(MATRIX)) {
-      const p = await member(key, role);
+      const p = await member(key, role, { pristine: true });
       const mine = (await (await p.ctx.get(`/api/v1/spaces/${key}`)).json()).myPermissions as string[];
       expect([...mine].sort(), role).toEqual([...expected].sort());
     }

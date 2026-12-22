@@ -86,7 +86,7 @@ export class AttachmentsService {
 
   private mayDelete(uploaderId: number, user: AuthUser, context: { permissions: Set<string> }, archived: boolean): boolean {
     if (archived || !context.permissions.has('edit_items')) return false;
-    return uploaderId === user.id || context.permissions.has('administer_space');
+    return uploaderId === user.id || context.permissions.has('delete_items'); // P-93: Integra's Jira lets only site admins remove other people's files
   }
 
   private async locate(id: number) {

@@ -4,6 +4,12 @@ Owned by BE, read by FE (PLAN.md section 6.1). The newest entry comes first. Eve
 
 Each entry ends with the line `Contract: <hash>`, which `npm run openapi` prints. `npm run openapi:check` and `npm test` fail if `openapi.yaml` is out of date or the current contract has no entry.
 
+## Access follows Integra's Jira (P-93)
+
+No endpoint or field changed. Who may call four of them did. The default space Administrator role no longer holds Delete work items or Edit all work logs, so it cannot archive, restore or delete work items, edit or delete other people's work logs, delete other people's comments (`DELETE /comments/{id}` now needs Delete work items for a comment you did not write), or delete other people's attachments (`DELETE /attachments/{id}`, same rule). Site admins hold Delete work items and Edit all work logs in every space without a role. Migration 0019 removes the two permissions from existing Administrator roles. Item `permissions.delete` and a comment's `canDelete` follow the same rule. FE: no change needed.
+
+Contract: c8b996bbb77b9573
+
 ## Scrum and Kanban report activity
 
 Board summaries include activity rows scoped to the viewer and board filter. The dashboard groups completed work by sprint on Scrum boards and by work type on Kanban boards. Activity does not measure agent delegation.

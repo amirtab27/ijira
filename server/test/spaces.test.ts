@@ -6,9 +6,10 @@ import { Agent, createHarness } from './helpers/harness';
 
 type H = Awaited<ReturnType<typeof createHarness>>;
 
-// US-07, as printed in the spec.
+// US-07, as printed in the spec, with P-93: like Integra's Jira, the default Administrator role does not delete work items or edit other
+// people's work logs. Site admins do.
 const SPEC_MATRIX: Record<string, string[]> = {
-  Administrator: [...PERMISSIONS],
+  Administrator: PERMISSIONS.filter((p) => !['delete_items', 'edit_all_worklogs'].includes(p)),
   Member: ['browse_space', 'create_items', 'edit_items', 'assign_items', 'transition_items', 'manage_own_comments', 'log_work'],
   Viewer: ['browse_space'],
 };
@@ -81,6 +82,37 @@ describe('spaces and space settings (BE-2)', () => {
       const scheme = (await admin.agent.get(`/api/v1/spaces/${key}/permissions`).expect(200)).body;
       expect(scheme.permissions).toHaveLength(11);
       expect(scheme.defaults.manage_sprints).toEqual(['Administrator']);
+    });
+
+    it('P-93: a site admin deletes, archives and corrects other people\'s work; a space Administrator does not', async () => {
+      const { key } = await space();
+      const boss = await member(key, 'Administrator');
+      const dev = await member(key, 'Member');
+      const item = await h.item(key, 'Task', 'To Do', { reporter_id: dev.id });
+      const keyOf = item.key;
+
+      // The Administrator role has neither permission, in this space and in the scheme's defaults.
+      const scheme = (await admin.agent.get(`/api/v1/spaces/${key}/permissions`).expect(200)).body;
+      expect(scheme.grants.find((g: { permission: string }) => g.permission === 'delete_items').roleIds).toEqual([]);
+      expect(scheme.grants.find((g: { permission: string }) => g.permission === 'edit_all_worklogs').roleIds).toEqual([]);
+
+      const comment = (await dev.agent.post(`/api/v1/work-items/${keyOf}/comments`).send({ body: '<p>Mine</p>' }).expect(201)).body;
+      const log = (await dev.agent.post(`/api/v1/work-items/${keyOf}/worklogs`).send({ timeSpent: '1h', startedAt: new Date(Date.now() - 3600_000).toISOString() }).expect(201)).body.workLog;
+
+      // A space Administrator can run the space but not tidy up other people's work.
+      expect((await boss.agent.get(`/api/v1/work-items/${keyOf}`).expect(200)).body.permissions.delete).toBe(false);
+      await boss.agent.post(`/api/v1/work-items/${keyOf}/archive`).expect(403);
+      await boss.agent.delete(`/api/v1/comments/${comment.id}`).expect(403);
+      await boss.agent.delete(`/api/v1/worklogs/${log.id}`).expect(403);
+      const file = (await dev.agent.post(`/api/v1/work-items/${keyOf}/attachments`).attach('file', Buffer.from('hello'), { filename: 'a.txt', contentType: 'text/plain' }).expect(201)).body;
+      await boss.agent.delete(`/api/v1/attachments/${file.id}`).expect(403);
+
+      // A site admin with no role in the space can.
+      expect((await admin.agent.get(`/api/v1/work-items/${keyOf}`).expect(200)).body.permissions.delete).toBe(true);
+      await admin.agent.delete(`/api/v1/worklogs/${log.id}`).expect(204);
+      await admin.agent.delete(`/api/v1/comments/${comment.id}`).expect(204);
+      await admin.agent.delete(`/api/v1/attachments/${file.id}`).expect(204);
+      await admin.agent.post(`/api/v1/work-items/${keyOf}/archive`).expect(200);
     });
 
     it('is for site admins only, validates the key, and refuses a taken one', async () => {

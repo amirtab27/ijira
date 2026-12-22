@@ -18,6 +18,7 @@ describe('search rows, CSV export, linked pages and column warnings (BE-14)', ()
   async function space(template: 'kanban' | 'scrum' = 'scrum') {
     const key = h.spaceKey();
     await admin.agent.post('/api/v1/spaces').send({ template, name: key, key }).expect(201);
+    await h.legacyAdministrator(admin.agent, key);
     const roles = (await admin.agent.get(`/api/v1/spaces/${key}/roles`)).body.items as { id: number; name: string }[];
     const join = async (role: string): Promise<Person> => {
       const p = await h.person();

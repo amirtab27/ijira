@@ -24,6 +24,8 @@ export async function createSpace(leadId?: number, extra: Record<string, unknown
     data: { template: 'kanban', name: `Space ${key}`, key, ...(leadId ? { leadId } : {}), ...extra },
   });
   expect(res.status(), await res.text()).toBe(201);
+  // The lead holds the Administrator role, so specs that use the lead to delete or archive need the P-93 grants back.
+  if (leadId) await grantLegacyAdministrator(key);
   return { key, body: await res.json() };
 }
 
@@ -33,7 +35,25 @@ export async function roleId(key: string, name: string): Promise<number> {
 }
 
 /** A new person added to the space with the named role. */
-export async function member(key: string, role: string): Promise<Person> {
+/**
+ * P-93: a space Administrator no longer holds Delete work items or Edit all work logs (Integra's Jira keeps those with site admins).
+ * Specs that use an Administrator as a convenient person who may delete, archive or correct others' work grant them back here.
+ * be2-spaces.spec.ts checks the real defaults and never goes through this.
+ */
+const legacyGranted = new Set<string>();
+async function grantLegacyAdministrator(key: string): Promise<void> {
+  if (legacyGranted.has(key)) return;
+  const a = await admin();
+  const scheme = (await (await a.get(`/api/v1/spaces/${key}/permissions`)).json()) as { roles: { id: number; name: string }[]; grants: { permission: string; roleIds: number[] }[] };
+  const administrator = scheme.roles.find((r) => r.name === 'Administrator')!;
+  const grants = scheme.grants.map((g) => (['delete_items', 'edit_all_worklogs'].includes(g.permission) ? { ...g, roleIds: [...new Set([...g.roleIds, administrator.id])] } : g));
+  const res = await a.put(`/api/v1/spaces/${key}/permissions`, { data: { grants } });
+  expect(res.status(), await res.text()).toBe(200);
+  legacyGranted.add(key);
+}
+
+export async function member(key: string, role: string, opts: { pristine?: boolean } = {}): Promise<Person> {
+  if (role === 'Administrator' && !opts.pristine) await grantLegacyAdministrator(key);
   const p = await person();
   const res = await (await admin()).post(`/api/v1/spaces/${key}/members`, { data: { userIds: [p.id], roleId: await roleId(key, role) } });
   expect(res.status(), await res.text()).toBe(204);

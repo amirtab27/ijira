@@ -67,7 +67,7 @@ Toolbar: Search people; Select "All roles"; Primary "Add people". Table: avatar 
 
 ## 9. Permissions
 
-Matrix, sticky first column and header. Rows: the 11 permissions of US-07, in spec order. Columns: Administrator, Member, Viewer, then custom roles. Cells: Checkbox with `aria-label="{permission} for {role}"`. Defaults per US-07, resettable with "Reset to default". Save, Cancel at the bottom; each space has its own copy (A-05).
+Matrix, sticky first column and header. Rows: the 11 permissions of US-07, in spec order. Columns: Administrator, Member, Viewer, then custom roles. Cells: Checkbox with `aria-label="{permission} for {role}"`. Defaults per US-07, resettable with "Reset to default". **Exception (P-93):** the default Administrator role does not hold Delete work items or Edit all work logs, as in Integra's Jira; site admins hold both in every space. Save, Cancel at the bottom; each space has its own copy (A-05).
 
 **Administer space for Administrator** is checked and disabled, so a space can't lock itself out. Header "…" for custom roles: Rename, Delete. Delete with members: Select "Move {n} people to:". **Add role:** Name*, unique, starting with no permissions. Example placeholder names per US-06: Developer, QA, SME; none is seeded by this screen.
 

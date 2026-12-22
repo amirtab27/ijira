@@ -70,5 +70,16 @@ export async function createHarness() {
     return `Z${salt}${letters(++keyCounter, 4)}`;
   }
 
-  return { app, db, person, item, spaceKey, http: () => request(app.getHttpServer()) };
+  /**
+   * P-93: the default Administrator role no longer deletes work items or edits other people's work logs. Most suites test those features, not the
+   * default grants, so they give the Administrator role of their test space the two permissions back. The default grants are tested in spaces.test.ts.
+   */
+  async function legacyAdministrator(siteAdmin: Agent, spaceKeyValue: string): Promise<void> {
+    const scheme = (await siteAdmin.get(`/api/v1/spaces/${spaceKeyValue}/permissions`).expect(200)).body as { roles: { id: number; name: string }[]; grants: { permission: string; roleIds: number[] }[] };
+    const administrator = scheme.roles.find((r) => r.name === 'Administrator')!;
+    const grants = scheme.grants.map((g) => (['delete_items', 'edit_all_worklogs'].includes(g.permission) ? { ...g, roleIds: [...new Set([...g.roleIds, administrator.id])] } : g));
+    await siteAdmin.put(`/api/v1/spaces/${spaceKeyValue}/permissions`).send({ grants }).expect(200);
+  }
+
+  return { app, db, person, item, spaceKey, legacyAdministrator, http: () => request(app.getHttpServer()) };
 }

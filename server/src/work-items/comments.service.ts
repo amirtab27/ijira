@@ -45,7 +45,7 @@ export class CommentsService {
     if (query.cursor) q = q.where('id', desc ? '<' : '>', decodeCursor<{ id: number }>(query.cursor).id);
     const rows = await q.orderBy('id', desc ? 'desc' : 'asc').limit(query.limit + 1).execute();
     const page = rows.slice(0, query.limit);
-    const dtos = await this.toDtos(page, user, context.permissions.has('administer_space') && !context.space.archived, context.permissions.has('manage_own_comments') && !context.space.archived && item.archived_at === null);
+    const dtos = await this.toDtos(page, user, context.permissions.has('delete_items') && !context.space.archived, context.permissions.has('manage_own_comments') && !context.space.archived && item.archived_at === null);
     const last = page[page.length - 1];
     return { items: dtos, nextCursor: rows.length > query.limit ? encodeCursor({ id: last.id }) : null };
   }
@@ -71,7 +71,7 @@ export class CommentsService {
       await this.audit.record({ actorId: user.id, action: 'comment.create', entity: 'work_item', entityId: item.id, detail: { commentId: row.id } }, trx);
       return row.id;
     });
-    return (await this.load(id, user, context.permissions.has('administer_space'), true))!;
+    return (await this.load(id, user, context.permissions.has('delete_items'), true))!;
   }
 
   async update(id: number, dto: UpdateCommentDto, user: AuthUser): Promise<CommentDto> {
@@ -94,15 +94,15 @@ export class CommentsService {
       }
       await this.audit.record({ actorId: user.id, action: 'comment.update', entity: 'work_item', entityId: item.id, detail: { commentId: id } }, trx);
     });
-    return (await this.load(id, user, context.permissions.has('administer_space'), true))!;
+    return (await this.load(id, user, context.permissions.has('delete_items'), true))!;
   }
 
-  /** The author, or an Administrator of the space (A-10). */
+  /** The author, or whoever may delete work items: the site admin (A-10, P-93). */
   async remove(id: number, user: AuthUser): Promise<void> {
     const comment = await this.locate(id);
     const { item, context } = await this.gate.open(comment.itemKey, user, undefined, true);
     const own = comment.user_id === user.id && context.permissions.has('manage_own_comments');
-    if (!own && !context.permissions.has('administer_space')) throw ApiError.forbidden();
+    if (!own && !context.permissions.has('delete_items')) throw ApiError.forbidden();
     await this.db.transaction().execute(async (trx) => {
       await trx.updateTable('comments').set({ deleted_at: new Date() }).where('id', '=', id).execute();
       await this.audit.record({ actorId: user.id, action: 'comment.delete', entity: 'work_item', entityId: item.id, detail: { commentId: id, author: comment.user_id } }, trx);

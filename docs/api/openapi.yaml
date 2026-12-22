@@ -5126,7 +5126,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponseDto'
-      summary: Delete your own comment, or any comment as an Administrator of the space (A-10)
+      summary: >-
+        Delete your own comment, or any comment with the Delete work items permission, which only site admins hold by
+        default (A-10, P-93)
       tags:
         - comments
   /api/v1/work-items/{key}/attachments:
@@ -15091,7 +15093,9 @@ components:
           description: 'The caller can edit it: the author, while holding Add comments.'
         canDelete:
           type: boolean
-          description: 'The caller can delete it: the author, or an Administrator of the space (A-10).'
+          description: >-
+            The caller can delete it: the author, or anyone with Delete work items, which only site admins hold by
+            default (A-10, P-93).
         createdAt:
           type: string
           format: date-time
@@ -15178,7 +15182,9 @@ components:
             - $ref: '#/components/schemas/UserSummaryDto'
         canDelete:
           type: boolean
-          description: The uploader with Edit work items, or an Administrator of the space.
+          description: >-
+            The uploader with Edit work items, or anyone with Delete work items, which only site admins hold by default
+            (P-93).
         createdAt:
           type: string
           format: date-time

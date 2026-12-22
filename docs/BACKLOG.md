@@ -41,6 +41,14 @@ The team's internal dashboard, from JIP pages 3 and 4, is out of this build.
 
 This build keeps the data it needs: work logs, estimates, due dates, the US-03 weekly capacity field, and the custom fields. The existing dashboard reads from Jira, so it cannot read iJIRA until IN-05 exists or it is rebuilt (P-10).
 
+## Access and account types, from Integra's Jira (P-93)
+- Grant a space role to a **group**, not only to people (Integra's review: permissions given to named individuals are hard to maintain)
+- A **Guest** account type: no licence seat, one space only, no sprint or admin rights
+- **App accounts** for integrations, built with IN-05 (Integra has 89)
+- A **default roles** admin page that pushes a change to every space (Integra runs 89 spaces on one scheme; iJIRA copies defaults into each space, A-05)
+- A **Manage versions** permission, so a Project Manager can release without full space admin
+- Open question: `/settings/workflows` opens for a normal user by URL while Statuses says no access (TC067)
+
 ## Should items and spec gaps, with no phase set (P-02, P-04)
 - US-01 Entra ID SSO: moved into this build (P-89, PLAN.md BE-19), built by the intern
 - US-08 Work-item security levels

@@ -33,6 +33,7 @@ describe('query language (BE-9, SE-03)', () => {
 
     key = h.spaceKey();
     await admin.agent.post('/api/v1/spaces').send({ template: 'scrum', name: `IQL ${key}`, key }).expect(201);
+    await h.legacyAdministrator(admin.agent, key);
     const roles = (await admin.agent.get(`/api/v1/spaces/${key}/roles`)).body.items as { id: number; name: string }[];
     for (const p of [me, other]) await admin.agent.post(`/api/v1/spaces/${key}/members`).send({ userIds: [p.id], roleId: roles.find((r) => r.name === 'Administrator')!.id }).expect(204);
     const types = Object.fromEntries(((await admin.agent.get(`/api/v1/spaces/${key}/work-types`)).body.items as { id: number; name: string }[]).map((t) => [t.name, t.id]));

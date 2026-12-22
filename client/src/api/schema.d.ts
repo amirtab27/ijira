@@ -1497,7 +1497,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Delete your own comment, or any comment as an Administrator of the space (A-10) */
+        /** Delete your own comment, or any comment with the Delete work items permission, which only site admins hold by default (A-10, P-93) */
         delete: operations["deleteComment"];
         options?: never;
         head?: never;
@@ -3426,6 +3426,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/settings/email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Whether email is on, its non-secret settings and the queue. Site admins only
+         * @description Settings come from the environment (docs/RUN.md); the password is never returned.
+         */
+        get: operations["getEmailStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settings/email/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send one test message now, outside the queue, to check the settings. Site admins only
+         * @description 200 with sent false and the reason when the SMTP server refuses; the request itself does not fail.
+         */
+        post: operations["sendTestEmail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4847,7 +4887,7 @@ export interface components {
             edited: boolean;
             /** @description The caller can edit it: the author, while holding Add comments. */
             canEdit: boolean;
-            /** @description The caller can delete it: the author, or an Administrator of the space (A-10). */
+            /** @description The caller can delete it: the author, or anyone with Delete work items, which only site admins hold by default (A-10, P-93). */
             canDelete: boolean;
             /** Format: date-time */
             createdAt: string;
@@ -4885,7 +4925,7 @@ export interface components {
              */
             contentUrl: string;
             uploadedBy: (components["schemas"]["UserSummaryDto"] | null) & components["schemas"]["UserSummaryDto"];
-            /** @description The uploader with Edit work items, or an Administrator of the space. */
+            /** @description The uploader with Edit work items, or anyone with Delete work items, which only site admins hold by default (P-93). */
             canDelete: boolean;
             /** Format: date-time */
             createdAt: string;
@@ -7046,6 +7086,40 @@ export interface components {
             createdVsResolved?: components["schemas"]["CreatedResolvedGadgetDto"];
             pie?: components["schemas"]["PieGadgetDto"];
             activity?: components["schemas"]["ActivityGadgetDto"];
+        };
+        EmailStatusDto: {
+            /** @description MAIL_HOST is set. When false nothing is queued or sent. */
+            enabled: boolean;
+            /** @example smtp.example.com */
+            host: string | null;
+            port: number | null;
+            /** @description The From address. */
+            from: string | null;
+            /** @description Seconds a burst of assignments to one person is held to go out as one email. */
+            batchDelaySeconds: number | null;
+            /** @description The events that send email. Only "assigned" for now. */
+            events: string[];
+            /** @description Events waiting out the batch delay. */
+            waiting: number;
+            /** @description Messages waiting to be sent or retried. */
+            pending: number;
+            sent: number;
+            /** @description Messages given up on after every attempt failed. */
+            failed: number;
+            /** @description The most recent send error. */
+            lastError: string | null;
+        };
+        SendTestEmailDto: {
+            /**
+             * @description Where to send the test message.
+             * @example asha@example.com
+             */
+            to: string;
+        };
+        SendTestEmailResultDto: {
+            sent: boolean;
+            /** @description Why it was not sent, in words, from the SMTP server or the settings. */
+            error: string | null;
         };
         PageInfoDto: {
             /** @description Null on the last page. */
@@ -20665,6 +20739,93 @@ export interface operations {
             };
             /** @description Not found, or not visible to this user */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    getEmailStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailStatusDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    sendTestEmail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendTestEmailDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SendTestEmailResultDto"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Signed in but not permitted */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

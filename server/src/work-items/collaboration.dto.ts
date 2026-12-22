@@ -16,7 +16,7 @@ export class CommentDto {
   @ApiProperty({ type: [UserSummaryDto], description: 'People the comment mentions.' }) mentions!: UserSummaryDto[];
   @ApiProperty({ type: Boolean, description: 'Show the "edited" mark; updatedAt is its tooltip.' }) edited!: boolean;
   @ApiProperty({ type: Boolean, description: 'The caller can edit it: the author, while holding Add comments.' }) canEdit!: boolean;
-  @ApiProperty({ type: Boolean, description: 'The caller can delete it: the author, or an Administrator of the space (A-10).' }) canDelete!: boolean;
+  @ApiProperty({ type: Boolean, description: 'The caller can delete it: the author, or anyone with Delete work items, which only site admins hold by default (A-10, P-93).' }) canDelete!: boolean;
   @ApiProperty({ type: String, format: 'date-time' }) createdAt!: string;
   @ApiProperty({ type: String, format: 'date-time' }) updatedAt!: string;
 }
@@ -50,7 +50,7 @@ export class AttachmentDto {
   @ApiProperty({ type: Boolean, description: 'PNG, JPEG, GIF or WebP: show a thumbnail and preview from contentUrl.' }) isImage!: boolean;
   @ApiProperty({ type: String, example: '/api/v1/attachments/12/content', description: 'Downloads with the session cookie. Add ?inline=true for an image preview.' }) contentUrl!: string;
   @ApiProperty({ type: UserSummaryDto, nullable: true }) uploadedBy!: UserSummaryDto | null;
-  @ApiProperty({ type: Boolean, description: 'The uploader with Edit work items, or an Administrator of the space.' }) canDelete!: boolean;
+  @ApiProperty({ type: Boolean, description: 'The uploader with Edit work items, or anyone with Delete work items, which only site admins hold by default (P-93).' }) canDelete!: boolean;
   @ApiProperty({ type: String, format: 'date-time' }) createdAt!: string;
 }
 
